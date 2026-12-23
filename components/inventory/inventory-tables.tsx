@@ -146,25 +146,46 @@ const movementRows: MovementRow[] = inventoryMovements.map((movement) => {
 const movementHelper = createColumnHelper<DataTableFeatures, MovementRow>()
 
 const movementColumns = movementHelper.columns([
-  movementHelper.accessor("date", {
+  movementHelper.accessor((row) => `${row.date} ${row.reference}`, {
+    id: "date",
     header: "Tanggal",
-    cell: (info) => formatDate(info.getValue()),
+    cell: (info) => {
+      const row = info.row.original
+      return (
+        <div className="flex flex-col gap-0.5">
+          <span>{formatDate(row.date)}</span>
+          <span className="text-xs text-muted-foreground">
+            {row.reference}
+          </span>
+        </div>
+      )
+    },
   }),
-  movementHelper.accessor("sku", {
-    header: "SKU",
-    cell: (info) => (
-      <Link
-        href={`/inventory/items/${info.getValue()}`}
-        className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-      >
-        {info.getValue()}
-      </Link>
-    ),
+  movementHelper.accessor((row) => `${row.sku} ${row.itemName}`, {
+    id: "item",
+    header: "Barang",
+    cell: (info) => {
+      const row = info.row.original
+      return (
+        <div className="flex flex-col gap-0.5">
+          <Link
+            href={`/inventory/items/${row.sku}`}
+            className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+          >
+            {row.sku}
+          </Link>
+          <span className="text-xs text-muted-foreground">{row.itemName}</span>
+        </div>
+      )
+    },
   }),
-  movementHelper.accessor("itemName", { header: "Barang" }),
   movementHelper.accessor("type", {
     header: "Tipe",
-    cell: (info) => <Badge variant="secondary-indigo">{formatLabel(String(info.getValue()))}</Badge>,
+    cell: (info) => (
+      <Badge variant="secondary-indigo">
+        {formatLabel(String(info.getValue()))}
+      </Badge>
+    ),
   }),
   movementHelper.accessor("locationName", { header: "Lokasi" }),
   movementHelper.accessor("qtyScaled", {
@@ -173,17 +194,11 @@ const movementColumns = movementHelper.columns([
       formatQty(info.getValue(), info.row.original.baseUnit),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
-  movementHelper.accessor("unitCost", {
-    header: "Harga Satuan",
-    cell: (info) => formatIDR(info.getValue()),
-    meta: { cellClassName: "text-right tabular-nums" },
-  }),
   movementHelper.accessor("value", {
     header: "Nilai",
     cell: (info) => formatIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
-  movementHelper.accessor("reference", { header: "Referensi" }),
 ])
 
 const movementFilters: DataTableFilter[] = [
@@ -214,7 +229,7 @@ export function InventoryMovementsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari mutasi, referensi, aktor..."
+      searchPlaceholder="Cari barang, tipe, lokasi, referensi..."
       enableFilter
       filters={movementFilters}
       enablePagination
