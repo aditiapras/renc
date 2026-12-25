@@ -1,7 +1,9 @@
 import * as React from "react"
+import { Suspense } from "react"
 
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { DashboardHeader } from "@/components/layout/dashboard-header"
+import { PageContainer } from "@/components/layout/page-container"
 import { RoleProvider } from "@/components/layout/role-provider"
 import {
   SidebarInset,
@@ -19,9 +21,9 @@ export default function DashboardLayout({
         <AppSidebar />
         <SidebarInset>
           <DashboardHeader />
-          <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4">
-            {children}
-          </div>
+          <Suspense fallback={null}>
+            <PageContainer>{children}</PageContainer>
+          </Suspense>
         </SidebarInset>
       </SidebarProvider>
     </RoleProvider>
