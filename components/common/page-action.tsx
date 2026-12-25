@@ -23,7 +23,7 @@ export function PageActionLink({
   icon: Icon,
 }: PageActionProps & { href: string }) {
   return (
-    <Button render={<Link href={href} />}>
+    <Button nativeButton={false} render={<Link href={href} />}>
       {Icon && <Icon />}
       {children}
     </Button>

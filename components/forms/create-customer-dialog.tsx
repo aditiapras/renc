@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { uiAvatarUrl } from "@/lib/avatar"
 
-export function CreateCustomerDialogButton() {
+export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactNode }) {
   const { addCustomer } = useCustomers()
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState("")
@@ -57,10 +57,16 @@ export function CreateCustomerDialogButton() {
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
-        <UserPlus />
-        Tambah Pelanggan
-      </Button>
+      {trigger ? (
+        <span className="contents" onClick={() => setOpen(true)}>
+          {trigger}
+        </span>
+      ) : (
+        <Button type="button" onClick={() => setOpen(true)}>
+          <UserPlus />
+          Add Customer
+        </Button>
+      )}
 
       <Dialog
         open={open}
@@ -72,16 +78,16 @@ export function CreateCustomerDialogButton() {
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleSubmit}>
             <DialogHeader>
-              <DialogTitle>Tambah Pelanggan</DialogTitle>
+              <DialogTitle>Add Customer</DialogTitle>
               <DialogDescription>
-                Masukkan data pelanggan baru untuk event wedding atau
-                engagement.
+                Add a new customer for a wedding or
+                engagement event.
               </DialogDescription>
             </DialogHeader>
 
             <FieldGroup className="mt-4">
               <Field>
-                <FieldLabel htmlFor="customer-name">Nama Pelanggan</FieldLabel>
+                <FieldLabel htmlFor="customer-name">Customer Name</FieldLabel>
                 <Input
                   id="customer-name"
                   value={name}
@@ -106,7 +112,7 @@ export function CreateCustomerDialogButton() {
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="nama@example.com"
+                  placeholder="name@example.com"
                 />
               </Field>
               <Field>
@@ -115,7 +121,7 @@ export function CreateCustomerDialogButton() {
                   id="customer-address"
                   value={address}
                   onChange={(event) => setAddress(event.target.value)}
-                  placeholder="Alamat pelanggan"
+                  placeholder="Customer address"
                   rows={3}
                 />
               </Field>
@@ -123,9 +129,9 @@ export function CreateCustomerDialogButton() {
 
             <DialogFooter className="mt-4">
               <DialogClose render={<Button variant="outline" type="button" />}>
-                Batal
+                Cancel
               </DialogClose>
-              <Button type="submit">Simpan Pelanggan</Button>
+              <Button type="submit">Save Customer</Button>
             </DialogFooter>
           </form>
         </DialogContent>

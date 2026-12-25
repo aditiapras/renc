@@ -10,16 +10,18 @@ export default async function Page({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const event = getEventById(id)
+  const isV2 = id.endsWith("-v2")
+  const eventId = isV2 ? id.slice(0, -3) : id
+  const event = getEventById(eventId)
 
   if (!event) {
     return (
       <PlaceholderPage
-        title={`Event ${id.toUpperCase()} tidak ditemukan`}
-        description="Data event dengan kode tersebut tidak tersedia pada dummy data."
+        title={`Event ${eventId.toUpperCase()} not found`}
+        description="Event data with that code is not available in the dummy data."
       />
     )
   }
 
-  return <EventDetailView event={event} />
+  return <EventDetailView event={event} variant={isV2 ? "v2" : "default"} />
 }

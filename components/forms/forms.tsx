@@ -29,6 +29,7 @@ import {
   type FormFieldDef,
 } from "@/components/forms/schema-form"
 import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { assets } from "@/lib/dummy-data/assets"
 import { events } from "@/lib/dummy-data/events"
 import { accountingPeriods } from "@/lib/dummy-data/finance"
@@ -44,7 +45,7 @@ import {
 import { formatLabel } from "@/lib/format"
 
 const eventOptions = events.map((event) => ({
-  label: `${event.code} — ${event.customerName}`,
+  label: `${event.code} - ${event.customerName}`,
   value: event.code,
 }))
 
@@ -74,17 +75,17 @@ const categoryOptions = costCategories.map((category) => ({
 }))
 
 const ledgerAccountOptions = ledgerAccounts.map((account) => ({
-  label: `${account.code} — ${account.name}`,
+  label: `${account.code} - ${account.name}`,
   value: account.id,
 }))
 
 const assetOptions = assets.map((asset) => ({
-  label: `${asset.code} — ${asset.name}`,
+  label: `${asset.code} - ${asset.name}`,
   value: asset.id,
 }))
 
 const skuOptions = consumableItems.map((item) => ({
-  label: `${item.sku} — ${item.name}`,
+  label: `${item.sku} - ${item.name}`,
   value: item.id,
 }))
 
@@ -117,29 +118,29 @@ type TriggerProps = { trigger?: React.ReactNode }
 const eventFields: FormFieldDef[] = [
   {
     name: "customerId",
-    label: "Pelanggan",
+    label: "Customers",
     type: "select",
     options: customerOptions,
     defaultValue: customerOptions[0]?.value,
   },
   {
     name: "type",
-    label: "Jenis Acara",
+    label: "Event Type",
     type: "select",
     options: labelOptions(["Wedding", "Engagement"]),
     defaultValue: "Wedding",
   },
-  { name: "eventDate", label: "Tanggal Acara", type: "date", required: true },
-  { name: "setupDate", label: "Tanggal Pasang", type: "date" },
-  { name: "teardownDate", label: "Tanggal Bongkar", type: "date" },
-  { name: "venue", label: "Venue", type: "textarea", placeholder: "Nama venue", required: true, span: 2 },
-  { name: "contractValue", label: "Nilai Kontrak (Rp)", type: "number" },
-  { name: "budgetBaseline", label: "Anggaran Baseline (Rp)", type: "number" },
+  { name: "eventDate", label: "Event Date", type: "date", required: true },
+  { name: "setupDate", label: "Setup Date", type: "date" },
+  { name: "teardownDate", label: "Teardown Date", type: "date" },
+  { name: "venue", label: "Venue", type: "textarea", placeholder: "Venue name", required: true, span: 2 },
+  { name: "contractValue", label: "Contract Value (Rp)", type: "number" },
+  { name: "budgetBaseline", label: "Baseline Budget (Rp)", type: "number" },
   {
     name: "notes",
-    label: "Catatan",
+    label: "Notes",
     type: "textarea",
-    placeholder: "Paket, kebutuhan khusus, dll.",
+    placeholder: "Package, special requirements, etc.",
     span: 2,
   },
 ]
@@ -147,46 +148,55 @@ const eventFields: FormFieldDef[] = [
 export function EventFormSheet({
   trigger,
   initialValues,
-}: TriggerProps & { initialValues?: Record<string, string> }) {
+  open,
+  onOpenChange,
+}: TriggerProps & {
+  initialValues?: Record<string, string>
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
   return (
     <SchemaFormSheet
       trigger={
-        trigger ?? (
-          <FormTrigger icon={CalendarPlus}>Buat Event Baru</FormTrigger>
-        )
+        trigger ??
+        (open === undefined ? (
+          <FormTrigger icon={CalendarPlus}>Create Event</FormTrigger>
+        ) : undefined)
       }
-      title={initialValues ? "Edit Event" : "Buat Event Baru"}
-      description="Lengkapi data acara, jadwal pasang-bongkar, venue, dan estimasi nilai kontrak."
+      title={initialValues ? "Edit Event" : "Create Event"}
+      description="Fill in event details, setup and teardown schedule, venue, and estimated contract value."
       fields={eventFields}
       initialValues={initialValues}
       columns={2}
-      submitLabel="Simpan Event"
+      submitLabel="Save Event"
+      open={open}
+      onOpenChange={onOpenChange}
     />
   )
 }
 
 const contractFields: FormFieldDef[] = [
-  { name: "version", label: "Versi Kontrak", type: "number", defaultValue: "2" },
-  { name: "date", label: "Tanggal Kontrak", type: "date", required: true },
-  { name: "originalValue", label: "Nilai Asli (Rp)", type: "number" },
+  { name: "version", label: "Contract Version", type: "number", defaultValue: "2" },
+  { name: "date", label: "Contract Date", type: "date", required: true },
+  { name: "originalValue", label: "Original Value (Rp)", type: "number" },
   { name: "discount", label: "Diskon (Rp)", type: "number" },
-  { name: "netValue", label: "Nilai Neto (Rp)", type: "number" },
-  { name: "notes", label: "Catatan Revisi", type: "textarea", span: 2 },
+  { name: "netValue", label: "Net Value (Rp)", type: "number" },
+  { name: "notes", label: "Revision Notes", type: "textarea", span: 2 },
   { name: "dpAmount", label: "Nominal DP (Rp)", type: "number" },
   { name: "dpDueDate", label: "Jatuh Tempo DP", type: "date" },
-  { name: "finalAmount", label: "Nominal Pelunasan (Rp)", type: "number" },
-  { name: "finalDueDate", label: "Jatuh Tempo Pelunasan", type: "date" },
+  { name: "finalAmount", label: "Nominal Final Payment (Rp)", type: "number" },
+  { name: "finalDueDate", label: "Jatuh Tempo Final Payment", type: "date" },
 ]
 
 export function ContractFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Pencil}>Revisi Kontrak</FormTrigger>}
-      title="Revisi Kontrak & Termin"
-      description="Simpan versi kontrak baru beserta jadwal termin pembayaran."
+      trigger={trigger ?? <FormTrigger icon={Pencil}>Revise Contract</FormTrigger>}
+      title="Revise Contract & Terms"
+      description="Save a new contract version with the payment schedule."
       fields={contractFields}
       columns={2}
-      submitLabel="Simpan Kontrak"
+      submitLabel="Save Contract"
     />
   )
 }
@@ -196,26 +206,26 @@ export function BudgetLineFormSheet({ trigger }: TriggerProps) {
     <SchemaFormSheet
       trigger={
         trigger ?? (
-          <FormTrigger icon={Plus}>Tambah Baris Anggaran</FormTrigger>
+          <FormTrigger icon={Plus}>Add Budget Line</FormTrigger>
         )
       }
-      title="Tambah Baris Anggaran"
-      description="Isi kategori, deskripsi, dan nominal anggaran per kategori biaya."
+      title="Add Budget Line"
+      description="Fill in the category, description, and budget amount for each cost category."
       columns={2}
       fields={[
         {
           name: "categoryId",
-          label: "Kategori Biaya",
+          label: "Cost Category",
           type: "select",
           options: categoryOptions,
           defaultValue: categoryOptions[0]?.value,
         },
-        { name: "description", label: "Deskripsi", type: "textarea", required: true, span: 2 },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         { name: "baselineAmount", label: "Baseline (Rp)", type: "number" },
         { name: "revisedAmount", label: "Revisi (Rp)", type: "number" },
-        { name: "actualAmount", label: "Realisasi (Rp)", type: "number" },
+        { name: "actualAmount", label: "Actual (Rp)", type: "number" },
       ]}
-      submitLabel="Simpan Anggaran"
+      submitLabel="Save Budget"
     />
   )
 }
@@ -224,26 +234,26 @@ export function RequirementFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
       trigger={
-        trigger ?? <FormTrigger icon={Plus}>Tambah Kebutuhan</FormTrigger>
+        trigger ?? <FormTrigger icon={Plus}>Add Requirement</FormTrigger>
       }
-      title="Tambah Kebutuhan Barang & Sewa"
-      description="Catat kebutuhan aset, consumables, rental, atau jasa untuk event."
+      title="Add Item & Rental Requirement"
+      description="Record asset, consumable, rental, or service requirements for the event."
       columns={2}
       fields={[
         {
           name: "type",
-          label: "Tipe",
+          label: "Type",
           type: "select",
           options: labelOptions(["asset", "consumable", "rental", "service"]),
           defaultValue: "asset",
         },
-        { name: "name", label: "Nama Barang / Jasa", required: true },
-        { name: "plannedQty", label: "Qty Rencana", type: "number" },
+        { name: "name", label: "Item / Service Name", required: true },
+        { name: "plannedQty", label: "Qty Planned", type: "number" },
         { name: "actualQty", label: "Qty Aktual", type: "number" },
-        { name: "unit", label: "Satuan", placeholder: "unit / ikat / paket" },
-        { name: "unitCost", label: "Harga Satuan (Rp)", type: "number" },
+        { name: "unit", label: "Unit", placeholder: "unit / bundle / package" },
+        { name: "unitCost", label: "Unit Price (Rp)", type: "number" },
       ]}
-      submitLabel="Simpan Kebutuhan"
+      submitLabel="Save Requirement"
     />
   )
 }
@@ -253,33 +263,33 @@ export function DirectCostFormSheet({ trigger }: TriggerProps) {
     <SchemaFormSheet
       trigger={
         trigger ?? (
-          <FormTrigger icon={Plus}>Catat Biaya Langsung</FormTrigger>
+          <FormTrigger icon={Plus}>Record Direct Cost</FormTrigger>
         )
       }
-      title="Catat Biaya Langsung"
-      description="Biaya langsung ditampung di PDP sebelum jasa selesai, lalu pindah ke HPP."
+      title="Record Direct Cost"
+      description="Direct costs sit in WIP until the service is complete, then move to COGS."
       columns={2}
       fields={[
         {
           name: "categoryId",
-          label: "Kategori Biaya",
+          label: "Cost Category",
           type: "select",
           options: categoryOptions,
           defaultValue: categoryOptions[0]?.value,
         },
-        { name: "description", label: "Deskripsi", type: "textarea", required: true, span: 2 },
-        { name: "date", label: "Tanggal", type: "date", required: true },
-        { name: "amount", label: "Jumlah (Rp)", type: "number", required: true },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "date", label: "Date", type: "date", required: true },
+        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
         {
           name: "status",
-          label: "Status Biaya",
+          label: "Cost Status",
           type: "select",
           options: labelOptions(["Draft", "PDP", "HPP"]),
           defaultValue: "PDP",
         },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Biaya"
+      submitLabel="Save Cost"
     />
   )
 }
@@ -287,32 +297,32 @@ export function DirectCostFormSheet({ trigger }: TriggerProps) {
 export function PaymentFormDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Wallet}>Catat Pembayaran</FormTrigger>}
-      title="Catat Pembayaran Pelanggan"
-      description="Catat penerimaan DP atau pelunasan ke rekening kas/bank."
+      trigger={trigger ?? <FormTrigger icon={Wallet}>Record Payment</FormTrigger>}
+      title="Record Customer Payment"
+      description="Record a deposit or final payment received into a cash or bank account."
       fields={[
         {
           name: "type",
-          label: "Jenis Pembayaran",
+          label: "Payment Type",
           type: "select",
           options: [
-            { label: "Uang Muka (DP)", value: "dp" },
-            { label: "Pelunasan", value: "pelunasan" },
+            { label: "Down Payment (DP)", value: "dp" },
+            { label: "Final Payment", value: "pelunasan" },
           ],
           defaultValue: "dp",
         },
-        { name: "date", label: "Tanggal", type: "date", required: true },
-        { name: "amount", label: "Jumlah (Rp)", type: "number", required: true },
+        { name: "date", label: "Date", type: "date", required: true },
+        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
         {
           name: "accountId",
-          label: "Rekening Tujuan",
+          label: "Destination Account",
           type: "select",
           options: cashAccountOptions,
           defaultValue: cashAccountOptions[0]?.value,
         },
-        { name: "reference", label: "Referensi", placeholder: "No. bukti transfer" },
+        { name: "reference", label: "Reference", placeholder: "Transfer reference no." },
       ]}
-      submitLabel="Simpan Pembayaran"
+      submitLabel="Save Payment"
     />
   )
 }
@@ -324,6 +334,7 @@ function StageConfirm({
   icon,
   variant = "default",
   className,
+  asMenuItem = false,
 }: {
   label: string
   title: string
@@ -331,58 +342,75 @@ function StageConfirm({
   icon?: React.ElementType
   variant?: React.ComponentProps<typeof Button>["variant"]
   className?: string
+  asMenuItem?: boolean
 }) {
+  const Icon = icon
   return (
     <SchemaFormDialog
       trigger={
-        <FormTrigger icon={icon} variant={variant} className={className}>
-          {label}
-        </FormTrigger>
+        asMenuItem ? (
+          <DropdownMenuItem>
+            {Icon && <Icon />}
+            {label}
+          </DropdownMenuItem>
+        ) : (
+          <FormTrigger icon={icon} variant={variant} className={className}>
+            {label}
+          </FormTrigger>
+        )
       }
       title={title}
       description={description}
       fields={[
         {
           name: "note",
-          label: "Catatan",
+          label: "Notes",
           type: "textarea",
-          placeholder: "Catatan tindakan (opsional)",
+          placeholder: "Action note (optional)",
         },
       ]}
-      submitLabel="Konfirmasi"
+      submitLabel="Confirm"
     />
   )
 }
 
-export function EventStageActions() {
+export function EventStageActions({
+  asMenuItems = false,
+}: {
+  asMenuItems?: boolean
+} = {}) {
   return (
     <>
       <StageConfirm
+        asMenuItem={asMenuItems}
         icon={CheckCircle2}
-        label="Konfirmasi Kontrak"
-        title="Konfirmasi Kontrak"
-        description="Nilai jual dan target biaya akan dikunci sebagai versi kontrak."
+        label="Confirm Contract"
+        title="Confirm Contract"
+        description="Selling price and cost target will be locked as the contract version."
         variant="secondary"
       />
       <StageConfirm
+        asMenuItem={asMenuItems}
         icon={CheckCircle2}
-        label="Selesaikan Jasa"
-        title="Selesaikan Jasa"
-        description="Pendapatan diakui dan PDP dipindahkan ke HPP sesuai kebijakan."
+        label="Complete Service"
+        title="Complete Service"
+        description="Revenue is recognized and WIP moves to COGS under policy."
         variant="secondary"
       />
       <StageConfirm
+        asMenuItem={asMenuItems}
         icon={Lock}
-        label="Tutup Review Biaya"
-        title="Tutup Review Biaya"
-        description="Angka costing event akan dikunci setelah review biaya selesai."
+        label="Close Cost Review"
+        title="Close Cost Review"
+        description="Event costing is locked once cost review is complete."
         variant="secondary"
       />
       <StageConfirm
+        asMenuItem={asMenuItems}
         icon={XCircle}
-        label="Batalkan Event (DP Hangus)"
-        title="Batalkan Event — DP Hangus"
-        description="Reservasi dilepas, DP diakui sebagai pendapatan pembatalan, dan biaya PDP hangus dibebankan terpisah."
+        label="Cancel Event (DP Forfeited)"
+        title="Cancel Event (DP Forfeited)"
+        description="Reservations are released, the deposit is recognized as cancellation revenue, and forfeited WIP costs are expensed separately."
         variant="secondary"
       />
     </>
@@ -397,29 +425,29 @@ export function ItemFormSheet({
 }: TriggerProps & { initialValues?: Record<string, string> }) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Tambah SKU</FormTrigger>}
-      title={initialValues ? "Edit SKU Consumables" : "Tambah SKU Consumables"}
-      description="Lengkapi master barang habis pakai dan saldo awal per lokasi."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Add SKU</FormTrigger>}
+      title={initialValues ? "Edit Consumable SKU" : "Add Consumable SKU"}
+      description="Complete the consumable master data and opening balance per location."
       initialValues={initialValues}
       columns={2}
       fields={[
         { name: "sku", label: "SKU", placeholder: "BNG001", required: true },
-        { name: "name", label: "Nama Barang", required: true },
-        { name: "category", label: "Kategori", placeholder: "Bunga / Bahan Dasar" },
-        { name: "baseUnit", label: "Satuan Dasar", placeholder: "ikat / buah" },
-        { name: "packageConversion", label: "Konversi Kemasan", placeholder: "1 dus = 12 batang", span: 2 },
-        { name: "minStock", label: "Stok Minimum", type: "number" },
-        { name: "averageCost", label: "Harga Rata-rata (Rp)", type: "number" },
+        { name: "name", label: "Item Name", required: true },
+        { name: "category", label: "Category", placeholder: "Bunga / Bahan Dasar" },
+        { name: "baseUnit", label: "Base Unit", placeholder: "bundle / piece" },
+        { name: "packageConversion", label: "Konversi Kemasan", placeholder: "1 box = 12 sticks", span: 2 },
+        { name: "minStock", label: "Minimum Stock", type: "number" },
+        { name: "averageCost", label: "Average Cost (Rp)", type: "number" },
         {
           name: "locationId",
-          label: "Lokasi Awal",
+          label: "Opening Location",
           type: "select",
           options: locationOptions,
           defaultValue: locationOptions[0]?.value,
         },
-        { name: "openingStock", label: "Stok Awal", type: "number" },
+        { name: "openingStock", label: "Opening Stock", type: "number" },
       ]}
-      submitLabel="Simpan SKU"
+      submitLabel="Save SKU"
     />
   )
 }
@@ -427,14 +455,14 @@ export function ItemFormSheet({
 export function MovementFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={ArrowLeftRight}>Catat Mutasi</FormTrigger>}
-      title="Catat Mutasi Stok"
-      description="Pilih tipe mutasi: pembelian, pengeluaran event, transfer, retur, rusak, atau koreksi opname."
+      trigger={trigger ?? <FormTrigger icon={ArrowLeftRight}>Record Movement</FormTrigger>}
+      title="Record Stock Movement"
+      description="Choose a movement type: purchase, event issue, transfer, return, damage, or stock count adjustment."
       columns={2}
       fields={[
         {
           name: "type",
-          label: "Tipe Mutasi",
+          label: "Movement Type",
           type: "select",
           options: labelOptions([
             "purchase_in",
@@ -446,7 +474,7 @@ export function MovementFormSheet({ trigger }: TriggerProps) {
           ]),
           defaultValue: "issue_event",
         },
-        { name: "date", label: "Tanggal", type: "date", required: true },
+        { name: "date", label: "Date", type: "date", required: true },
         {
           name: "skuId",
           label: "SKU",
@@ -456,28 +484,28 @@ export function MovementFormSheet({ trigger }: TriggerProps) {
         },
         {
           name: "locationId",
-          label: "Lokasi",
+          label: "Location",
           type: "select",
           options: locationOptions,
           defaultValue: locationOptions[0]?.value,
         },
         {
           name: "toLocationId",
-          label: "Lokasi Tujuan (transfer)",
+          label: "Destination Location (transfer)",
           type: "select",
           options: locationOptions,
         },
         { name: "qty", label: "Qty", type: "number", required: true },
         {
           name: "eventCode",
-          label: "Event Terkait",
+          label: "Related Event",
           type: "select",
           options: eventOptions,
         },
-        { name: "reference", label: "Referensi", placeholder: "No. dokumen / sumber" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "reference", label: "Reference", placeholder: "No. dokumen / sumber" },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Mutasi"
+      submitLabel="Save Movement"
     />
   )
 }
@@ -485,15 +513,15 @@ export function MovementFormSheet({ trigger }: TriggerProps) {
 export function OpnameFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={ClipboardCheck}>Mulai Stok Opname</FormTrigger>}
-      title="Mulai Stok Opname"
-      description="Masukkan hasil hitung fisik untuk dibandingkan dengan catatan sistem."
+      trigger={trigger ?? <FormTrigger icon={ClipboardCheck}>Start Stock Count</FormTrigger>}
+      title="Start Stock Count"
+      description="Enter the physical count to compare with system records."
       columns={2}
       fields={[
-        { name: "date", label: "Tanggal Opname", type: "date", required: true },
+        { name: "date", label: "Count Date", type: "date", required: true },
         {
           name: "locationId",
-          label: "Lokasi",
+          label: "Location",
           type: "select",
           options: locationOptions,
           defaultValue: locationOptions[0]?.value,
@@ -506,10 +534,10 @@ export function OpnameFormSheet({ trigger }: TriggerProps) {
           defaultValue: skuOptions[0]?.value,
         },
         { name: "physicalQty", label: "Qty Fisik", type: "number", required: true },
-        { name: "reason", label: "Alasan Selisih", type: "textarea", placeholder: "Jika ada selisih", span: 2 },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "reason", label: "Variance Reason", type: "textarea", placeholder: "If there is a variance", span: 2 },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Opname"
+      submitLabel="Save Count"
     />
   )
 }
@@ -522,13 +550,13 @@ export function OpnameApprovalDialog({ trigger }: TriggerProps) {
           <FormTrigger variant="outline">Setujui Koreksi</FormTrigger>
         )
       }
-      title="Persetujuan Koreksi Stok"
-      description="Koreksi yang disetujui menghasilkan mutasi koreksi dan jejak audit."
+      title="Approve Stock Adjustment"
+      description="Approved adjustments create correction movements and audit trail entries."
       fields={[
-        { name: "approver", label: "Nama Penyetuju", required: true },
-        { name: "reason", label: "Alasan Persetujuan", type: "textarea" },
+        { name: "approver", label: "Approver Name", required: true },
+        { name: "reason", label: "Approval Reason", type: "textarea" },
       ]}
-      submitLabel="Setujui"
+      submitLabel="Approve"
     />
   )
 }
@@ -536,9 +564,9 @@ export function OpnameApprovalDialog({ trigger }: TriggerProps) {
 export function WarehouseMovementSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Package}>Input Barang Keluar</FormTrigger>}
-      title="Input Barang Keluar / Kembali"
-      description="Catat barang keluar atau kembali beserta kondisinya."
+      trigger={trigger ?? <FormTrigger icon={Package}>Record Item Out</FormTrigger>}
+      title="Record Item Out / Return"
+      description="Record items going out or coming back with their condition."
       columns={2}
       fields={[
         {
@@ -548,18 +576,18 @@ export function WarehouseMovementSheet({ trigger }: TriggerProps) {
           options: eventOptions,
           defaultValue: eventOptions[0]?.value,
         },
-        { name: "item", label: "Nama / Kode Barang", type: "textarea", required: true, span: 2 },
+        { name: "item", label: "Item Name / Code", type: "textarea", required: true, span: 2 },
         { name: "qty", label: "Qty", type: "number", required: true },
         {
           name: "condition",
-          label: "Kondisi",
+          label: "Condition",
           type: "select",
           options: labelOptions(["good", "damaged", "lost"]),
           defaultValue: "good",
         },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan"
+      submitLabel="Save"
     />
   )
 }
@@ -569,34 +597,34 @@ export function WarehouseMovementSheet({ trigger }: TriggerProps) {
 export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Buat Pesanan</FormTrigger>}
-      title="Buat Pesanan Pembelian"
-      description="Catat pesanan untuk stok consumables, aset, jasa, atau pembelian langsung event."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Create Order</FormTrigger>}
+      title="Create Purchase Order"
+      description="Create an order for consumable stock, assets, services, or direct event purchases."
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendor",
+          label: "Vendors",
           type: "select",
           options: vendorOptions,
           defaultValue: vendorOptions[0]?.value,
         },
         {
           name: "type",
-          label: "Tipe",
+          label: "Type",
           type: "select",
           options: labelOptions(["consumable", "asset", "service", "direct_event"]),
           defaultValue: "consumable",
         },
-        { name: "eventCode", label: "Event Terkait", type: "select", options: eventOptions },
-        { name: "date", label: "Tanggal", type: "date", required: true },
-        { name: "description", label: "Deskripsi Barang / Jasa", type: "textarea", required: true, span: 2 },
+        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "date", label: "Date", type: "date", required: true },
+        { name: "description", label: "Goods / Service Description", type: "textarea", required: true, span: 2 },
         { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "unit", label: "Satuan", placeholder: "unit / ikat" },
-        { name: "unitPrice", label: "Harga Satuan (Rp)", type: "number" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "unit", label: "Unit", placeholder: "unit / bundle" },
+        { name: "unitPrice", label: "Unit Price (Rp)", type: "number" },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Pesanan"
+      submitLabel="Save Order"
     />
   )
 }
@@ -604,25 +632,25 @@ export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
 export function ReceiptFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Receipt}>Catat Penerimaan</FormTrigger>}
-      title="Catat Penerimaan Barang / Jasa"
-      description="Penerimaan sebelum faktur masuk dicatat sebagai beban akrual."
+      trigger={trigger ?? <FormTrigger icon={Receipt}>Record Receipt</FormTrigger>}
+      title="Record Goods / Service Receipt"
+      description="Receipts received before the invoice arrive are recorded as accrued expense."
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendor",
+          label: "Vendors",
           type: "select",
           options: vendorOptions,
           defaultValue: vendorOptions[0]?.value,
         },
-        { name: "purchaseOrder", label: "No. Pesanan", placeholder: "PO202607001" },
-        { name: "date", label: "Tanggal Terima", type: "date", required: true },
-        { name: "description", label: "Deskripsi", type: "textarea", required: true, span: 2 },
-        { name: "qty", label: "Qty Diterima", type: "number", required: true },
-        { name: "unit", label: "Satuan" },
-        { name: "unitPrice", label: "Harga Satuan (Rp)", type: "number" },
-        { name: "invoiceNumber", label: "No. Faktur", placeholder: "Kosongkan jika akrual" },
+        { name: "purchaseOrder", label: "PO Number", placeholder: "PO202607001" },
+        { name: "date", label: "Receipt Date", type: "date", required: true },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "qty", label: "Qty Received", type: "number", required: true },
+        { name: "unit", label: "Unit" },
+        { name: "unitPrice", label: "Unit Price (Rp)", type: "number" },
+        { name: "invoiceNumber", label: "Invoice No.", placeholder: "Leave blank if accrued" },
         {
           name: "status",
           label: "Status",
@@ -631,7 +659,7 @@ export function ReceiptFormSheet({ trigger }: TriggerProps) {
           defaultValue: "accrued",
         },
       ]}
-      submitLabel="Simpan Penerimaan"
+      submitLabel="Save Receipt"
     />
   )
 }
@@ -639,14 +667,14 @@ export function ReceiptFormSheet({ trigger }: TriggerProps) {
 export function RentalFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Truck}>Buat Rental</FormTrigger>}
-      title="Buat Order Rental"
-      description="Catat rental barang dari vendor beserta periode dan deposit."
+      trigger={trigger ?? <FormTrigger icon={Truck}>Create Rental</FormTrigger>}
+      title="Create Rental Order"
+      description="Record a vendor equipment rental with its period and deposit."
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendor Rental",
+          label: "Vendor Rentals",
           type: "select",
           options: vendorOptions,
           defaultValue: vendorOptions[0]?.value,
@@ -658,14 +686,14 @@ export function RentalFormSheet({ trigger }: TriggerProps) {
           options: eventOptions,
           defaultValue: eventOptions[0]?.value,
         },
-        { name: "startDate", label: "Tanggal Ambil", type: "date", required: true },
-        { name: "endDate", label: "Tanggal Kembali", type: "date", required: true },
+        { name: "startDate", label: "Pickup Date", type: "date", required: true },
+        { name: "endDate", label: "Return Date", type: "date", required: true },
         { name: "item", label: "Item Rental", type: "textarea", required: true, span: 2 },
         { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "unitPrice", label: "Harga Satuan (Rp)", type: "number" },
+        { name: "unitPrice", label: "Unit Price (Rp)", type: "number" },
         { name: "deposit", label: "Deposit (Rp)", type: "number" },
       ]}
-      submitLabel="Simpan Rental"
+      submitLabel="Save Rental"
     />
   )
 }
@@ -673,30 +701,30 @@ export function RentalFormSheet({ trigger }: TriggerProps) {
 export function RentalReturnSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Truck}>Catat Retur</FormTrigger>}
-      title="Catat Retur & Penyelesaian Deposit"
-      description="Catat kondisi barang kembali dan penyelesaian deposit vendor."
+      trigger={trigger ?? <FormTrigger icon={Truck}>Record Return</FormTrigger>}
+      title="Record Return & Deposit Settlement"
+      description="Record returned item condition and vendor deposit settlement."
       columns={2}
       fields={[
-        { name: "returnDate", label: "Tanggal Kembali", type: "date", required: true },
+        { name: "returnDate", label: "Return Date", type: "date", required: true },
         {
           name: "condition",
-          label: "Kondisi Barang",
+          label: "Item Condition",
           type: "select",
           options: labelOptions(["good", "damaged"]),
           defaultValue: "good",
         },
         {
           name: "depositStatus",
-          label: "Status Deposit",
+          label: "Deposit Status",
           type: "select",
           options: labelOptions(["returned", "deducted", "applied"]),
           defaultValue: "returned",
         },
-        { name: "deduction", label: "Potongan Deposit (Rp)", type: "number" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "deduction", label: "Deposit Deduction (Rp)", type: "number" },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Retur"
+      submitLabel="Save Return"
     />
   )
 }
@@ -704,23 +732,23 @@ export function RentalReturnSheet({ trigger }: TriggerProps) {
 export function VendorFormDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={UserPlus}>Tambah Vendor</FormTrigger>}
-      title="Tambah Vendor"
-      description="Lengkapi master vendor (florist, rental, supplier, transport, kru)."
+      trigger={trigger ?? <FormTrigger icon={UserPlus}>Add Vendor</FormTrigger>}
+      title="Add Vendor"
+      description="Complete vendor master data (florist, rental, supplier, transport, crew)."
       fields={[
-        { name: "name", label: "Nama Vendor", required: true },
+        { name: "name", label: "Vendor Name", required: true },
         {
           name: "category",
-          label: "Kategori",
+          label: "Category",
           type: "select",
           options: labelOptions(["florist", "rental", "supplier", "transport", "crew"]),
           defaultValue: "supplier",
         },
-        { name: "contactName", label: "Nama Kontak" },
-        { name: "phone", label: "Telepon" },
-        { name: "address", label: "Alamat", type: "textarea" },
+        { name: "contactName", label: "Contact Name" },
+        { name: "phone", label: "Phone" },
+        { name: "address", label: "Address", type: "textarea" },
       ]}
-      submitLabel="Simpan Vendor"
+      submitLabel="Save Vendor"
     />
   )
 }
@@ -730,46 +758,46 @@ export function VendorFormDialog({ trigger }: TriggerProps) {
 export function TransactionFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Catat Transaksi</FormTrigger>}
-      title="Catat Transaksi Kas / Bank"
-      description="Penerimaan, pengeluaran, transfer, setoran modal, atau dividen tanpa input debit/kredit."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Record Transaction</FormTrigger>}
+      title="Record Cash / Bank Transaction"
+      description="Record income, expense, transfer, capital contribution, or dividend without debit/credit entry."
       columns={2}
       fields={[
         {
           name: "type",
-          label: "Tipe Transaksi",
+          label: "Transaction Type",
           type: "select",
           options: [
-            { label: "Penerimaan", value: "receipt" },
+            { label: "Receipts", value: "receipt" },
             { label: "Pengeluaran", value: "payment" },
-            { label: "Transfer Antar Rekening", value: "transfer" },
-            { label: "Setoran Modal", value: "capital" },
-            { label: "Dividen Tahunan", value: "dividend" },
+            { label: "Inter-account Transfer", value: "transfer" },
+            { label: "Capital Contribution", value: "capital" },
+            { label: "Annual Dividend", value: "dividend" },
           ],
           defaultValue: "receipt",
         },
-        { name: "date", label: "Tanggal", type: "date", required: true },
+        { name: "date", label: "Date", type: "date", required: true },
         {
           name: "accountId",
-          label: "Rekening Sumber / Tujuan",
+          label: "Source / Destination Account",
           type: "select",
           options: cashAccountOptions,
           defaultValue: cashAccountOptions[0]?.value,
         },
         {
           name: "toAccountId",
-          label: "Rekening Tujuan (transfer)",
+          label: "Destination Account (transfer)",
           type: "select",
           options: cashAccountOptions,
         },
-        { name: "amount", label: "Jumlah (Rp)", type: "number", required: true },
-        { name: "transferFee", label: "Biaya Transfer (Rp)", type: "number" },
-        { name: "counterparty", label: "Pihak Terkait", placeholder: "Nama pelanggan / vendor" },
-        { name: "eventCode", label: "Event Terkait", type: "select", options: eventOptions },
-        { name: "reference", label: "Referensi", placeholder: "No. bukti / transfer" },
-        { name: "description", label: "Deskripsi", type: "textarea", required: true, span: 2 },
+        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        { name: "transferFee", label: "Transfer Fee (Rp)", type: "number" },
+        { name: "counterparty", label: "Counterparty", placeholder: "Customer / vendor name" },
+        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "reference", label: "Reference", placeholder: "Receipt / transfer no." },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
       ]}
-      submitLabel="Simpan Transaksi"
+      submitLabel="Save Transaction"
     />
   )
 }
@@ -777,9 +805,9 @@ export function TransactionFormSheet({ trigger }: TriggerProps) {
 export function PaymentAllocationSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Wallet}>Alokasi Pembayaran</FormTrigger>}
-      title="Alokasi Pembayaran Pelanggan"
-      description="Terapkan pembayaran ke tagihan atau uang muka pelanggan."
+      trigger={trigger ?? <FormTrigger icon={Wallet}>Allocate Payment</FormTrigger>}
+      title="Allocate Customer Payment"
+      description="Apply the payment to an invoice or customer deposit."
       columns={2}
       fields={[
         {
@@ -787,24 +815,24 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
           label: "Tagihan / DP",
           type: "select",
           options: [
-            { label: "INVWD00101 — WD001", value: "INVWD00101" },
-            { label: "DPWD002 — WD002", value: "DPWD002" },
+            { label: "INVWD00101 - WD001", value: "INVWD00101" },
+            { label: "DPWD002 - WD002", value: "DPWD002" },
           ],
           defaultValue: "INVWD00101",
         },
-        { name: "date", label: "Tanggal", type: "date", required: true },
-        { name: "amount", label: "Jumlah (Rp)", type: "number", required: true },
+        { name: "date", label: "Date", type: "date", required: true },
+        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
         {
           name: "accountId",
-          label: "Rekening",
+          label: "Account",
           type: "select",
           options: cashAccountOptions,
           defaultValue: cashAccountOptions[0]?.value,
         },
-        { name: "reference", label: "Referensi" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "reference", label: "Reference" },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Alokasi"
+      submitLabel="Save Allocation"
     />
   )
 }
@@ -812,26 +840,26 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
 export function VendorBillFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Catat Tagihan Vendor</FormTrigger>}
-      title="Catat Tagihan Vendor"
-      description="Catat faktur vendor beserta jatuh tempo dan event terkait."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Record Vendor Bill</FormTrigger>}
+      title="Record Vendor Bill"
+      description="Record a vendor invoice with its due date and related event."
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendor",
+          label: "Vendors",
           type: "select",
           options: vendorOptions,
           defaultValue: vendorOptions[0]?.value,
         },
-        { name: "eventCode", label: "Event Terkait", type: "select", options: eventOptions },
-        { name: "date", label: "Tanggal Faktur", type: "date", required: true },
-        { name: "dueDate", label: "Jatuh Tempo", type: "date", required: true },
-        { name: "invoiceNumber", label: "No. Faktur", required: true },
+        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "date", label: "Invoice Date", type: "date", required: true },
+        { name: "dueDate", label: "Due Date", type: "date", required: true },
+        { name: "invoiceNumber", label: "Invoice No.", required: true },
         { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Tagihan"
+      submitLabel="Save Bill"
     />
   )
 }
@@ -839,22 +867,22 @@ export function VendorBillFormSheet({ trigger }: TriggerProps) {
 export function BankImportDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Upload}>Impor Mutasi CSV</FormTrigger>}
-      title="Impor Mutasi Bank (CSV)"
-      description="Unggah file mutasi rekening untuk pencocokan transaksi sistem."
+      trigger={trigger ?? <FormTrigger icon={Upload}>Import Bank Statement (CSV)</FormTrigger>}
+      title="Import Bank Statement (CSV)"
+      description="Upload a bank statement file to match system transactions."
       fields={[
         {
           name: "accountId",
-          label: "Rekening Bank",
+          label: "Bank Account",
           type: "select",
           options: cashAccountOptions,
           defaultValue: cashAccountOptions[0]?.value,
         },
-        { name: "period", label: "Periode", placeholder: "2026-07" },
+        { name: "period", label: "Periods", placeholder: "2026-07" },
         { name: "file", label: "File CSV", type: "file", required: true },
-        { name: "notes", label: "Catatan", type: "textarea" },
+        { name: "notes", label: "Notes", type: "textarea" },
       ]}
-      submitLabel="Impor"
+      submitLabel="Import"
     />
   )
 }
@@ -862,22 +890,22 @@ export function BankImportDialog({ trigger }: TriggerProps) {
 export function BankFeeDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger variant="outline" icon={Receipt}>Catat Biaya Bank</FormTrigger>}
-      title="Catat Biaya Bank / Selisih"
-      description="Catat biaya administrasi bank atau selisih rekonsiliasi."
+      trigger={trigger ?? <FormTrigger variant="outline" icon={Receipt}>Record Bank Fee</FormTrigger>}
+      title="Record Bank Fee / Difference"
+      description="Record bank administration fees or reconciliation differences."
       fields={[
-        { name: "date", label: "Tanggal", type: "date", required: true },
+        { name: "date", label: "Date", type: "date", required: true },
         {
           name: "accountId",
-          label: "Rekening",
+          label: "Account",
           type: "select",
           options: cashAccountOptions,
           defaultValue: cashAccountOptions[0]?.value,
         },
-        { name: "description", label: "Deskripsi", type: "textarea", required: true, span: 2 },
-        { name: "amount", label: "Jumlah (Rp)", type: "number", required: true },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
       ]}
-      submitLabel="Simpan"
+      submitLabel="Save"
     />
   )
 }
@@ -885,32 +913,32 @@ export function BankFeeDialog({ trigger }: TriggerProps) {
 export function ManualJournalSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Buat Jurnal Manual</FormTrigger>}
-      title="Buat Jurnal Manual"
-      description="Jurnal berpasangan manual untuk Finance/Pemilik berwenang dengan bukti dan review."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Create Manual Journal</FormTrigger>}
+      title="Create Manual Journal"
+      description="Manual double-entry journal for authorized Finance/Owner users with evidence and review."
       columns={2}
       fields={[
-        { name: "date", label: "Tanggal", type: "date", required: true },
-        { name: "period", label: "Periode", placeholder: "2026-07", required: true },
-        { name: "description", label: "Deskripsi", type: "textarea", required: true, span: 2 },
+        { name: "date", label: "Date", type: "date", required: true },
+        { name: "period", label: "Periods", placeholder: "2026-07", required: true },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         {
           name: "debitAccountId",
-          label: "Akun Debit",
+          label: "Debit Account",
           type: "select",
           options: ledgerAccountOptions,
           defaultValue: ledgerAccountOptions[0]?.value,
         },
         {
           name: "creditAccountId",
-          label: "Akun Kredit",
+          label: "Credit Account",
           type: "select",
           options: ledgerAccountOptions,
           defaultValue: ledgerAccountOptions[0]?.value,
         },
-        { name: "amount", label: "Jumlah (Rp)", type: "number", required: true },
-        { name: "eventCode", label: "Event Terkait", type: "select", options: eventOptions },
+        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
       ]}
-      submitLabel="Posting Jurnal"
+      submitLabel="Post Journal"
     />
   )
 }
@@ -918,14 +946,14 @@ export function ManualJournalSheet({ trigger }: TriggerProps) {
 export function ReversalDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger variant="outline" icon={RotateCcw}>Reversal Jurnal</FormTrigger>}
-      title="Reversal Jurnal"
-      description="Reversal membuat entri lawan; entri asli tetap terlihat dalam jejak audit."
+      trigger={trigger ?? <FormTrigger variant="outline" icon={RotateCcw}>Reverse Journal</FormTrigger>}
+      title="Reverse Journal"
+      description="A reversal creates an offsetting entry; the original entry remains visible in the audit trail."
       fields={[
-        { name: "date", label: "Tanggal Reversal", type: "date", required: true },
-        { name: "reason", label: "Alasan Reversal", type: "textarea", required: true },
+        { name: "date", label: "Reversal Date", type: "date", required: true },
+        { name: "reason", label: "Reversal Reason", type: "textarea", required: true },
       ]}
-      submitLabel="Konfirmasi Reversal"
+      submitLabel="Confirm Reversal"
     />
   )
 }
@@ -933,13 +961,13 @@ export function ReversalDialog({ trigger }: TriggerProps) {
 export function ClosePeriodDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Lock}>Tutup Periode</FormTrigger>}
-      title="Tutup Periode Akuntansi"
-      description="Pastikan seluruh checklist pra-tutup sudah selesai. Periode terkunci menolak posting mundur."
+      trigger={trigger ?? <FormTrigger icon={Lock}>Close Period</FormTrigger>}
+      title="Close Accounting Period"
+      description="Make sure every pre-close checklist item is done. A locked period rejects backdated postings."
       fields={[
         {
           name: "period",
-          label: "Periode",
+          label: "Periods",
           type: "select",
           options: accountingPeriods.map((period) => ({
             label: period.period,
@@ -947,9 +975,9 @@ export function ClosePeriodDialog({ trigger }: TriggerProps) {
           })),
           defaultValue: accountingPeriods[0]?.period,
         },
-        { name: "reason", label: "Catatan / Alasan", type: "textarea" },
+        { name: "reason", label: "Notes / Reason", type: "textarea" },
       ]}
-      submitLabel="Kunci Periode"
+      submitLabel="Lock Period"
     />
   )
 }
@@ -957,43 +985,43 @@ export function ClosePeriodDialog({ trigger }: TriggerProps) {
 // ---------- Assets ----------
 
 const assetFields: FormFieldDef[] = [
-  { name: "code", label: "Kode Aset", required: true },
-  { name: "name", label: "Nama Aset", required: true },
+  { name: "code", label: "Asset Code", required: true },
+  { name: "name", label: "Asset Name", required: true },
   {
     name: "class",
-    label: "Kelas",
+    label: "Class",
     type: "select",
     options: labelOptions(["fixed_asset", "operational"]),
     defaultValue: "fixed_asset",
   },
   {
     name: "tracking",
-    label: "Pelacakan",
+    label: "Tracking",
     type: "select",
     options: labelOptions(["unit", "lot"]),
     defaultValue: "unit",
   },
-  { name: "category", label: "Kategori" },
-  { name: "acquisitionDate", label: "Tanggal Beli", type: "date" },
-  { name: "acquisitionCost", label: "Biaya Perolehan (Rp)", type: "number" },
-  { name: "residualValue", label: "Nilai Sisa (Rp)", type: "number" },
-  { name: "usefulLifeMonths", label: "Masa Manfaat (bulan)", type: "number" },
+  { name: "category", label: "Category" },
+  { name: "acquisitionDate", label: "Purchase Date", type: "date" },
+  { name: "acquisitionCost", label: "Acquisition Cost (Rp)", type: "number" },
+  { name: "residualValue", label: "Residual Value (Rp)", type: "number" },
+  { name: "usefulLifeMonths", label: "Useful Life (months)", type: "number" },
   {
     name: "locationId",
-    label: "Lokasi",
+    label: "Location",
     type: "select",
     options: locationOptions,
     defaultValue: locationOptions[0]?.value,
   },
   {
     name: "condition",
-    label: "Kondisi",
+    label: "Condition",
     type: "select",
     options: labelOptions(["available", "in_use", "maintenance", "damaged", "lost"]),
     defaultValue: "available",
   },
   { name: "quantity", label: "Qty", type: "number" },
-  { name: "unit", label: "Satuan", placeholder: "unit" },
+  { name: "unit", label: "Unit", placeholder: "unit" },
   { name: "lot", label: "Lot / Serial", span: 2 },
 ]
 
@@ -1003,13 +1031,13 @@ export function AssetFormSheet({
 }: TriggerProps & { initialValues?: Record<string, string> }) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Tambah Aset</FormTrigger>}
-      title={initialValues ? "Edit Aset" : "Tambah Aset"}
-      description="Lengkapi master aset hybrid (unit serial atau kelompok/lot)."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Add Asset</FormTrigger>}
+      title={initialValues ? "Edit Asset" : "Add Asset"}
+      description="Complete hybrid asset master data (serial unit or group/lot)."
       fields={assetFields}
       initialValues={initialValues}
       columns={2}
-      submitLabel="Simpan Aset"
+      submitLabel="Save Asset"
     />
   )
 }
@@ -1017,14 +1045,14 @@ export function AssetFormSheet({
 export function ReservationFormSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={CalendarPlus}>Buat Reservasi</FormTrigger>}
-      title="Buat Reservasi Aset"
-      description="Reservasi memeriksa rentang pasang-bongkar dan potensi bentrok jadwal."
+      trigger={trigger ?? <FormTrigger icon={CalendarPlus}>Create Reservation</FormTrigger>}
+      title="Create Asset Reservation"
+      description="A reservation checks the setup and teardown window for schedule conflicts."
       columns={2}
       fields={[
         {
           name: "assetId",
-          label: "Aset",
+          label: "Assets",
           type: "select",
           options: assetOptions,
           defaultValue: assetOptions[0]?.value,
@@ -1036,12 +1064,12 @@ export function ReservationFormSheet({ trigger }: TriggerProps) {
           options: eventOptions,
           defaultValue: eventOptions[0]?.value,
         },
-        { name: "startDate", label: "Tanggal Mulai", type: "date", required: true },
-        { name: "endDate", label: "Tanggal Selesai", type: "date", required: true },
+        { name: "startDate", label: "Start Date", type: "date", required: true },
+        { name: "endDate", label: "End Date", type: "date", required: true },
         { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Reservasi"
+      submitLabel="Save Reservation"
     />
   )
 }
@@ -1049,14 +1077,14 @@ export function ReservationFormSheet({ trigger }: TriggerProps) {
 export function AssetMovementSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Catat Pemakaian</FormTrigger>}
-      title="Keluar → Kembali → Inspeksi Aset"
-      description="Catat aset keluar untuk event, tanggal kembali, dan kondisi hasil inspeksi."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Record Usage</FormTrigger>}
+      title="Out → Return → Asset Inspection"
+      description="Record assets issued to an event, their return date, and inspection condition."
       columns={2}
       fields={[
         {
           name: "assetId",
-          label: "Aset",
+          label: "Assets",
           type: "select",
           options: assetOptions,
           defaultValue: assetOptions[0]?.value,
@@ -1068,52 +1096,52 @@ export function AssetMovementSheet({ trigger }: TriggerProps) {
           options: eventOptions,
           defaultValue: eventOptions[0]?.value,
         },
-        { name: "outDate", label: "Tanggal Keluar", type: "date", required: true },
-        { name: "returnDate", label: "Tanggal Kembali", type: "date" },
+        { name: "outDate", label: "Out Date", type: "date", required: true },
+        { name: "returnDate", label: "Return Date", type: "date" },
         { name: "qty", label: "Qty", type: "number", required: true },
         {
           name: "conditionOnReturn",
-          label: "Kondisi Kembali",
+          label: "Return Condition",
           type: "select",
           options: labelOptions(["good", "damaged", "lost"]),
           defaultValue: "good",
         },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan"
+      submitLabel="Save"
     />
   )
 }
 
 export function MaintenanceFormSheet({
   trigger,
-  defaultLabel = "Jadwalkan Perawatan",
+  defaultLabel = "Schedule Maintenance",
 }: TriggerProps & { defaultLabel?: string }) {
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Wrench}>{defaultLabel}</FormTrigger>}
-      title="Jadwalkan Perawatan Aset"
-      description="Catat pekerjaan perawatan rutin atau perbaikan beserta biayanya."
+      title="Schedule Asset Maintenance"
+      description="Record routine maintenance or repair work and its cost."
       columns={2}
       fields={[
         {
           name: "assetId",
-          label: "Aset",
+          label: "Assets",
           type: "select",
           options: assetOptions,
           defaultValue: assetOptions[0]?.value,
         },
-        { name: "date", label: "Tanggal", type: "date", required: true },
+        { name: "date", label: "Date", type: "date", required: true },
         {
           name: "type",
-          label: "Jenis",
+          label: "Type",
           type: "select",
           options: labelOptions(["routine", "repair"]),
           defaultValue: "routine",
         },
-        { name: "description", label: "Deskripsi", type: "textarea", required: true, span: 2 },
-        { name: "cost", label: "Biaya (Rp)", type: "number" },
-        { name: "eventCode", label: "Event Terkait", type: "select", options: eventOptions },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "cost", label: "Cost (Rp)", type: "number" },
+        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
         {
           name: "status",
           label: "Status",
@@ -1122,7 +1150,7 @@ export function MaintenanceFormSheet({
           defaultValue: "planned",
         },
       ]}
-      submitLabel="Simpan Perawatan"
+      submitLabel="Save Maintenance"
     />
   )
 }
@@ -1130,14 +1158,14 @@ export function MaintenanceFormSheet({
 export function DepreciationDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Coins}>Jalankan Penyusutan</FormTrigger>}
-      title="Jalankan Posting Penyusutan"
-      description="Penyusutan garis lurus bulanan dicatat sebagai beban periode bisnis."
+      trigger={trigger ?? <FormTrigger icon={Coins}>Run Depreciation</FormTrigger>}
+      title="Run Depreciation Posting"
+      description="Monthly straight-line depreciation is recorded as a business period expense."
       fields={[
-        { name: "period", label: "Periode", defaultValue: "2026-07", required: true },
-        { name: "notes", label: "Catatan", type: "textarea" },
+        { name: "period", label: "Periods", defaultValue: "2026-07", required: true },
+        { name: "notes", label: "Notes", type: "textarea" },
       ]}
-      submitLabel="Jalankan"
+      submitLabel="Run"
     />
   )
 }
@@ -1145,24 +1173,24 @@ export function DepreciationDialog({ trigger }: TriggerProps) {
 export function RecoveryTargetSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Target}>Atur Target Recovery</FormTrigger>}
-      title="Atur Target Cost Recovery"
-      description="Cost recovery hanya indikator manajemen/pricing, tidak masuk HPP atau jurnal."
+      trigger={trigger ?? <FormTrigger icon={Target}>Set Recovery Target</FormTrigger>}
+      title="Set Cost Recovery Target"
+      description="Cost recovery is a management and pricing indicator only. It does not enter COGS or journals."
       columns={2}
       fields={[
         {
           name: "assetId",
-          label: "Aset",
+          label: "Assets",
           type: "select",
           options: assetOptions,
           defaultValue: assetOptions[0]?.value,
         },
-        { name: "targetAmount", label: "Target Nominal (Rp)", type: "number", required: true },
-        { name: "targetUses", label: "Target Jumlah Penggunaan", type: "number", required: true },
+        { name: "targetAmount", label: "Target Amount (Rp)", type: "number", required: true },
+        { name: "targetUses", label: "Target Usage Count", type: "number", required: true },
         { name: "tariffPerUse", label: "Tarif Internal / Pakai (Rp)", type: "number" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Target"
+      submitLabel="Save Target"
     />
   )
 }
@@ -1172,48 +1200,48 @@ export function RecoveryTargetSheet({ trigger }: TriggerProps) {
 export function BusinessSettingsSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Save}>Simpan Kebijakan</FormTrigger>}
-      title="Profil Bisnis & Kebijakan Aktif"
-      description="Parameter operasional yang memengaruhi perhitungan laporan."
+      trigger={trigger ?? <FormTrigger icon={Save}>Save Policies</FormTrigger>}
+      title="Business Profile & Active Policies"
+      description="Operational parameters that affect report calculations."
       columns={2}
       fields={[
         { name: "timezone", label: "Zona Waktu", defaultValue: "Asia/Jakarta" },
         {
           name: "capitalizationThreshold",
-          label: "Batas Kapitalisasi (Rp)",
+          label: "Capitalization Threshold (Rp)",
           type: "number",
           defaultValue: "1000000",
         },
         {
           name: "dpPolicy",
-          label: "Kebijakan Pembatalan",
+          label: "Cancellation Policy",
           type: "select",
-          options: [{ label: "DP Hangus, Tanpa Refund", value: "forfeited" }],
+          options: [{ label: "DP Forfeited, No Refund", value: "forfeited" }],
           defaultValue: "forfeited",
         },
         {
           name: "depreciationTreatment",
-          label: "Perlakuan Penyusutan",
+          label: "Depreciation Treatment",
           type: "select",
-          options: [{ label: "Beban Periode Bisnis", value: "period_expense" }],
+          options: [{ label: "Business Period Expense", value: "period_expense" }],
           defaultValue: "period_expense",
         },
         {
           name: "revenueRecognition",
-          label: "Pengakuan Pendapatan",
+          label: "Revenue Recognition",
           type: "select",
-          options: [{ label: "Saat Jasa Selesai", value: "on_service_completion" }],
+          options: [{ label: "On Service Completion", value: "on_service_completion" }],
           defaultValue: "on_service_completion",
         },
         {
           name: "inventoryValuation",
-          label: "Penilaian Persediaan",
+          label: "Inventory Valuation",
           type: "select",
-          options: [{ label: "Rata-rata Bergerak", value: "moving_average" }],
+          options: [{ label: "Moving Average", value: "moving_average" }],
           defaultValue: "moving_average",
         },
       ]}
-      submitLabel="Simpan Kebijakan"
+      submitLabel="Save Policies"
     />
   )
 }
@@ -1221,22 +1249,22 @@ export function BusinessSettingsSheet({ trigger }: TriggerProps) {
 export function UserFormDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={UserPlus}>Tambah Pengguna</FormTrigger>}
-      title="Tambah Pengguna"
-      description="Buat akun pengguna dan tetapkan peran aksesnya."
+      trigger={trigger ?? <FormTrigger icon={UserPlus}>Add User</FormTrigger>}
+      title="Add User"
+      description="Create a user account and assign its access role."
       fields={[
-        { name: "name", label: "Nama", required: true },
+        { name: "name", label: "Name", required: true },
         { name: "email", label: "Email", type: "email", required: true },
         {
           name: "role",
-          label: "Peran",
+          label: "Role",
           type: "select",
           options: [
-            { label: "Pemilik", value: "owner" },
-            { label: "Admin Event", value: "event_admin" },
-            { label: "Gudang / Lapangan", value: "warehouse" },
+            { label: "Owner", value: "owner" },
+            { label: "Event Admin", value: "event_admin" },
+            { label: "Warehouse / Field", value: "warehouse" },
             { label: "Finance", value: "finance" },
-            { label: "Pembaca / Auditor", value: "auditor" },
+            { label: "Viewer / Auditor", value: "auditor" },
           ],
           defaultValue: "event_admin",
         },
@@ -1245,13 +1273,13 @@ export function UserFormDialog({ trigger }: TriggerProps) {
           label: "Status",
           type: "select",
           options: [
-            { label: "Aktif", value: "true" },
-            { label: "Nonaktif", value: "false" },
+            { label: "Active", value: "true" },
+            { label: "Inactive", value: "false" },
           ],
           defaultValue: "true",
         },
       ]}
-      submitLabel="Simpan Pengguna"
+      submitLabel="Save User"
     />
   )
 }
@@ -1259,22 +1287,22 @@ export function UserFormDialog({ trigger }: TriggerProps) {
 export function AccountFormDialog({ trigger }: TriggerProps) {
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Plus}>Tambah Akun</FormTrigger>}
-      title="Tambah Rekening / Akun"
-      description="Tambahkan rekening kas/bank atau akun buku besar."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Add Account</FormTrigger>}
+      title="Add Account"
+      description="Add a cash/bank account or ledger account."
       fields={[
-        { name: "code", label: "Kode Akun", required: true },
-        { name: "name", label: "Nama Akun", required: true },
+        { name: "code", label: "Account Code", required: true },
+        { name: "name", label: "Account Name", required: true },
         {
           name: "type",
-          label: "Tipe",
+          label: "Type",
           type: "select",
           options: labelOptions(["bank", "cash"]),
           defaultValue: "bank",
         },
-        { name: "openingBalance", label: "Saldo Awal (Rp)", type: "number" },
+        { name: "openingBalance", label: "Opening Balance (Rp)", type: "number" },
       ]}
-      submitLabel="Simpan Akun"
+      submitLabel="Save Account"
     />
   )
 }
@@ -1282,29 +1310,29 @@ export function AccountFormDialog({ trigger }: TriggerProps) {
 export function MasterDataSheet({ trigger }: TriggerProps) {
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Tambah Master Data</FormTrigger>}
-      title="Tambah Master Data"
-      description="Tambahkan lokasi gudang, satuan & konversi, atau kategori biaya/barang."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Add Master Data</FormTrigger>}
+      title="Add Master Data"
+      description="Add a warehouse location, unit and conversion, or cost/item category."
       columns={2}
       fields={[
         {
           name: "jenis",
-          label: "Jenis Master",
+          label: "Master Type",
           type: "select",
           options: [
-            { label: "Lokasi", value: "location" },
-            { label: "Satuan & Konversi", value: "unit" },
-            { label: "Kategori Biaya / Barang", value: "category" },
+            { label: "Location", value: "location" },
+            { label: "Units & Conversion", value: "unit" },
+            { label: "Cost / Item Category", value: "category" },
           ],
           defaultValue: "location",
         },
-        { name: "code", label: "Kode", required: true },
-        { name: "name", label: "Nama", required: true },
-        { name: "group", label: "Tipe / Grup", placeholder: "warehouse / event / consumable" },
-        { name: "conversion", label: "Faktor Konversi", type: "number" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "code", label: "Code", required: true },
+        { name: "name", label: "Name", required: true },
+        { name: "group", label: "Type / Group", placeholder: "warehouse / event / consumable" },
+        { name: "conversion", label: "Conversion Factor", type: "number" },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Simpan Master"
+      submitLabel="Save Master"
     />
   )
 }

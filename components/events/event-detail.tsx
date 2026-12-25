@@ -7,10 +7,14 @@ import {
   CheckCircle2,
   CircleDot,
   Download,
+  Info,
   Link2,
+  Mail,
   MapPin,
   Pencil,
+  Phone,
   Plus,
+  TriangleAlert,
   Users,
   Wallet,
   XCircle,
@@ -24,14 +28,20 @@ import {
   DirectCostFormSheet,
   EventFormSheet,
   EventStageActions,
+  MovementFormSheet,
   PaymentFormDialog,
+  RentalFormSheet,
   RequirementFormSheet,
+  ReservationFormSheet,
 } from "@/components/forms/forms"
-import { PageActionButton } from "@/components/common/page-action"
+import { SectionAction, SectionHeader } from "@/components/common/section-header"
+import { EventV2ActionMenu } from "@/components/events/event-v2-action-menu"
+import { EventV2Tabs } from "@/components/events/event-v2-tabs"
 import { SimpleTable } from "@/components/common/simple-table"
 import { Timeline } from "@/components/common/timeline"
 import { StatusBadge } from "@/components/common/status-badge"
 import { TabbedPage } from "@/components/common/tabbed-page"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -92,7 +102,28 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-sm font-medium">{children}</p>
 }
 
-export function EventDetailView({ event }: { event: EventRecord }) {
+function V2InfoRow({
+  label,
+  children,
+}: {
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 text-sm">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="min-w-0 text-right font-medium">{children}</span>
+    </div>
+  )
+}
+
+export function EventDetailView({
+  event,
+  variant = "default",
+}: {
+  event: EventRecord
+  variant?: "default" | "v2"
+}) {
   const customer = getCustomerById(event.customerId)
   const latestContract =
     event.contractVersions[event.contractVersions.length - 1]
@@ -153,20 +184,20 @@ export function EventDetailView({ event }: { event: EventRecord }) {
     assets.find((asset) => asset.id === assetId)?.name ?? assetId
 
   const contractTab = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <InfoStat
-          label="Nilai Kontrak"
+          label="Contract Value"
           value={formatIDR(event.contractValue)}
           icon={Wallet}
         />
         <InfoStat
-          label="Total Diskon"
+          label="Total Discount"
           value={formatIDR(totalDiscount)}
           icon={Banknote}
         />
         <InfoStat
-          label="Nilai Neto"
+          label="Net Value"
           value={formatIDR(latestContract?.netValue ?? event.contractValue)}
           description={`Versi kontrak terakhir: ${latestContract?.version ?? 1}`}
           icon={Banknote}
@@ -174,26 +205,35 @@ export function EventDetailView({ event }: { event: EventRecord }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Riwayat Versi Kontrak</SectionTitle>
+        <SectionHeader
+          title="Contract Version History"
+          action={
+            <ContractFormSheet
+              trigger={
+                <SectionAction icon={Pencil}>Revise Contract</SectionAction>
+              }
+            />
+          }
+        />
         <SimpleTable
           rows={event.contractVersions}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "version", header: "Versi", cell: (row) => `v${row.version}` },
+            { key: "version", header: "Version", cell: (row) => `v${row.version}` },
             {
               key: "date",
-              header: "Tanggal",
+              header: "Date",
               cell: (row) => formatDate(row.date),
             },
             {
               key: "original",
-              header: "Nilai Asli",
+              header: "Original Value",
               cell: (row) => formatIDR(row.originalValue),
               className: "text-right tabular-nums",
             },
             {
               key: "discount",
-              header: "Diskon",
+              header: "Discount",
               cell: (row) => formatIDR(row.discount),
               className: "text-right tabular-nums",
             },
@@ -203,27 +243,34 @@ export function EventDetailView({ event }: { event: EventRecord }) {
               cell: (row) => formatIDR(row.netValue),
               className: "text-right tabular-nums",
             },
-            { key: "notes", header: "Catatan", cell: (row) => row.notes },
+            { key: "notes", header: "Notes", cell: (row) => row.notes },
           ]}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Jadwal Termin Pembayaran</SectionTitle>
+        <SectionHeader
+          title="Payment Schedule"
+          action={
+            <ContractFormSheet
+              trigger={<SectionAction>Set Terms</SectionAction>}
+            />
+          }
+        />
         <SimpleTable
           rows={event.paymentTerms}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "label", header: "Termin", cell: (row) => row.label },
+            { key: "label", header: "Term", cell: (row) => row.label },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "due",
-              header: "Jatuh Tempo",
+              header: "Due Date",
               cell: (row) => formatDate(row.dueDate),
             },
             {
@@ -237,279 +284,323 @@ export function EventDetailView({ event }: { event: EventRecord }) {
         />
       </div>
 
-      <Alert>
-        <AlertTitle>Kebijakan pembatalan</AlertTitle>
+      <Alert variant="warning">
+        <TriangleAlert />
+        <AlertTitle>Cancellation Policy</AlertTitle>
         <AlertDescription>
-          DP hangus dan tidak ada refund. Jika event dibatalkan, DP yang sudah
-          diterima diakui sebagai pendapatan pembatalan, sedangkan biaya PDP
-          yang terlanjur keluar dibebankan terpisah.
+          DP is forfeited and non-refundable. If the event is cancelled, the DP already
+          received is recognized as cancellation revenue, while WIP costs
+          already incurred are expensed separately.
         </AlertDescription>
       </Alert>
     </div>
   )
 
   const budgetTab = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-4">
         <InfoStat label="Baseline" value={formatCompactIDR(baselineTotal)} />
-        <InfoStat label="Revisi" value={formatCompactIDR(revisedTotal)} />
-        <InfoStat label="Realisasi" value={formatCompactIDR(actualTotal)} />
+        <InfoStat label="Revised" value={formatCompactIDR(revisedTotal)} />
+        <InfoStat label="Actual" value={formatCompactIDR(actualTotal)} />
         <InfoStat
-          label="Selisih (Aktual - Baseline)"
+          label="Variance (Actual - Baseline)"
           value={formatCompactIDR(actualTotal - baselineTotal)}
           description={
-            actualTotal > baselineTotal ? "Melebihi anggaran" : "Sesuai anggaran"
+            actualTotal > baselineTotal ? "Over budget" : "Within budget"
           }
         />
       </div>
-      <SimpleTable
-        rows={event.budgetLines}
-        getRowKey={(row) => row.id}
-        columns={[
-          {
-            key: "category",
-            header: "Kategori",
-            cell: (row) => categoryName(row.categoryId),
-          },
-          {
-            key: "description",
-            header: "Deskripsi",
-            cell: (row) => row.description,
-          },
-          {
-            key: "baseline",
-            header: "Baseline",
-            cell: (row) => formatIDR(row.baselineAmount),
-            className: "text-right tabular-nums",
-          },
-          {
-            key: "revised",
-            header: "Revisi",
-            cell: (row) => formatIDR(row.revisedAmount),
-            className: "text-right tabular-nums",
-          },
-          {
-            key: "actual",
-            header: "Realisasi",
-            cell: (row) => formatIDR(row.actualAmount),
-            className: "text-right tabular-nums",
-          },
-          {
-            key: "variance",
-            header: "Variance",
-            cell: (row) => {
-              const variance = row.actualAmount - row.baselineAmount
-              return (
-                <span
-                  className={cn(
-                    "tabular-nums",
-                    variance > 0 ? "text-red-600" : "text-emerald-600"
-                  )}
-                >
-                  {variance > 0 ? "+" : ""}
-                  {formatIDR(variance)}
-                </span>
-              )
+      <div className="flex flex-col gap-2">
+        <SectionHeader
+          title="Budget by Category"
+          action={
+            <BudgetLineFormSheet
+              trigger={
+                <SectionAction icon={Plus}>
+                  Add Budget Line
+                </SectionAction>
+              }
+            />
+          }
+        />
+        <SimpleTable
+          rows={event.budgetLines}
+          getRowKey={(row) => row.id}
+          columns={[
+            {
+              key: "category",
+              header: "Category",
+              cell: (row) => categoryName(row.categoryId),
             },
-            className: "text-right",
-          },
-        ]}
-      />
+            {
+              key: "description",
+              header: "Description",
+              cell: (row) => row.description,
+            },
+            {
+              key: "baseline",
+              header: "Baseline",
+              cell: (row) => formatIDR(row.baselineAmount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "revised",
+              header: "Revised",
+              cell: (row) => formatIDR(row.revisedAmount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "actual",
+              header: "Actual",
+              cell: (row) => formatIDR(row.actualAmount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "variance",
+              header: "Variance",
+              cell: (row) => {
+                const variance = row.actualAmount - row.baselineAmount
+                return (
+                  <span
+                    className={cn(
+                      "tabular-nums",
+                      variance > 0 ? "text-red-600" : "text-emerald-600"
+                    )}
+                  >
+                    {variance > 0 ? "+" : ""}
+                    {formatIDR(variance)}
+                  </span>
+                )
+              },
+              className: "text-right",
+            },
+          ]}
+        />
+      </div>
     </div>
   )
 
   const itemsTab = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Kebutuhan & Realisasi</SectionTitle>
+        <SectionHeader
+          title="Requirements & Actuals"
+          action={
+            <RequirementFormSheet
+              trigger={
+                <SectionAction icon={Plus}>Add Requirement</SectionAction>
+              }
+            />
+          }
+        />
         <SimpleTable
           rows={event.requirements}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "type",
-              header: "Tipe",
-              cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
+              header: "Type",
+              cell: (row) => (
+                <Badge variant="secondary-indigo">
+                  {formatLabel(row.type)}
+                </Badge>
+              ),
             },
-            { key: "name", header: "Nama", cell: (row) => row.name },
+            { key: "name", header: "Name", cell: (row) => row.name },
             {
               key: "planned",
-              header: "Rencana",
+              header: "Planned",
               cell: (row) => row.plannedQty,
               className: "text-right tabular-nums",
             },
             {
               key: "actual",
-              header: "Aktual",
+              header: "Actual",
               cell: (row) => row.actualQty,
               className: "text-right tabular-nums",
             },
-            { key: "unit", header: "Satuan", cell: (row) => row.unit },
+            { key: "unit", header: "Unit", cell: (row) => row.unit },
             {
               key: "unitCost",
-              header: "Harga Satuan",
-              cell: (row) =>
-                row.unitCost ? formatIDR(row.unitCost) : "—",
+              header: "Unit Price",
+              cell: (row) => (row.unitCost ? formatIDR(row.unitCost) : "-"),
               className: "text-right tabular-nums",
             },
           ]}
         />
       </div>
 
-      {eventReservations.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <SectionTitle>Reservasi & Pemakaian Aset</SectionTitle>
+      <div className="flex flex-col gap-2">
+        <SectionHeader
+          title="Asset Reservations & Usage"
+          action={
+            <ReservationFormSheet
+              trigger={
+                <SectionAction icon={Plus}>Create Reservation</SectionAction>
+              }
+            />
+          }
+        />
+        <SimpleTable
+          rows={eventReservations}
+          getRowKey={(row) => row.id}
+          emptyMessage="No asset reservations for this event yet."
+          columns={[
+            {
+              key: "asset",
+              header: "Assets",
+              cell: (row) => assetName(row.assetId),
+            },
+            {
+              key: "period",
+              header: "Period",
+              cell: (row) =>
+                `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+            },
+            {
+              key: "qty",
+              header: "Qty",
+              cell: (row) => row.qty,
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (row) => (
+                <StatusBadge status={row.conflict ? "conflict" : row.status} />
+              ),
+            },
+          ]}
+        />
+        {eventUsages.length > 0 && (
           <SimpleTable
-            rows={eventReservations}
+            rows={eventUsages}
             getRowKey={(row) => row.id}
             columns={[
               {
                 key: "asset",
-                header: "Aset",
+                header: "Assets",
                 cell: (row) => assetName(row.assetId),
               },
               {
-                key: "period",
-                header: "Periode",
+                key: "out",
+                header: "Sign out",
+                cell: (row) => formatDate(row.outDate),
+              },
+              {
+                key: "return",
+                header: "Back",
                 cell: (row) =>
-                  `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+                  row.returnDate ? formatDate(row.returnDate) : "Not returned yet",
               },
               {
-                key: "qty",
-                header: "Qty",
-                cell: (row) => row.qty,
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "status",
-                header: "Status",
-                cell: (row) => (
-                  <StatusBadge
-                    status={row.conflict ? "conflict" : row.status}
-                  />
-                ),
+                key: "condition",
+                header: "Condition",
+                cell: (row) =>
+                  row.conditionOnReturn ? (
+                    <StatusBadge status={row.conditionOnReturn} />
+                  ) : (
+                    "-"
+                  ),
               },
             ]}
           />
-          {eventUsages.length > 0 && (
-            <SimpleTable
-              rows={eventUsages}
-              getRowKey={(row) => row.id}
-              columns={[
-                {
-                  key: "asset",
-                  header: "Aset",
-                  cell: (row) => assetName(row.assetId),
-                },
-                {
-                  key: "out",
-                  header: "Keluar",
-                  cell: (row) => formatDate(row.outDate),
-                },
-                {
-                  key: "return",
-                  header: "Kembali",
-                  cell: (row) =>
-                    row.returnDate ? formatDate(row.returnDate) : "Belum kembali",
-                },
-                {
-                  key: "condition",
-                  header: "Kondisi",
-                  cell: (row) =>
-                    row.conditionOnReturn ? (
-                      <StatusBadge status={row.conditionOnReturn} />
-                    ) : (
-                      "—"
-                    ),
-                },
-              ]}
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionHeader
+          title="Consumable Movements"
+          action={
+            <MovementFormSheet
+              trigger={
+                <SectionAction icon={Plus}>Record Movement</SectionAction>
+              }
             />
-          )}
-        </div>
-      )}
+          }
+        />
+        <SimpleTable
+          rows={eventMovements}
+          getRowKey={(row) => row.id}
+          emptyMessage="No consumable movements for this event yet."
+          columns={[
+            {
+              key: "date",
+              header: "Date",
+              cell: (row) => formatDate(row.date),
+            },
+            { key: "sku", header: "SKU", cell: (row) => row.sku },
+            { key: "type", header: "Type", cell: (row) => row.type },
+            {
+              key: "qty",
+              header: "Qty",
+              cell: (row) => formatQty(row.qtyScaled, "unit"),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "value",
+              header: "Value",
+              cell: (row) => formatIDR(row.value),
+              className: "text-right tabular-nums",
+            },
+            { key: "ref", header: "Reference", cell: (row) => row.reference },
+          ]}
+        />
+      </div>
 
-      {eventMovements.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <SectionTitle>Mutasi Consumables</SectionTitle>
-          <SimpleTable
-            rows={eventMovements}
-            getRowKey={(row) => row.id}
-            columns={[
-              {
-                key: "date",
-                header: "Tanggal",
-                cell: (row) => formatDate(row.date),
-              },
-              { key: "sku", header: "SKU", cell: (row) => row.sku },
-              { key: "type", header: "Tipe", cell: (row) => row.type },
-              {
-                key: "qty",
-                header: "Qty",
-                cell: (row) => formatQty(row.qtyScaled, "unit"),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "value",
-                header: "Nilai",
-                cell: (row) => formatIDR(row.value),
-                className: "text-right tabular-nums",
-              },
-              { key: "ref", header: "Referensi", cell: (row) => row.reference },
-            ]}
+      <div className="flex flex-col gap-2">
+        <SectionHeader title="Vendor Rentals" action={
+          <RentalFormSheet
+            trigger={<SectionAction icon={Plus}>Create Rental</SectionAction>}
           />
-        </div>
-      )}
-
-      {eventRentals.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <SectionTitle>Rental Vendor</SectionTitle>
-          <SimpleTable
-            rows={eventRentals}
-            getRowKey={(row) => row.id}
-            columns={[
-              { key: "number", header: "No. Rental", cell: (row) => row.number },
-              {
-                key: "vendor",
-                header: "Vendor",
-                cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
-              },
-              {
-                key: "period",
-                header: "Periode",
-                cell: (row) =>
-                  `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
-              },
-              {
-                key: "total",
-                header: "Total",
-                cell: (row) => formatIDR(row.total),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "status",
-                header: "Status",
-                cell: (row) => <StatusBadge status={row.status} />,
-              },
-            ]}
-          />
-        </div>
-      )}
+        } />
+        <SimpleTable
+          rows={eventRentals}
+          getRowKey={(row) => row.id}
+          emptyMessage="No vendor rentals for this event yet."
+          columns={[
+            { key: "number", header: "Rental No.", cell: (row) => row.number },
+            {
+              key: "vendor",
+              header: "Vendor",
+              cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
+            },
+            {
+              key: "period",
+              header: "Period",
+              cell: (row) =>
+                `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+            },
+            {
+              key: "total",
+              header: "Total",
+              cell: (row) => formatIDR(row.total),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (row) => <StatusBadge status={row.status} />,
+            },
+          ]}
+        />
+      </div>
     </div>
   )
 
   const costingTab = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-4">
-        <InfoStat label="Anggaran Baseline" value={formatCompactIDR(event.budgetBaseline)} />
+        <InfoStat label="Baseline Budget" value={formatCompactIDR(event.budgetBaseline)} />
         <InfoStat
-          label="HPP Aktual"
+          label="Actual COGS"
           value={formatCompactIDR(event.actualHpp)}
           description={
-            event.recognizedRevenue > 0 ? "Sudah diakui" : "Masih PDP/Draft"
+            event.recognizedRevenue > 0 ? "Recognized" : "Still PDP/Draft"
           }
         />
         <InfoStat
-          label="Pendapatan Diakui"
+          label="Recognized Revenue"
           value={formatCompactIDR(event.recognizedRevenue)}
         />
         <InfoStat
@@ -517,54 +608,66 @@ export function EventDetailView({ event }: { event: EventRecord }) {
           value={
             event.recognizedRevenue > 0
               ? formatMargin(event.recognizedRevenue, event.actualHpp)
-              : "—"
+              : "-"
           }
           description={
             event.recognizedRevenue > 0
               ? formatCompactIDR(event.recognizedRevenue - event.actualHpp)
-              : "Belum ada pendapatan diakui"
+              : "No revenue recognized yet"
           }
         />
       </div>
-      <Alert>
-        <AlertTitle>Pemisahan biaya</AlertTitle>
+      <Alert variant="info">
+        <Info />
+        <AlertTitle>Cost Separation</AlertTitle>
         <AlertDescription>
-          Biaya langsung yang memenuhi syarat ditampung sebagai PDP sebelum jasa
-          selesai, lalu dipindahkan ke HPP saat jasa selesai. Biaya yang masih
-          berupa anggaran/komitmen belum menjadi HPP aktual.
+          Eligible direct costs sit in WIP before the service is
+          then move to COGS when the service is complete. Costs that are still
+          budget or commitments are not actual COGS yet.
         </AlertDescription>
       </Alert>
       <div className="flex flex-col gap-2">
-        <SectionTitle>Rincian Biaya Langsung</SectionTitle>
+        <SectionHeader
+          title="Direct Cost Details"
+          action={
+            <DirectCostFormSheet
+              trigger={
+                <SectionAction icon={Plus}>
+                  Record Direct Cost
+                </SectionAction>
+              }
+            />
+          }
+        />
         <SimpleTable
           rows={event.budgetLines}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "category",
-              header: "Kategori",
+              header: "Category",
               cell: (row) => categoryName(row.categoryId),
             },
             {
               key: "description",
-              header: "Deskripsi",
+              header: "Description",
               cell: (row) => row.description,
             },
             {
               key: "baseline",
-              header: "Anggaran",
+              header: "Budget",
               cell: (row) => formatIDR(row.baselineAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "actual",
-              header: "Aktual",
+              header: "Actual",
               cell: (row) => formatIDR(row.actualAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status Biaya",
+              header: "Cost Status",
               cell: (row) =>
                 event.recognizedRevenue > 0 ? "HPP" : "PDP / Draft",
             },
@@ -575,44 +678,44 @@ export function EventDetailView({ event }: { event: EventRecord }) {
   )
 
   const billingTab = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-5">
-        <InfoStat label="Nilai Kontrak" value={formatCompactIDR(event.contractValue)} />
+        <InfoStat label="Contract Value" value={formatCompactIDR(event.contractValue)} />
         <InfoStat
-          label="DP Diterima (Liabilitas)"
+          label="DP Received (Liability)"
           value={formatCompactIDR(depositReceived)}
         />
         <InfoStat
-          label="Pendapatan Diakui"
+          label="Recognized Revenue"
           value={formatCompactIDR(event.recognizedRevenue)}
         />
-        <InfoStat label="Piutang Buku Besar" value={formatCompactIDR(outstandingInvoice)} />
-        <InfoStat label="Kas Masuk" value={formatCompactIDR(cashIn)} />
+        <InfoStat label="Accounts Receivable" value={formatCompactIDR(outstandingInvoice)} />
+        <InfoStat label="Cash In" value={formatCompactIDR(cashIn)} />
       </div>
 
       {eventInvoices.length > 0 && (
         <div className="flex flex-col gap-2">
-          <SectionTitle>Tagihan Pelanggan</SectionTitle>
+          <SectionHeader title="Customer Invoices" />
           <SimpleTable
             rows={eventInvoices}
             getRowKey={(row) => row.id}
             columns={[
-              { key: "number", header: "No. Invoice", cell: (row) => row.number },
-              { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+              { key: "number", header: "Invoice No.", cell: (row) => row.number },
+              { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
               {
                 key: "due",
-                header: "Jatuh Tempo",
+                header: "Due Date",
                 cell: (row) => formatDate(row.dueDate),
               },
               {
                 key: "amount",
-                header: "Nominal",
+                header: "Amount",
                 cell: (row) => formatIDR(row.amount),
                 className: "text-right tabular-nums",
               },
               {
                 key: "paid",
-                header: "Dibayar",
+                header: "Paid",
                 cell: (row) => formatIDR(row.paidAmount),
                 className: "text-right tabular-nums",
               },
@@ -628,15 +731,15 @@ export function EventDetailView({ event }: { event: EventRecord }) {
 
       {eventDeposits.length > 0 && (
         <div className="flex flex-col gap-2">
-          <SectionTitle>Uang Muka (DP) Pelanggan</SectionTitle>
+          <SectionHeader title="Customer Deposits (DP)" />
           <SimpleTable
             rows={eventDeposits}
             getRowKey={(row) => row.id}
             columns={[
-              { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+              { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
               {
                 key: "amount",
-                header: "Nominal",
+                header: "Amount",
                 cell: (row) => formatIDR(row.amount),
                 className: "text-right tabular-nums",
               },
@@ -657,22 +760,31 @@ export function EventDetailView({ event }: { event: EventRecord }) {
       )}
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Pembayaran Terkait Event</SectionTitle>
+        <SectionHeader
+          title="Event Payments"
+          action={
+            <PaymentFormDialog
+              trigger={
+                <SectionAction icon={Wallet}>Record Payment</SectionAction>
+              }
+            />
+          }
+        />
         <SimpleTable
           rows={eventCash}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada pembayaran tercatat."
+          emptyMessage="No payments recorded yet."
           columns={[
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Deskripsi", cell: (row) => row.description },
-            { key: "type", header: "Tipe", cell: (row) => row.type },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "desc", header: "Description", cell: (row) => row.description },
+            { key: "type", header: "Type", cell: (row) => row.type },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
-            { key: "ref", header: "Referensi", cell: (row) => row.reference ?? "—" },
+            { key: "ref", header: "Reference", cell: (row) => row.reference ?? "-" },
           ]}
         />
       </div>
@@ -680,9 +792,14 @@ export function EventDetailView({ event }: { event: EventRecord }) {
   )
 
   const historyTab = (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Timeline Aktivitas</SectionTitle>
+        <SectionHeader
+          title="Timeline Aktivitas"
+          action={
+            <SectionAction icon={Download}>Export History</SectionAction>
+          }
+        />
         <Timeline
           className="rounded-lg border p-4"
           items={event.activities.map((activity, index) => {
@@ -712,15 +829,15 @@ export function EventDetailView({ event }: { event: EventRecord }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Jurnal Terkait</SectionTitle>
+        <SectionHeader title="Related Journals" />
         <SimpleTable
           rows={eventJournals}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada jurnal terkait event."
+          emptyMessage="No journals linked to this event yet."
           columns={[
             {
               key: "number",
-              header: "No. Jurnal",
+              header: "Journal No.",
               cell: (row) => (
                 <Link
                   href={`/finance/journals/${row.id}`}
@@ -730,8 +847,8 @@ export function EventDetailView({ event }: { event: EventRecord }) {
                 </Link>
               ),
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Deskripsi", cell: (row) => row.description },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "desc", header: "Description", cell: (row) => row.description },
             {
               key: "status",
               header: "Status",
@@ -745,9 +862,211 @@ export function EventDetailView({ event }: { event: EventRecord }) {
     </div>
   )
 
+  if (variant === "v2") {
+    return (
+      <div className="flex flex-1 flex-col lg:flex-row lg:items-start">
+        <aside className="flex min-w-0 flex-col gap-4 p-4 lg:sticky lg:top-12 lg:w-1/3 lg:shrink-0 lg:border-r">
+          <div className="flex flex-col gap-4 border-b pb-4">
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href="/events?tabs=events"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <ArrowLeft />
+                Return
+              </Link>
+              <EventV2ActionMenu
+                initialValues={{
+                  customerId: event.customerId,
+                  type: event.type,
+                  eventDate: event.eventDate,
+                  setupDate: event.setupDate,
+                  teardownDate: event.teardownDate,
+                  venue: event.venue,
+                  contractValue: String(event.contractValue),
+                  budgetBaseline: String(event.budgetBaseline),
+                  notes: event.notes ?? "",
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h1 className="font-poppins text-2xl">
+                {event.code} - {event.customerName}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {formatLabel(event.type)} · {formatDate(event.eventDate)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 border-b pb-4">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <Users className="size-4" />
+              Customer
+            </div>
+            {customer ? (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <Avatar className="size-9 shrink-0">
+                    {customer.avatarUrl && (
+                      <AvatarImage
+                        src={customer.avatarUrl}
+                        alt={customer.name}
+                      />
+                    )}
+                    <AvatarFallback className="text-xs font-medium">
+                      {customer.name.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{customer.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {customer.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-2">
+                    <Phone className="size-3.5 shrink-0" />
+                    {customer.phone}
+                  </span>
+                  <span className="inline-flex items-start gap-2">
+                    <Mail className="size-3.5 shrink-0 translate-y-0.5" />
+                    {customer.email}
+                  </span>
+                  <span className="inline-flex items-start gap-2">
+                    <MapPin className="size-3.5 shrink-0 translate-y-0.5" />
+                    {customer.address}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">-</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-3 border-b pb-4">
+            <p className="text-sm font-medium">Status</p>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">Operational</span>
+                <StatusBadge
+                  dimension="operational"
+                  status={event.operationalStatus}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">Cost Review</span>
+                <StatusBadge
+                  dimension="costReview"
+                  status={event.costReviewStatus}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">Payment</span>
+                <StatusBadge dimension="payment" status={event.paymentStatus} />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">Posting</span>
+                <StatusBadge dimension="posting" status={event.postingStatus} />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 border-b pb-4">
+            <p className="text-sm font-medium">Event Details</p>
+            <div className="flex flex-col gap-2">
+              <V2InfoRow label="Event Code">{event.code}</V2InfoRow>
+              <V2InfoRow label="Event Type">
+                {formatLabel(event.type)}
+              </V2InfoRow>
+              <V2InfoRow label="Event Date">
+                {formatDate(event.eventDate)}
+              </V2InfoRow>
+              <V2InfoRow label="Setup Date">
+                {formatDate(event.setupDate)}
+              </V2InfoRow>
+              <V2InfoRow label="Teardown Date">
+                {formatDate(event.teardownDate)}
+              </V2InfoRow>
+              <V2InfoRow label="Venue">{event.venue}</V2InfoRow>
+              <V2InfoRow label="Notes">{event.notes || "-"}</V2InfoRow>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 border-b pb-4">
+            <p className="text-sm font-medium">Financial Summary</p>
+            <div className="flex flex-col gap-2">
+              <V2InfoRow label="Contract Value">
+                {formatIDR(event.contractValue)}
+              </V2InfoRow>
+              <V2InfoRow label="DP Received">
+                {formatIDR(depositReceived)}
+              </V2InfoRow>
+              <V2InfoRow label="Recognized Revenue">
+                {formatIDR(event.recognizedRevenue)}
+              </V2InfoRow>
+              <V2InfoRow label="Actual COGS">
+                {formatIDR(event.actualHpp)}
+              </V2InfoRow>
+              <V2InfoRow label="Gross Profit">
+                {event.recognizedRevenue > 0
+                  ? formatIDR(event.recognizedRevenue - event.actualHpp)
+                  : "-"}
+              </V2InfoRow>
+              <V2InfoRow label="Margin">
+                {event.recognizedRevenue > 0
+                  ? formatMargin(event.recognizedRevenue, event.actualHpp)
+                  : "-"}
+              </V2InfoRow>
+              <V2InfoRow label="Receivables">
+                {formatIDR(outstandingInvoice)}
+              </V2InfoRow>
+              <V2InfoRow label="Cash In">
+                {formatIDR(cashIn)}
+              </V2InfoRow>
+            </div>
+          </div>
+
+        </aside>
+
+        <section className="min-w-0 flex-1 p-4">
+          <EventV2Tabs
+            defaultTab="contract"
+            tabs={[
+              {
+                value: "contract",
+                label: "Contract & Terms",
+                content: contractTab,
+              },
+              { value: "budget", label: "Budget", content: budgetTab },
+              {
+                value: "items",
+                label: "Items & Rentals",
+                content: itemsTab,
+              },
+              {
+                value: "costing",
+                label: "Actuals & COGS",
+                content: costingTab,
+              },
+              {
+                value: "billing",
+                label: "Invoices & Payments",
+                content: billingTab,
+              },
+              { value: "history", label: "History", content: historyTab },
+            ]}
+          />
+        </section>
+      </div>
+    )
+  }
+
   return (
     <TabbedPage
-      title={`${event.code} — ${event.customerName}`}
+      title={`${event.code} - ${event.customerName}`}
+      headerClassName="border-b pb-4"
       defaultTab="contract"
       action={
         <Link
@@ -755,7 +1074,7 @@ export function EventDetailView({ event }: { event: EventRecord }) {
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowLeft />
-          Kembali
+          Return
         </Link>
       }
       headerExtra={
@@ -772,7 +1091,7 @@ export function EventDetailView({ event }: { event: EventRecord }) {
             <span>
               Created by{" "}
               <span className="font-medium text-foreground">
-                {event.activities[0]?.actor ?? "Admin Event"}
+                {event.activities[0]?.actor ?? "Event Admin"}
               </span>{" "}
               on{" "}
               <span className="font-medium text-foreground">
@@ -838,41 +1157,39 @@ export function EventDetailView({ event }: { event: EventRecord }) {
       tabs={[
         {
           value: "contract",
-          label: "Kontrak & Termin",
+          label: "Contract & Terms",
           content: contractTab,
-          action: <ContractFormSheet />,
+          hideTabHeader: true,
         },
         {
           value: "budget",
-          label: "Anggaran",
+          label: "Budget",
           content: budgetTab,
-          action: <BudgetLineFormSheet />,
+          hideTabHeader: true,
         },
         {
           value: "items",
-          label: "Barang & Sewa",
+          label: "Items & Rentals",
           content: itemsTab,
-          action: <RequirementFormSheet />,
+          hideTabHeader: true,
         },
         {
           value: "costing",
-          label: "Realisasi & HPP",
+          label: "Actuals & COGS",
           content: costingTab,
-          action: <DirectCostFormSheet />,
+          hideTabHeader: true,
         },
         {
           value: "billing",
-          label: "Tagihan & Pembayaran",
+          label: "Invoices & Payments",
           content: billingTab,
-          action: <PaymentFormDialog />,
+          hideTabHeader: true,
         },
         {
           value: "history",
-          label: "Riwayat",
+          label: "History",
           content: historyTab,
-          action: (
-            <PageActionButton icon={Download}>Ekspor Riwayat</PageActionButton>
-          ),
+          hideTabHeader: true,
         },
       ]}
     />

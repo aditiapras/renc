@@ -49,7 +49,7 @@ export type FormFieldDef = {
 }
 
 export type SchemaFormProps = {
-  trigger: React.ReactNode
+  trigger?: React.ReactNode
   title: string
   description?: string
   fields: FormFieldDef[]
@@ -58,6 +58,8 @@ export type SchemaFormProps = {
   className?: string
   columns?: 1 | 2
   initialValues?: Record<string, string>
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 function buildInitialValues(
@@ -121,7 +123,7 @@ function FormFields({
                       field.options?.find((option) => option.value === selected)
                         ?.label ??
                       field.placeholder ??
-                      "Pilih"
+                      "Select"
                     }
                   </SelectValue>
                 </SelectTrigger>
@@ -166,9 +168,16 @@ function FormFields({
 function useSchemaFormState(
   fields: FormFieldDef[],
   onSubmit?: (values: Record<string, string>) => void,
-  initialValues?: Record<string, string>
+  initialValues?: Record<string, string>,
+  controlledOpen?: boolean,
+  controlledOnOpenChange?: (open: boolean) => void
 ) {
-  const [open, setOpen] = React.useState(false)
+  const [internalOpen, setInternalOpen] = React.useState(false)
+  const open = controlledOpen ?? internalOpen
+  const setOpen = (next: boolean) => {
+    if (controlledOnOpenChange) controlledOnOpenChange(next)
+    else setInternalOpen(next)
+  }
   const [values, setValues] = React.useState<Record<string, string>>(() =>
     buildInitialValues(fields, initialValues)
   )
@@ -204,18 +213,28 @@ export function SchemaFormDialog({
   description,
   fields,
   onSubmit,
-  submitLabel = "Simpan",
+  submitLabel = "Save",
   className,
   columns = 1,
   initialValues,
+  open,
+  onOpenChange,
 }: SchemaFormProps) {
-  const form = useSchemaFormState(fields, onSubmit, initialValues)
+  const form = useSchemaFormState(
+    fields,
+    onSubmit,
+    initialValues,
+    open,
+    onOpenChange
+  )
 
   return (
     <>
-      <span className="contents" onClick={() => form.setOpen(true)}>
-        {trigger}
-      </span>
+      {trigger && (
+        <span className="contents" onClick={() => form.setOpen(true)}>
+          {trigger}
+        </span>
+      )}
       <Dialog open={form.open} onOpenChange={form.handleOpenChange}>
         <DialogContent className={cn("sm:max-w-md", className)}>
           <form onSubmit={form.handleSubmit}>
@@ -235,7 +254,7 @@ export function SchemaFormDialog({
             </div>
             <DialogFooter className="mt-4">
               <DialogClose render={<Button variant="outline" type="button" />}>
-                Batal
+                Cancel
               </DialogClose>
               <Button type="submit">{submitLabel}</Button>
             </DialogFooter>
@@ -252,18 +271,28 @@ export function SchemaFormSheet({
   description,
   fields,
   onSubmit,
-  submitLabel = "Simpan",
+  submitLabel = "Save",
   className,
   columns = 1,
   initialValues,
+  open,
+  onOpenChange,
 }: SchemaFormProps) {
-  const form = useSchemaFormState(fields, onSubmit, initialValues)
+  const form = useSchemaFormState(
+    fields,
+    onSubmit,
+    initialValues,
+    open,
+    onOpenChange
+  )
 
   return (
     <>
-      <span className="contents" onClick={() => form.setOpen(true)}>
-        {trigger}
-      </span>
+      {trigger && (
+        <span className="contents" onClick={() => form.setOpen(true)}>
+          {trigger}
+        </span>
+      )}
       <Sheet open={form.open} onOpenChange={form.handleOpenChange}>
         <SheetContent
           className={cn(
@@ -288,7 +317,7 @@ export function SchemaFormSheet({
             </div>
             <SheetFooter className="border-t">
               <SheetClose render={<Button variant="outline" type="button" />}>
-                Batal
+                Cancel
               </SheetClose>
               <Button type="submit">{submitLabel}</Button>
             </SheetFooter>
