@@ -16,16 +16,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <SidebarMenu className="data-[sidebar=icon]:hidden">
-          <div className="px-2">
-            <h1 className="font-poppins font-medium text-xl">
-              Rencana{" "}
-              <span className="font-light text-muted-foreground">
-                Dekorasi
-              </span>
-            </h1>
-          </div>
-        </SidebarMenu>
+        <div className="flex items-center px-2 group-data-[collapsible=icon]:justify-center">
+          <h1 className="font-poppins text-xl font-medium group-data-[collapsible=icon]:hidden">
+            Rencana{" "}
+            <span className="font-light text-muted-foreground">
+              Dekorasi
+            </span>
+          </h1>
+          <span className="hidden font-poppins text-xl font-medium group-data-[collapsible=icon]:block">
+            R
+          </span>
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <Suspense fallback={null}>

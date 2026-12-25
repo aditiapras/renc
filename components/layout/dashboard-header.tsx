@@ -3,13 +3,13 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { LogOut, User } from "lucide-react"
-import { BellIcon } from "@keyline-icons/react"
 
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb"
+import { NotificationsPopover } from "@/components/layout/notifications-popover"
+import { HeaderSearch } from "@/components/layout/header-search"
 import { uiAvatarUrl } from "@/lib/avatar"
 import { RoleSwitcher } from "@/components/layout/role-switcher"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,21 +32,20 @@ export function DashboardHeader() {
       </div>
       <div className="flex items-center gap-2 px-4">
         {/* <RoleSwitcher /> */}
-        <Button variant="outline" size="icon" aria-label="Notifikasi">
-          <BellIcon />
-        </Button>
+        <HeaderSearch />
+        <NotificationsPopover />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
               <button
                 type="button"
-                aria-label="Menu profil"
+                aria-label="Profile menu"
                 className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             }
           >
             <Avatar>
-              <AvatarImage src={uiAvatarUrl("Rina Wijaya")} alt="Rina Wijaya" />
+              <AvatarImage src="https://i.pravatar.cc/150?u=a042581f4e29026704d" alt="Rina Wijaya" />
               <AvatarFallback>RD</AvatarFallback>
             </Avatar>
           </DropdownMenuTrigger>
@@ -56,13 +55,13 @@ export function DashboardHeader() {
                 <div className="flex items-center gap-2 px-1 py-1.5">
                   <Avatar>
                     <AvatarImage
-                      src={uiAvatarUrl("Rina Wijaya")}
+                      src="https://i.pravatar.cc/150?u=a042581f4e29026704d"
                       alt="Rina Wijaya"
                     />
                     <AvatarFallback>RD</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="font-medium">Pemilik</span>
+                    <span className="font-medium">Owner</span>
                     <span className="text-xs text-muted-foreground">
                       owner@rencanadekorasi.id
                     </span>
@@ -74,14 +73,14 @@ export function DashboardHeader() {
             <DropdownMenuGroup>
               <DropdownMenuItem render={<Link href="/settings" />}>
                 <User />
-                Profil & Pengaturan
+                Profile & Settings
               </DropdownMenuItem>
               <DropdownMenuItem
                 variant="destructive"
                 render={<Link href="/login" />}
               >
                 <LogOut />
-                Keluar
+                Sign out
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

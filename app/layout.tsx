@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Inter, Space_Grotesk, Outfit, Quicksand, Urbanist, Q
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const spaceGroteskHeading = Space_Grotesk({ subsets: ['latin'], variable: '--font-heading' });
 
@@ -30,9 +31,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Rencana Dekorasi",
+  title: "Planned Dekorasi",
   description:
-    "Aplikasi operasional dan keuangan bisnis dekorasi wedding — kelola event, inventory, aset, pembelian, dan laporan keuangan dalam satu tempat.",
+    "Operations and finance app for a wedding decoration business. Manage events, inventory, assets, purchasing, and financial reports in one place.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -42,7 +43,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable, spaceGroteskHeading.variable, outfit.variable, quicksand.variable, urbanist.variable, questrial.variable, poppins.variable)}
     >
       <body className="min-h-full flex flex-col">
-        <NuqsAdapter>{children}</NuqsAdapter>
+        <NuqsAdapter>
+          <TooltipProvider delay={75}>
+            {children}
+          </TooltipProvider>
+        </NuqsAdapter>
       </body>
     </html>
   );
