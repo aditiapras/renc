@@ -392,7 +392,7 @@ export function EditableTable<T>({
                       <TableCell
                         key={column.id}
                         className={cn(
-                          "border-b border-r p-0 last:border-r-0 hover:bg-sky-100/50",
+                          "relative border-b border-r p-0 last:border-r-0 hover:bg-muted/50 focus-within:z-10 focus-within:after:pointer-events-none focus-within:after:absolute focus-within:after:inset-0 focus-within:after:border focus-within:after:border-emerald-500 focus-within:after:content-['']",
                           column.cellClassName
                         )}
                       >
