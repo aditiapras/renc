@@ -21,14 +21,14 @@ export function InventoryEmpty() {
           <PackageOpen className="size-5 text-muted-foreground" />
         </div>
         <h3 className="font-poppins text-base font-semibold">
-          Belum ada barang inventory
+          No inventory items yet
         </h3>
         <p className="text-sm text-balance text-muted-foreground">
-          Tambahkan barang pertama Anda untuk mulai mencatat stok bahan dan
-          aset dekorasi.
+          Add your first item to start tracking material stock and
+          decoration assets.
         </p>
         <div className="mt-2 flex w-full flex-wrap items-center justify-center gap-2">
-          <Button variant="outline"><Plus /> Tambah barang</Button>
+          <Button variant="outline"><Plus /> Add item</Button>
         </div>
       </div>
     </div>

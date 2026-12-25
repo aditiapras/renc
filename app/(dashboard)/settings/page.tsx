@@ -1,4 +1,4 @@
-import { Download } from "lucide-react"
+import { Download, Plus, Save, UserPlus } from "lucide-react"
 
 import {
   SettingsAccountsSection,
@@ -7,7 +7,7 @@ import {
   SettingsMasterSection,
   SettingsUsersSection,
 } from "@/components/settings/settings-sections"
-import { PageActionButton } from "@/components/common/page-action"
+import { SectionAction } from "@/components/common/section-header"
 import {
   AccountFormDialog,
   BusinessSettingsSheet,
@@ -19,42 +19,68 @@ import { TabbedPage } from "@/components/common/tabbed-page"
 export default function Page() {
   return (
     <TabbedPage
-      title="Pengaturan"
-      description="Profil bisnis, kebijakan aktif, pengguna & peran, rekening & bagan akun, master data, dan jejak audit."
+      title="Settings"
+      description="Business profile, active policies, users and roles, accounts and chart of accounts, master data, and audit trail."
       defaultTab="general"
       tabs={[
         {
           value: "general",
-          label: "Umum & Kebijakan",
+          label: "General & Policies",
           content: <SettingsGeneralSection />,
-          action: <BusinessSettingsSheet />,
+          action: (
+            <BusinessSettingsSheet
+              trigger={
+                <SectionAction icon={Save}>Save Policies</SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "users",
-          label: "Pengguna & Peran",
+          label: "Users & Roles",
           content: <SettingsUsersSection />,
-          action: <UserFormDialog />,
+          action: (
+            <UserFormDialog
+              trigger={
+                <SectionAction icon={UserPlus}>
+                  Add User
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "accounts",
-          label: "Rekening & Akun",
+          label: "Accounts & Ledger",
           content: <SettingsAccountsSection />,
-          action: <AccountFormDialog />,
+          action: (
+            <AccountFormDialog
+              trigger={<SectionAction icon={Plus}>Add Account</SectionAction>}
+            />
+          ),
         },
         {
           value: "master",
           label: "Master Data",
           content: <SettingsMasterSection />,
-          action: <MasterDataSheet />,
+          action: (
+            <MasterDataSheet
+              trigger={
+                <SectionAction icon={Plus}>
+                  Add Master Data
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "audit",
-          label: "Jejak Audit",
+          label: "Audit Trail",
           content: <SettingsAuditSection />,
           action: (
-            <PageActionButton icon={Download}>
-              Ekspor Jejak Audit
-            </PageActionButton>
+            <SectionAction icon={Download}>
+              Export Audit Trail
+            </SectionAction>
           ),
         },
       ]}

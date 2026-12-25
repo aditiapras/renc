@@ -92,14 +92,14 @@ const statusMeta: Record<string, StatusMeta> = {
   achieved: { label: "Achieved", variant: "primary-emerald", icon: Trophy },
   open: { label: "Open", variant: "secondary-amber", icon: Clock },
   bank: { label: "Bank", variant: "secondary-sky", icon: Landmark },
-  kas: { label: "Kas", variant: "secondary-emerald", icon: Wallet },
+  kas: { label: "Cash", variant: "secondary-emerald", icon: Wallet },
 }
 
 const dimensionLabels: Record<StatusDimension, string> = {
-  operational: "Status operasional",
-  costReview: "Status review biaya",
-  payment: "Status pembayaran pelanggan",
-  posting: "Status posting",
+  operational: "Operational status",
+  costReview: "Cost review status",
+  payment: "Customer payment status",
+  posting: "Posting status",
   general: "Status",
 }
 

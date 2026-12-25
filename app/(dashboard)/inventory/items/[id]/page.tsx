@@ -20,14 +20,14 @@ export default async function Page({
   if (!item) {
     return (
       <PlaceholderPage
-        title={`Barang ${id.toUpperCase()} tidak ditemukan`}
-        description="Data SKU dengan kode tersebut tidak tersedia pada dummy data."
+        title={`Item ${id.toUpperCase()} not found`}
+        description="SKU data with that code is not available in the dummy data."
       />
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 mt-16">
+    <div className="flex flex-1 flex-col gap-4 mt-8">
       <InventoryItemDetail item={item} />
     </div>
   )

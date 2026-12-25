@@ -38,7 +38,7 @@ export function CustomersProvider({
 export function useCustomers() {
   const context = React.useContext(CustomersContext)
   if (!context) {
-    throw new Error("useCustomers harus dipakai di dalam CustomersProvider")
+    throw new Error("useCustomers must be used inside CustomersProvider")
   }
   return context
 }

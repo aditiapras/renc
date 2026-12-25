@@ -15,8 +15,8 @@ export default async function Page({
   if (!order) {
     return (
       <PlaceholderPage
-        title={`Pesanan ${id.toUpperCase()} tidak ditemukan`}
-        description="Data pesanan pembelian tidak tersedia pada dummy data."
+        title={`Order ${id.toUpperCase()} not found`}
+        description="Purchase order data is not available in the dummy data."
       />
     )
   }

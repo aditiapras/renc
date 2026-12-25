@@ -18,7 +18,7 @@ function useTableSelection() {
   const context = React.useContext(TableSelectionContext)
   if (!context) {
     throw new Error(
-      "Komponen seleksi tabel harus dipakai di dalam TableSelectionProvider"
+      "Table selection components must be used inside TableSelectionProvider"
     )
   }
   return context

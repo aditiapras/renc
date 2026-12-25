@@ -38,7 +38,7 @@ function getInitials(name: string) {
 }
 
 function getMarginLabel(event: (typeof events)[number]) {
-  if (event.operationalStatus === "Cancelled") return "—"
+  if (event.operationalStatus === "Cancelled") return "-"
   if (event.recognizedRevenue > 0) {
     return formatCompactIDR(event.recognizedRevenue - event.actualHpp)
   }
@@ -57,7 +57,7 @@ export function EventList({
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
 
   return (
-    <div className="mt-2 flex flex-col">
+    <div className="flex flex-col">
       {events.map((event) => {
         const customer = getCustomerById(event.customerId)
 

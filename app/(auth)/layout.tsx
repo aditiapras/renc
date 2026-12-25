@@ -32,7 +32,7 @@ export default function AuthLayout({
       <div className="relative hidden overflow-hidden bg-muted lg:block">
         <img
           src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1740&q=80"
-          alt="Dekorasi bunga wedding"
+          alt="Wedding floral decoration"
           className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
@@ -44,8 +44,8 @@ export default function AuthLayout({
             Rencana <span className="font-light text-white/70">Dekorasi</span>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-white/80">
-            Kelola event wedding, inventaris aset dan bahan, serta keuangan
-            bisnis dekorasi Anda dalam satu tempat.
+            Manage wedding events, asset and material inventory, and your
+            decoration business finances in one place.
           </p>
         </div>
       </div>

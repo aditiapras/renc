@@ -6,6 +6,8 @@ import {
   AssetReservationsSection,
 } from "@/components/assets/assets-sections"
 import { TabbedPage } from "@/components/common/tabbed-page"
+import { CalendarPlus, Coins, Plus, Target, Wrench } from "lucide-react"
+
 import {
   AssetFormSheet,
   DepreciationDialog,
@@ -13,43 +15,80 @@ import {
   RecoveryTargetSheet,
   ReservationFormSheet,
 } from "@/components/forms/forms"
+import { SectionAction } from "@/components/common/section-header"
 
 export default function Page() {
   return (
     <TabbedPage
-      title="Aset"
-      description="Pengelolaan aset reusable (hybrid unit serial & kelompok/lot), reservasi, perawatan, penyusutan, dan cost recovery."
+      title="Assets"
+      description="Manage reusable assets (hybrid serial units and lots), reservations, maintenance, depreciation, and cost recovery."
       defaultTab="list"
       tabs={[
         {
           value: "list",
-          label: "Daftar Aset",
+          label: "Asset List",
           content: <AssetsTable />,
-          action: <AssetFormSheet />,
+          action: (
+            <AssetFormSheet
+              trigger={<SectionAction icon={Plus}>Add Asset</SectionAction>}
+            />
+          ),
         },
         {
           value: "reservations",
-          label: "Reservasi",
+          label: "Reservations",
           content: <AssetReservationsSection />,
-          action: <ReservationFormSheet />,
+          action: (
+            <ReservationFormSheet
+              trigger={
+                <SectionAction icon={CalendarPlus}>
+                  Create Reservation
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "maintenance",
-          label: "Perawatan",
+          label: "Maintenance",
           content: <AssetMaintenanceSection />,
-          action: <MaintenanceFormSheet />,
+          action: (
+            <MaintenanceFormSheet
+              trigger={
+                <SectionAction icon={Wrench}>
+                  Schedule Maintenance
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "depreciation",
-          label: "Penyusutan",
+          label: "Depreciation",
           content: <AssetDepreciationSection />,
-          action: <DepreciationDialog />,
+          action: (
+            <DepreciationDialog
+              trigger={
+                <SectionAction icon={Coins}>
+                  Run Depreciation
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "cost-recovery",
           label: "Cost Recovery",
           content: <AssetCostRecoverySection />,
-          action: <RecoveryTargetSheet />,
+          action: (
+            <RecoveryTargetSheet
+              trigger={
+                <SectionAction icon={Target}>
+                  Set Recovery Target
+                </SectionAction>
+              }
+            />
+          ),
         },
       ]}
     />

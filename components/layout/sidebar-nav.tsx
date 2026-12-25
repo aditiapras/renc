@@ -46,7 +46,7 @@ const navItems: NavItem[] = [
     icon: <PackageIcon />,
   },
   {
-    title: "Pembelian & Vendor",
+    title: "Purchasing & Vendors",
     url: "/purchasing",
     icon: <ShoppingBag />,
   },
@@ -56,17 +56,17 @@ const navItems: NavItem[] = [
     icon: <Coins />,
   },
   {
-    title: "Aset",
+    title: "Assets",
     url: "/assets",
     icon: <Blocks />,
   },
   {
-    title: "Laporan",
+    title: "Reports",
     url: "/reports",
     icon: <SquareBarChartHorizontalEnd />,
   },
   {
-    title: "Pengaturan",
+    title: "Settings",
     url: "/settings",
     icon: <Settings />,
   },
@@ -86,13 +86,12 @@ export function SidebarNav() {
       <SidebarMenu className="gap-1">
         {navItems.map((item) => {
           const isActive = isUrlActive(pathname, item.url)
-
           return (
             <SidebarMenuItem key={item.url}>
               <SidebarMenuButton
                 tooltip={item.title}
                 isActive={isActive}
-                className={`text-sm font-medium ${isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-muted-foreground"}`}
+                className={`text-sm font-medium ${isActive ? "bg-sidebar-accent text-foreground" : "text-muted-foreground"}`}
                 render={<Link href={item.url} />}
               >
                 {item.icon}

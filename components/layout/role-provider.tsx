@@ -5,11 +5,11 @@ import * as React from "react"
 import type { UserRole } from "@/lib/dummy-data/types"
 
 export const roleLabels: Record<UserRole, string> = {
-  owner: "Pemilik",
-  event_admin: "Admin Event",
-  warehouse: "Gudang / Lapangan",
+  owner: "Owner",
+  event_admin: "Event Admin",
+  warehouse: "Warehouse / Field",
   finance: "Finance",
-  auditor: "Pembaca / Auditor",
+  auditor: "Viewer / Auditor",
 }
 
 type RoleContextValue = {
@@ -30,7 +30,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
 export function useRole() {
   const context = React.useContext(RoleContext)
   if (!context) {
-    throw new Error("useRole harus dipakai di dalam RoleProvider")
+    throw new Error("useRole must be used inside RoleProvider")
   }
   return context
 }

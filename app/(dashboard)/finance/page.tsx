@@ -10,6 +10,8 @@ import {
   ReconciliationSection,
 } from "@/components/finance/finance-sections"
 import { TabbedPage } from "@/components/common/tabbed-page"
+import { Lock, Plus, Upload, Wallet } from "lucide-react"
+
 import {
   BankImportDialog,
   ClosePeriodDialog,
@@ -18,55 +20,106 @@ import {
   TransactionFormSheet,
   VendorBillFormSheet,
 } from "@/components/forms/forms"
+import { SectionAction } from "@/components/common/section-header"
 
 export default function Page() {
   return (
     <TabbedPage
       title="Finance"
-      description="Antrean review/posting, transaksi kas/bank, piutang & DP, utang & deposit, rekonsiliasi, jurnal, dan tutup periode."
+      description="Review and posting queue, cash and bank transactions, receivables and deposits, payables and deposits, reconciliation, journals, and period close."
       defaultTab="overview"
       tabs={[
         {
           value: "overview",
-          label: "Ringkasan",
+          label: "Overview",
           content: <FinanceOverviewSection />,
-          action: <TransactionFormSheet />,
+          action: (
+            <TransactionFormSheet
+              trigger={
+                <SectionAction icon={Plus}>Record Transaction</SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "transactions",
-          label: "Transaksi",
+          label: "Transactions",
           content: <FinanceTransactionsTable />,
-          action: <TransactionFormSheet />,
+          action: (
+            <TransactionFormSheet
+              trigger={
+                <SectionAction icon={Plus}>Record Transaction</SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "receivables",
-          label: "Piutang & DP",
+          label: "Receivables & DP",
           content: <ReceivablesSection />,
-          action: <PaymentAllocationSheet />,
+          action: (
+            <PaymentAllocationSheet
+              trigger={
+                <SectionAction icon={Wallet}>
+                  Allocate Payment
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "payables",
-          label: "Utang & Deposit",
+          label: "Payables & Deposits",
           content: <PayablesSection />,
-          action: <VendorBillFormSheet />,
+          action: (
+            <VendorBillFormSheet
+              trigger={
+                <SectionAction icon={Plus}>
+                  Record Vendor Bill
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "reconciliation",
-          label: "Rekonsiliasi",
+          label: "Reconciliation",
           content: <ReconciliationSection />,
-          action: <BankImportDialog />,
+          action: (
+            <BankImportDialog
+              trigger={
+                <SectionAction icon={Upload}>
+                  Import Bank Statement (CSV)
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "journals",
-          label: "Jurnal",
+          label: "Journals",
           content: <JournalsTable />,
-          action: <ManualJournalSheet />,
+          action: (
+            <ManualJournalSheet
+              trigger={
+                <SectionAction icon={Plus}>
+                  Create Manual Journal
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "periods",
-          label: "Periode",
+          label: "Periods",
           content: <PeriodsSection />,
-          action: <ClosePeriodDialog />,
+          action: (
+            <ClosePeriodDialog
+              trigger={
+                <SectionAction icon={Lock}>Close Period</SectionAction>
+              }
+            />
+          ),
         },
       ]}
     />

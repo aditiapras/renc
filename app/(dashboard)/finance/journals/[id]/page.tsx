@@ -15,8 +15,8 @@ export default async function Page({
   if (!journal) {
     return (
       <PlaceholderPage
-        title={`Jurnal ${id.toUpperCase()} tidak ditemukan`}
-        description="Data jurnal tidak tersedia pada dummy data."
+        title={`Journal ${id.toUpperCase()} not found`}
+        description="Journal data is not available in the dummy data."
       />
     )
   }

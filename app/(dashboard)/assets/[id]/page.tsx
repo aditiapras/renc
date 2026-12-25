@@ -19,8 +19,8 @@ export default async function Page({
   if (!asset) {
     return (
       <PlaceholderPage
-        title={`Aset ${id.toUpperCase()} tidak ditemukan`}
-        description="Data aset tidak tersedia pada dummy data."
+        title={`Asset ${id.toUpperCase()} not found`}
+        description="Asset data is not available in the dummy data."
       />
     )
   }

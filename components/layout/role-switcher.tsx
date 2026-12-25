@@ -31,7 +31,7 @@ export function RoleSwitcher() {
         render={
           <Button
             variant="outline"
-            aria-label="Simulasi peran pengguna"
+            aria-label="Simulate user role"
             className="gap-1.5"
           />
         }
@@ -43,7 +43,7 @@ export function RoleSwitcher() {
         <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuLabel>Simulasi peran</DropdownMenuLabel>
+        <DropdownMenuLabel>Role simulation</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={role}
           onValueChange={(value) => setRole(value as UserRole)}

@@ -36,7 +36,7 @@ export function SimpleTable<T>({
   columns,
   rows,
   getRowKey,
-  emptyMessage = "Belum ada data.",
+  emptyMessage = "No data yet.",
   className,
   enableRowSelection = true,
 }: SimpleTableProps<T>) {

@@ -37,8 +37,8 @@ const typeLabels: Record<CashTransaction["type"], string> = {
   receipt: "Pemasukan",
   payment: "Pengeluaran",
   transfer: "Transfer",
-  capital: "Setoran Modal",
-  dividend: "Dividen",
+  capital: "Capital Contribution",
+  dividend: "Dividend",
 }
 
 function isIncomeTransaction(type: CashTransaction["type"]) {
@@ -56,7 +56,7 @@ export function FinanceList({ readOnly = false }: FinanceListProps) {
     .slice(0, 6)
 
   return (
-    <div className="mt-2 flex flex-col">
+    <div className="flex flex-col">
       {items.map((item) => {
         const isIncome = isIncomeTransaction(item.type)
         const account = getCashAccountById(item.accountId)
@@ -145,7 +145,7 @@ export function FinanceList({ readOnly = false }: FinanceListProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Tambah aksi untuk ${item.description}`}
+                  aria-label={`Add action for ${item.description}`}
                 >
                   <CirclePlus />
                 </Button>

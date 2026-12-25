@@ -15,10 +15,10 @@ export default function ForgotPasswordPage() {
       <FieldGroup>
         <div className="flex flex-col items-center gap-1 text-center">
           <h1 className="font-poppins text-2xl font-medium">
-            Lupa Password
+            Forgot Password
           </h1>
           <p className="text-sm text-balance text-muted-foreground">
-            Masukkan email akun Anda untuk menerima tautan reset password.
+            Enter your account email to receive a password reset link.
           </p>
         </div>
         <Field>
@@ -26,11 +26,11 @@ export default function ForgotPasswordPage() {
           <Input id="email" type="email" placeholder="m@example.com" required />
         </Field>
         <Field>
-          <Button type="submit">Kirim tautan reset</Button>
+          <Button type="submit">Send reset link</Button>
           <FieldDescription className="text-center">
-            Ingat password Anda?{" "}
+            Remember your password?{" "}
             <Link href="/login" className="underline underline-offset-4">
-              Kembali ke login
+              Back to login
             </Link>
           </FieldDescription>
         </Field>

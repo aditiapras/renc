@@ -9,48 +9,81 @@ import {
 } from "@/components/inventory/inventory-sections"
 import { TabbedPage } from "@/components/common/tabbed-page"
 import {
+  ClipboardCheck,
+  Package,
+  Plus,
+} from "lucide-react"
+
+import {
   ItemFormSheet,
   MovementFormSheet,
   OpnameFormSheet,
   WarehouseMovementSheet,
 } from "@/components/forms/forms"
+import { SectionAction } from "@/components/common/section-header"
 
 export default function Page() {
   return (
     <TabbedPage
       title="Inventory"
-      description="Pengelolaan bahan habis pakai (consumables), mutasi stok, stok opname, dan tampilan gudang/lapangan."
+      description="Manage consumables, stock movements, stock counts, and warehouse and field views."
       defaultTab="overview"
       tabs={[
         {
           value: "overview",
-          label: "Ringkasan",
+          label: "Overview",
           content: <InventoryOverviewSection />,
-          action: <MovementFormSheet />,
+          hideTabHeader: true,
         },
         {
           value: "items",
-          label: "Barang (SKU)",
+          label: "Items (SKU)",
           content: <InventoryItemsTable />,
-          action: <ItemFormSheet />,
+          action: (
+            <ItemFormSheet
+              trigger={<SectionAction icon={Plus}>Add SKU</SectionAction>}
+            />
+          ),
         },
         {
           value: "movements",
-          label: "Mutasi Stok",
+          label: "Stock Movements",
           content: <InventoryMovementsTable />,
-          action: <MovementFormSheet />,
+          action: (
+            <MovementFormSheet
+              trigger={
+                <SectionAction icon={Plus}>Record Movement</SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "opname",
-          label: "Stok Opname",
+          label: "Stock Count",
           content: <InventoryOpnameSection />,
-          action: <OpnameFormSheet />,
+          action: (
+            <OpnameFormSheet
+              trigger={
+                <SectionAction icon={ClipboardCheck}>
+                  Start Stock Count
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "warehouse",
-          label: "Gudang / Lapangan",
+          label: "Warehouse / Field",
           content: <InventoryWarehouseSection />,
-          action: <WarehouseMovementSheet />,
+          action: (
+            <WarehouseMovementSheet
+              trigger={
+                <SectionAction icon={Package}>
+                  Record Item Out
+                </SectionAction>
+              }
+            />
+          ),
         },
       ]}
     />

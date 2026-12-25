@@ -43,7 +43,7 @@ export type FilterBarProps = {
 export function FilterBar({
   searchValue,
   onSearchChange,
-  searchPlaceholder = "Cari...",
+  searchPlaceholder = "Search...",
   filters = [],
   actions,
   className,

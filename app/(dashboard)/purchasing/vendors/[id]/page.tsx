@@ -19,8 +19,8 @@ export default async function Page({
   if (!vendor) {
     return (
       <PlaceholderPage
-        title={`Vendor ${id.toUpperCase()} tidak ditemukan`}
-        description="Data vendor tidak tersedia pada dummy data."
+        title={`Vendor ${id.toUpperCase()} not found`}
+        description="Vendor data is not available in the dummy data."
       />
     )
   }

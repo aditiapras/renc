@@ -6,49 +6,80 @@ import {
 } from "@/components/purchasing/purchasing-tables"
 import { PurchasingOverviewSection } from "@/components/purchasing/purchasing-sections"
 import { TabbedPage } from "@/components/common/tabbed-page"
+import { Plus, Receipt, ShoppingCart, Truck, UserPlus } from "lucide-react"
+
 import {
   PurchaseOrderFormSheet,
   ReceiptFormSheet,
   RentalFormSheet,
   VendorFormDialog,
 } from "@/components/forms/forms"
+import { SectionAction } from "@/components/common/section-header"
 
 export default function Page() {
   return (
     <TabbedPage
-      title="Pembelian & Vendor"
-      description="Kelola pembelian barang/jasa, penerimaan parsial, rental barang vendor, dan master vendor."
+      title="Purchasing & Vendors"
+      description="Manage goods and service purchases, partial receipts, vendor rentals, and vendor master data."
       defaultTab="overview"
       tabs={[
         {
           value: "overview",
-          label: "Ringkasan",
+          label: "Overview",
           content: <PurchasingOverviewSection />,
-          action: <PurchaseOrderFormSheet />,
+          hideTabHeader: true,
         },
         {
           value: "orders",
-          label: "Pesanan",
+          label: "Orders",
           content: <PurchaseOrdersTable />,
-          action: <PurchaseOrderFormSheet />,
+          action: (
+            <PurchaseOrderFormSheet
+              trigger={
+                <SectionAction icon={ShoppingCart}>
+                  Create Order
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "receipts",
-          label: "Penerimaan",
+          label: "Receipts",
           content: <ReceiptsTable />,
-          action: <ReceiptFormSheet />,
+          action: (
+            <ReceiptFormSheet
+              trigger={
+                <SectionAction icon={Receipt}>
+                  Record Receipt
+                </SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "rentals",
-          label: "Rental",
+          label: "Rentals",
           content: <RentalsTable />,
-          action: <RentalFormSheet />,
+          action: (
+            <RentalFormSheet
+              trigger={
+                <SectionAction icon={Truck}>Create Rental</SectionAction>
+              }
+            />
+          ),
         },
         {
           value: "vendors",
-          label: "Vendor",
+          label: "Vendors",
           content: <VendorsTable />,
-          action: <VendorFormDialog />,
+          action: (
+            <VendorFormDialog
+              trigger={
+                <SectionAction icon={UserPlus}>Add Vendor</SectionAction>
+              }
+            />
+          ),
         },
       ]}
     />

@@ -9,24 +9,24 @@ import {
   ReportInventorySection,
   ReportProfitLossSection,
 } from "@/components/reports/reports-sections"
-import { PageActionButton } from "@/components/common/page-action"
+import { SectionAction } from "@/components/common/section-header"
 import { TabbedPage } from "@/components/common/tabbed-page"
 
 export default function Page() {
   return (
     <TabbedPage
-      title="Laporan"
-      description="Laporan operasional, HPP per event, posisi inventory, dan laporan keuangan bisnis."
+      title="Reports"
+      description="Operational reports, event COGS, inventory position, and business financial statements."
       defaultTab="events"
       tabs={[
         {
           value: "events",
-          label: "Per Event",
+          label: "By Event",
           content: <ReportEventsSection />,
           action: (
-            <PageActionButton icon={Download}>
-              Ekspor Laporan Event
-            </PageActionButton>
+            <SectionAction icon={Download}>
+              Export Event Report
+            </SectionAction>
           ),
         },
         {
@@ -34,57 +34,57 @@ export default function Page() {
           label: "Inventory",
           content: <ReportInventorySection />,
           action: (
-            <PageActionButton icon={Download}>
-              Ekspor Posisi Inventory
-            </PageActionButton>
+            <SectionAction icon={Download}>
+              Export Inventory Position
+            </SectionAction>
           ),
         },
         {
           value: "balances",
-          label: "Umur Saldo",
+          label: "Aging",
           content: <ReportBalancesSection />,
           action: (
-            <PageActionButton icon={Download}>
-              Ekspor Umur Saldo
-            </PageActionButton>
+            <SectionAction icon={Download}>
+              Export Aging Report
+            </SectionAction>
           ),
         },
         {
           value: "profit-loss",
-          label: "Laba Rugi",
+          label: "Profit & Loss",
           content: <ReportProfitLossSection />,
           action: (
-            <PageActionButton icon={Download}>
-              Ekspor Laba Rugi
-            </PageActionButton>
+            <SectionAction icon={Download}>
+              Export Profit & Loss
+            </SectionAction>
           ),
         },
         {
           value: "balance-sheet",
-          label: "Posisi Keuangan",
+          label: "Balance Sheet",
           content: <ReportBalanceSheetSection />,
           action: (
-            <PageActionButton icon={Download}>Ekspor Neraca</PageActionButton>
+            <SectionAction icon={Download}>Export Balance Sheet</SectionAction>
           ),
         },
         {
           value: "cash-flow",
-          label: "Arus Kas",
+          label: "Cash Flow",
           content: <ReportCashFlowSection />,
           action: (
-            <PageActionButton icon={Download}>
-              Ekspor Arus Kas
-            </PageActionButton>
+            <SectionAction icon={Download}>
+              Export Cash Flow
+            </SectionAction>
           ),
         },
         {
           value: "assets",
-          label: "Aset & Recovery",
+          label: "Assets & Recovery",
           content: <ReportAssetsSection />,
           action: (
-            <PageActionButton icon={Download}>
-              Ekspor Laporan Aset
-            </PageActionButton>
+            <SectionAction icon={Download}>
+              Export Asset Report
+            </SectionAction>
           ),
         },
       ]}
