@@ -24,8 +24,8 @@ const typeLabels: Record<CashTransaction["type"], string> = {
   receipt: "Pemasukan",
   payment: "Pengeluaran",
   transfer: "Transfer",
-  capital: "Setoran Modal",
-  dividend: "Dividen",
+  capital: "Capital Contribution",
+  dividend: "Dividend",
 }
 
 const statusLabels: Record<CashTransaction["status"], string> = {
@@ -45,7 +45,7 @@ const transactionRows: TransactionRow[] = cashTransactions.map(
   (transaction) => ({
     ...transaction,
     accountName: getCashAccountById(transaction.accountId)?.name ?? transaction.accountId,
-    eventCode: transaction.eventId ?? "—",
+    eventCode: transaction.eventId ?? "-",
     typeLabel: typeLabels[transaction.type],
     statusLabel: statusLabels[transaction.status],
   })
@@ -55,22 +55,22 @@ const txHelper = createColumnHelper<DataTableFeatures, TransactionRow>()
 
 const txColumns = txHelper.columns([
   txHelper.accessor("date", {
-    header: "Tanggal",
+    header: "Date",
     cell: (info) => formatDate(info.getValue()),
   }),
-  txHelper.accessor("description", { header: "Deskripsi" }),
+  txHelper.accessor("description", { header: "Description" }),
   txHelper.accessor("counterparty", {
-    header: "Pihak",
-    cell: (info) => info.getValue() ?? "—",
+    header: "Counterparty",
+    cell: (info) => info.getValue() ?? "-",
   }),
   txHelper.accessor("typeLabel", {
-    header: "Tipe",
+    header: "Type",
     cell: (info) => <Badge variant="secondary-indigo">{formatLabel(String(info.getValue()))}</Badge>,
   }),
-  txHelper.accessor("accountName", { header: "Rekening" }),
+  txHelper.accessor("accountName", { header: "Account" }),
   txHelper.accessor("eventCode", { header: "Event" }),
   txHelper.accessor("amount", {
-    header: "Nominal",
+    header: "Amount",
     cell: (info) => {
       const row = info.row.original
       const isIncome =
@@ -98,12 +98,12 @@ const txColumns = txHelper.columns([
 const txFilters: DataTableFilter[] = [
   {
     columnId: "typeLabel",
-    label: "Tipe Transaksi",
+    label: "Transaction Type",
     options: Object.values(typeLabels).map((value) => ({ label: value, value })),
   },
   {
     columnId: "accountName",
-    label: "Rekening",
+    label: "Account",
     options: Array.from(new Set(transactionRows.map((row) => row.accountName))).map(
       (value) => ({ label: value, value })
     ),
@@ -118,6 +118,7 @@ const txFilters: DataTableFilter[] = [
 export function FinanceTransactionsTable() {
   return (
     <DataTable
+      queryKey="finance-transactions"
       data={transactionRows}
       columns={
         txColumns as Array<
@@ -126,7 +127,7 @@ export function FinanceTransactionsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari transaksi, pihak, referensi..."
+      searchPlaceholder="Search transactions, counterparties, references..."
       enableFilter
       filters={txFilters}
       enablePagination
@@ -149,14 +150,14 @@ const journalRows: JournalRow[] = journalEntries.map((journal) => ({
   ...journal,
   totalDebit: journal.lines.reduce((total, line) => total + line.debit, 0),
   totalCredit: journal.lines.reduce((total, line) => total + line.credit, 0),
-  eventCode: journal.eventId ?? "—",
+  eventCode: journal.eventId ?? "-",
 }))
 
 const journalHelper = createColumnHelper<DataTableFeatures, JournalRow>()
 
 const journalColumns = journalHelper.columns([
   journalHelper.accessor("number", {
-    header: "No. Jurnal",
+    header: "Journal No.",
     cell: (info) => (
       <Link
         href={`/finance/journals/${info.row.original.id}`}
@@ -167,13 +168,13 @@ const journalColumns = journalHelper.columns([
     ),
   }),
   journalHelper.accessor("date", {
-    header: "Tanggal",
+    header: "Date",
     cell: (info) => formatDate(info.getValue()),
   }),
-  journalHelper.accessor("period", { header: "Periode" }),
-  journalHelper.accessor("description", { header: "Deskripsi" }),
+  journalHelper.accessor("period", { header: "Period" }),
+  journalHelper.accessor("description", { header: "Description" }),
   journalHelper.accessor("sourceType", {
-    header: "Sumber",
+    header: "Source",
     cell: (info) => <Badge variant="secondary-indigo">{formatLabel(String(info.getValue()))}</Badge>,
   }),
   journalHelper.accessor("eventCode", { header: "Event" }),
@@ -193,14 +194,14 @@ const journalColumns = journalHelper.columns([
 const journalFilters: DataTableFilter[] = [
   {
     columnId: "period",
-    label: "Periode",
+    label: "Periods",
     options: Array.from(new Set(journalEntries.map((journal) => journal.period))).map(
       (value) => ({ label: value, value })
     ),
   },
   {
     columnId: "status",
-    label: "Status Posting",
+    label: "Posting Status",
     options: ["Draft", "Approved", "Posted", "Reversed"].map((value) => ({
       label: value,
       value,
@@ -211,6 +212,7 @@ const journalFilters: DataTableFilter[] = [
 export function JournalsTable() {
   return (
     <DataTable
+      queryKey="finance-journals"
       data={journalRows}
       columns={
         journalColumns as Array<
@@ -219,7 +221,7 @@ export function JournalsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari jurnal, deskripsi, event..."
+      searchPlaceholder="Search journals, descriptions, events..."
       enableFilter
       filters={journalFilters}
       enablePagination

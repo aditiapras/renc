@@ -31,7 +31,7 @@ const assetHelper = createColumnHelper<DataTableFeatures, AssetRow>()
 
 const assetColumns = assetHelper.columns([
   assetHelper.accessor("code", {
-    header: "Kode",
+    header: "Code",
     cell: (info) => (
       <Link
         href={`/assets/${info.row.original.id}`}
@@ -41,27 +41,27 @@ const assetColumns = assetHelper.columns([
       </Link>
     ),
   }),
-  assetHelper.accessor("name", { header: "Nama Aset" }),
+  assetHelper.accessor("name", { header: "Asset Name" }),
   assetHelper.accessor("class", {
-    header: "Kelas",
+    header: "Class",
     cell: (info) => (
       <Badge variant="secondary-indigo">
-        {info.getValue() === "fixed_asset" ? "Aset Tetap" : "Operasional"}
+        {info.getValue() === "fixed_asset" ? "Fixed Asset" : "Operational"}
       </Badge>
     ),
   }),
   assetHelper.accessor("tracking", {
-    header: "Pelacakan",
+    header: "Tracking",
     cell: (info) => (
       <Badge variant="secondary-indigo">
-        {info.getValue() === "unit" ? "Unit Serial" : "Kelompok/Lot"}
+        {info.getValue() === "unit" ? "Serial Unit" : "Group/Lot"}
       </Badge>
     ),
   }),
-  assetHelper.accessor("category", { header: "Kategori" }),
-  assetHelper.accessor("locationName", { header: "Lokasi" }),
+  assetHelper.accessor("category", { header: "Category" }),
+  assetHelper.accessor("locationName", { header: "Location" }),
   assetHelper.accessor("condition", {
-    header: "Kondisi",
+    header: "Condition",
     cell: (info) => <StatusBadge status={String(info.getValue())} />,
   }),
   assetHelper.accessor("quantity", {
@@ -70,12 +70,12 @@ const assetColumns = assetHelper.columns([
     meta: { cellClassName: "text-right tabular-nums" },
   }),
   assetHelper.accessor("acquisitionCost", {
-    header: "Perolehan",
+    header: "Acquisition",
     cell: (info) => formatIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
   assetHelper.accessor("bookValue", {
-    header: "Nilai Buku",
+    header: "Book Value",
     cell: (info) => formatIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
@@ -84,23 +84,23 @@ const assetColumns = assetHelper.columns([
 const assetFilters: DataTableFilter[] = [
   {
     columnId: "class",
-    label: "Kelas",
+    label: "Class",
     options: [
-      { label: "Aset Tetap", value: "fixed_asset" },
-      { label: "Operasional", value: "operational" },
+      { label: "Fixed Asset", value: "fixed_asset" },
+      { label: "Operational", value: "operational" },
     ],
   },
   {
     columnId: "tracking",
-    label: "Pelacakan",
+    label: "Tracking",
     options: [
-      { label: "Unit Serial", value: "unit" },
-      { label: "Kelompok/Lot", value: "lot" },
+      { label: "Serial Unit", value: "unit" },
+      { label: "Group/Lot", value: "lot" },
     ],
   },
   {
     columnId: "condition",
-    label: "Kondisi",
+    label: "Condition",
     options: Array.from(new Set(assets.map((asset) => asset.condition))).map(
       (value) => ({ label: value, value })
     ),
@@ -110,13 +110,14 @@ const assetFilters: DataTableFilter[] = [
 export function AssetsTable() {
   return (
     <DataTable
+      queryKey="assets"
       data={assetRows}
       columns={
         assetColumns as Array<ColumnDef<DataTableFeatures, AssetRow, unknown>>
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari aset, kode, kategori..."
+      searchPlaceholder="Search assets, codes, categories..."
       enableFilter
       filters={assetFilters}
       enablePagination

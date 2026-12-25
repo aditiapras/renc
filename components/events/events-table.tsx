@@ -68,13 +68,13 @@ const eventColumns = eventHelper.columns([
     }
   ),
   eventHelper.accessor("type", {
-    header: "Jenis",
+    header: "Type",
     cell: (info) => (
       <Badge variant="outline-indigo">{formatLabel(String(info.getValue()))}</Badge>
     ),
   }),
   eventHelper.accessor("eventDate", {
-    header: "Tanggal",
+    header: "Date",
     cell: (info) => formatDate(info.getValue()),
   }),
   eventHelper.accessor("operationalStatus", {
@@ -93,7 +93,7 @@ const eventColumns = eventHelper.columns([
     ),
   }),
   eventHelper.accessor("contractValue", {
-    header: "Nilai Kontrak",
+    header: "Contract Value",
     cell: (info) => formatCompactIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
@@ -102,7 +102,7 @@ const eventColumns = eventHelper.columns([
 const eventFilters: DataTableFilter[] = [
   {
     columnId: "operationalStatus",
-    label: "Status Operasional",
+    label: "Operational Status",
     options: [
       "Inquiry",
       "Confirmed",
@@ -114,7 +114,7 @@ const eventFilters: DataTableFilter[] = [
   },
   {
     columnId: "type",
-    label: "Jenis Acara",
+    label: "Event Type",
     options: ["Wedding", "Engagement"].map((value) => ({
       label: value,
       value,
@@ -125,21 +125,22 @@ const eventFilters: DataTableFilter[] = [
 export function EventsTable() {
   return (
     <DataTable
+      queryKey="events"
       data={events}
       columns={
         eventColumns as Array<ColumnDef<DataTableFeatures, EventRecord, unknown>>
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari event, pelanggan, venue..."
+      searchPlaceholder="Search events, customers, venues..."
       enableFilter
       filters={eventFilters}
       enablePagination
       pageSize={10}
-      emptyMessage="Belum ada event."
+      emptyMessage="No events yet."
       classNames={{
-        table: "rounded-lg border",
-        headerRow: "bg-muted/30",
+        table: "overflow-hidden rounded-lg border",
+        headerRow: "bg-muted",
       }}
     />
   )
@@ -154,7 +155,7 @@ const customerHelper = createColumnHelper<DataTableFeatures, CustomerRow>()
 
 const customerColumns = customerHelper.columns([
   customerHelper.accessor("name", {
-    header: "Nama", cell: ({ row }) => {
+    header: "Name", cell: ({ row }) => {
       return <div className="flex items-center gap-2">
         <Avatar>
           <AvatarImage src={row.original.avatarUrl} alt={row.original.name} />
@@ -167,10 +168,10 @@ const customerColumns = customerHelper.columns([
       </div>
     }
   }),
-  customerHelper.accessor("phone", { header: "Telepon" }),
-  customerHelper.accessor("address", { header: "Alamat" }),
+  customerHelper.accessor("phone", { header: "Phone" }),
+  customerHelper.accessor("address", { header: "Address" }),
   customerHelper.accessor("totalContractValue", {
-    header: "Total Nilai Kontrak",
+    header: "Total Contract Value",
     cell: (info) => formatCompactIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums", headerClassName: "text-right tabular-nums" },
   }),
@@ -198,6 +199,7 @@ export function CustomersTable() {
 
   return (
     <DataTable
+      queryKey="customers"
       data={customerRows}
       columns={
         customerColumns as Array<
@@ -206,10 +208,10 @@ export function CustomersTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari pelanggan..."
+      searchPlaceholder="Search customers..."
       enablePagination
       pageSize={10}
-      emptyMessage="Belum ada pelanggan."
+      emptyMessage="No customers yet."
       classNames={{
         table: "rounded-lg border",
         headerRow: "bg-muted/30",

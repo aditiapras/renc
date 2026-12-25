@@ -55,10 +55,10 @@ const itemColumns = itemHelper.columns([
       </Link>
     ),
   }),
-  itemHelper.accessor("name", { header: "Nama Barang" }),
-  itemHelper.accessor("category", { header: "Kategori" }),
+  itemHelper.accessor("name", { header: "Item Name" }),
+  itemHelper.accessor("category", { header: "Category" }),
   itemHelper.accessor("totalQtyScaled", {
-    header: "Stok",
+    header: "Stock",
     cell: (info) =>
       formatQty(info.getValue(), info.row.original.baseUnit),
     meta: { cellClassName: "text-right tabular-nums" },
@@ -75,7 +75,7 @@ const itemColumns = itemHelper.columns([
     meta: { cellClassName: "text-right tabular-nums" },
   }),
   itemHelper.accessor("totalValue", {
-    header: "Total Nilai",
+    header: "Total Value",
     cell: (info) => formatIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
@@ -90,17 +90,17 @@ const itemColumns = itemHelper.columns([
 const itemFilters: DataTableFilter[] = [
   {
     columnId: "category",
-    label: "Kategori",
+    label: "Category",
     options: Array.from(new Set(consumableItems.map((item) => item.category))).map(
       (value) => ({ label: value, value })
     ),
   },
   {
     columnId: "stockStatus",
-    label: "Status Stok",
+    label: "Stock Status",
     options: [
-      { label: "Di bawah minimum", value: "Low" },
-      { label: "Aman", value: "OK" },
+      { label: "Below minimum", value: "Low" },
+      { label: "OK", value: "OK" },
     ],
   },
 ]
@@ -108,13 +108,14 @@ const itemFilters: DataTableFilter[] = [
 export function InventoryItemsTable() {
   return (
     <DataTable
+      queryKey="inventory-items"
       data={itemRows}
       columns={
         itemColumns as Array<ColumnDef<DataTableFeatures, ItemRow, unknown>>
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari SKU atau nama barang..."
+      searchPlaceholder="Search SKU or item name..."
       enableFilter
       filters={itemFilters}
       enablePagination
@@ -148,7 +149,7 @@ const movementHelper = createColumnHelper<DataTableFeatures, MovementRow>()
 const movementColumns = movementHelper.columns([
   movementHelper.accessor((row) => `${row.date} ${row.reference}`, {
     id: "date",
-    header: "Tanggal",
+    header: "Date",
     cell: (info) => {
       const row = info.row.original
       return (
@@ -163,7 +164,7 @@ const movementColumns = movementHelper.columns([
   }),
   movementHelper.accessor((row) => `${row.sku} ${row.itemName}`, {
     id: "item",
-    header: "Barang",
+    header: "Item",
     cell: (info) => {
       const row = info.row.original
       return (
@@ -180,14 +181,14 @@ const movementColumns = movementHelper.columns([
     },
   }),
   movementHelper.accessor("type", {
-    header: "Tipe",
+    header: "Type",
     cell: (info) => (
       <Badge variant="secondary-indigo">
         {formatLabel(String(info.getValue()))}
       </Badge>
     ),
   }),
-  movementHelper.accessor("locationName", { header: "Lokasi" }),
+  movementHelper.accessor("locationName", { header: "Location" }),
   movementHelper.accessor("qtyScaled", {
     header: "Qty",
     cell: (info) =>
@@ -195,7 +196,7 @@ const movementColumns = movementHelper.columns([
     meta: { cellClassName: "text-right tabular-nums" },
   }),
   movementHelper.accessor("value", {
-    header: "Nilai",
+    header: "Value",
     cell: (info) => formatIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
@@ -204,14 +205,14 @@ const movementColumns = movementHelper.columns([
 const movementFilters: DataTableFilter[] = [
   {
     columnId: "type",
-    label: "Tipe Mutasi",
+    label: "Movement Type",
     options: Array.from(new Set(inventoryMovements.map((item) => item.type))).map(
       (value) => ({ label: value, value })
     ),
   },
   {
     columnId: "locationName",
-    label: "Lokasi",
+    label: "Location",
     options: Array.from(new Set(movementRows.map((item) => item.locationName))).map(
       (value) => ({ label: value, value })
     ),
@@ -221,6 +222,7 @@ const movementFilters: DataTableFilter[] = [
 export function InventoryMovementsTable() {
   return (
     <DataTable
+      queryKey="inventory-movements"
       data={movementRows}
       columns={
         movementColumns as Array<
@@ -229,7 +231,7 @@ export function InventoryMovementsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari barang, tipe, lokasi, referensi..."
+      searchPlaceholder="Search items, types, locations, references..."
       enableFilter
       filters={movementFilters}
       enablePagination

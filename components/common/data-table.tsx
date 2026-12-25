@@ -18,6 +18,7 @@ import {
   tableFeatures,
   useTable,
   type ColumnDef,
+  type ColumnFiltersState,
   type OnChangeFn,
   type PaginationState,
   type RowData,
@@ -25,6 +26,11 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 import { ChevronLeft, ChevronRight, Search } from "lucide-react"
+import {
+  parseAsInteger,
+  parseAsString,
+  useQueryStates,
+} from "nuqs"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -70,6 +76,7 @@ export type DataTableFilter = {
 
 const ALL_FILTER_VALUE = "__all__"
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
+const EMPTY_FILTERS: DataTableFilter[] = []
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -147,7 +154,7 @@ export type DataTableProps<TData extends RowData> = {
   enableFilter?: boolean
   /**
    * Daftar filter per kolom. `options` boleh dikosongkan untuk mengambil nilai
-   * unik dari data secara otomatis.
+   * unik of data secara otomatis.
    */
   filters?: DataTableFilter[]
   /** Tampilkan action bar saat ada baris terpilih (butuh enableRowSelection). Default false. */
@@ -167,6 +174,8 @@ export type DataTableProps<TData extends RowData> = {
   pageSizeOptions?: number[]
   pagination?: PaginationState
   onPaginationChange?: OnChangeFn<PaginationState>
+  /** Prefix key untuk state URL (search, filter, pagination) via nuqs. */
+  queryKey?: string
 }
 
 function resolveUpdater<T>(updater: T | ((old: T) => T), old: T): T {
@@ -193,7 +202,7 @@ export function DataTable<TData extends RowData>({
   onGlobalFilterChange: onGlobalFilterChangeProp,
   searchPlaceholder = "Search...",
   enableFilter = false,
-  filters = [],
+  filters = EMPTY_FILTERS,
   enableSelectionActions = false,
   selectionActions,
   enablePagination = false,
@@ -201,21 +210,65 @@ export function DataTable<TData extends RowData>({
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
   pagination: paginationProp,
   onPaginationChange: onPaginationChangeProp,
+  queryKey = "table",
 }: DataTableProps<TData>) {
   const [internalSorting, setInternalSorting] = React.useState<SortingState>([])
   const [internalRowSelection, setInternalRowSelection] =
     React.useState<RowSelectionState>({})
-  const [internalGlobalFilter, setInternalGlobalFilter] = React.useState("")
-  const [internalPagination, setInternalPagination] =
-    React.useState<PaginationState>(() => ({
-      pageIndex: 0,
-      pageSize,
-    }))
+  const qKey = `${queryKey}_q`
+  const pageKey = `${queryKey}_page`
+  const sizeKey = `${queryKey}_size`
+  const filterKeys = React.useMemo(
+    () =>
+      Object.fromEntries(
+        filters.map((filter) => [
+          filter.columnId,
+          `${queryKey}_f_${filter.columnId}`,
+        ])
+      ) as Record<string, string>,
+    [queryKey, filters]
+  )
+
+  const parsers = React.useMemo(() => {
+    const map: Record<
+      string,
+      | ReturnType<typeof parseAsString.withDefault>
+      | ReturnType<typeof parseAsInteger.withDefault>
+    > = {
+      [qKey]: parseAsString.withDefault(""),
+      [pageKey]: parseAsInteger.withDefault(1),
+      [sizeKey]: parseAsInteger.withDefault(pageSize),
+    }
+    for (const filter of filters) {
+      map[filterKeys[filter.columnId]] = parseAsString.withDefault("")
+    }
+    return map
+  }, [qKey, pageKey, sizeKey, pageSize, filters, filterKeys])
+
+  const [urlState, setUrlState] = useQueryStates(parsers, {
+    history: "replace",
+    clearOnDefault: true,
+  })
+
+  const urlGlobalFilter = String(urlState[qKey] ?? "")
+  const urlPage = Math.max(1, Number(urlState[pageKey] ?? 1))
+  const urlPageSize = Math.max(1, Number(urlState[sizeKey] ?? pageSize))
 
   const sorting = sortingProp ?? internalSorting
   const rowSelection = rowSelectionProp ?? internalRowSelection
-  const globalFilter = globalFilterProp ?? internalGlobalFilter
-  const pagination = paginationProp ?? internalPagination
+  const globalFilter = globalFilterProp ?? urlGlobalFilter
+  const pagination: PaginationState =
+    paginationProp ?? { pageIndex: urlPage - 1, pageSize: urlPageSize }
+  const columnFilters: ColumnFiltersState = React.useMemo(
+    () =>
+      filters
+        .map((filter) => ({
+          id: filter.columnId,
+          value: String(urlState[filterKeys[filter.columnId]] ?? ""),
+        }))
+        .filter((filter) => filter.value !== ""),
+    [filters, filterKeys, urlState]
+  )
   const effectivePagination = enablePagination
     ? pagination
     : { pageIndex: 0, pageSize: Math.max(data.length, 1) }
@@ -247,22 +300,42 @@ export function DataTable<TData extends RowData>({
     (updater) => {
       if (onGlobalFilterChangeProp) {
         onGlobalFilterChangeProp(updater)
-      } else {
-        setInternalGlobalFilter((old) => resolveUpdater(updater, old))
+        return
       }
+      const next = resolveUpdater(updater, globalFilter)
+      void setUrlState({ [qKey]: next, [pageKey]: 1 } as never)
     },
-    [onGlobalFilterChangeProp]
+    [onGlobalFilterChangeProp, globalFilter, setUrlState, qKey, pageKey]
   )
+
+  const handleColumnFiltersChange: OnChangeFn<ColumnFiltersState> =
+    React.useCallback(
+      (updater) => {
+        const next = resolveUpdater(updater, columnFilters)
+        const patch: Record<string, string | number> = { [pageKey]: 1 }
+        for (const filter of filters) {
+          const value = next.find((item) => item.id === filter.columnId)?.value
+          patch[filterKeys[filter.columnId]] =
+            value === undefined || value === null ? "" : String(value)
+        }
+        void setUrlState(patch as never)
+      },
+      [columnFilters, filters, filterKeys, setUrlState, pageKey]
+    )
 
   const handlePaginationChange: OnChangeFn<PaginationState> = React.useCallback(
     (updater) => {
       if (onPaginationChangeProp) {
         onPaginationChangeProp(updater)
-      } else {
-        setInternalPagination((old) => resolveUpdater(updater, old))
+        return
       }
+      const next = resolveUpdater(updater, pagination)
+      void setUrlState({
+        [pageKey]: next.pageIndex + 1,
+        [sizeKey]: next.pageSize,
+      } as never)
     },
-    [onPaginationChangeProp]
+    [onPaginationChangeProp, pagination, setUrlState, pageKey, sizeKey]
   )
 
   const selectionColumn = React.useMemo<
@@ -335,11 +408,13 @@ export function DataTable<TData extends RowData>({
       sorting,
       rowSelection,
       globalFilter,
+      columnFilters,
       pagination: effectivePagination,
     },
     onSortingChange: handleSortingChange,
     onRowSelectionChange: handleRowSelectionChange,
     onGlobalFilterChange: handleGlobalFilterChange,
+    onColumnFiltersChange: handleColumnFiltersChange,
     onPaginationChange: handlePaginationChange,
     enableSorting,
     sortDescFirst: false,
@@ -475,7 +550,7 @@ export function DataTable<TData extends RowData>({
                           value={ALL_FILTER_VALUE}
                           className="text-muted-foreground data-[selected]:text-foreground data-[highlighted]:text-foreground"
                         >
-                          Semua {label}
+                          All {label}
                         </SelectItem>
                         {options.map((option) => (
                           <SelectItem
@@ -636,7 +711,7 @@ export function DataTable<TData extends RowData>({
                 classNames?.paginationInfo
               )}
             >
-              Menampilkan {firstRow}–{lastRow} dari {rowCount} baris
+              Menampilkan {firstRow}–{lastRow} of {rowCount} baris
             </p> */}
             <div
               className={cn(
@@ -645,7 +720,7 @@ export function DataTable<TData extends RowData>({
               )}
             >
               <span className="text-muted-foreground whitespace-nowrap">
-                Baris per halaman
+                Rows per page
               </span>
               <Select
                 value={String(pagination.pageSize)}
@@ -654,7 +729,7 @@ export function DataTable<TData extends RowData>({
                 }}
               >
                 <SelectTrigger
-                  aria-label="Baris per halaman"
+                  aria-label="Rows per page"
                   className={cn("w-fit bg-background", classNames?.pageSizeSelect)}
                 >
                   <SelectValue>
@@ -682,7 +757,7 @@ export function DataTable<TData extends RowData>({
             )}
           >
             <span className="text-muted-foreground">
-              Halaman {pageCount === 0 ? 0 : pageIndex + 1} dari {pageCount}
+              Page {pageCount === 0 ? 0 : pageIndex + 1} of {pageCount}
             </span>
             <Button
               variant="outline"

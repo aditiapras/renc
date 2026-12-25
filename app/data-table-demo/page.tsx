@@ -1,3 +1,5 @@
+import { Suspense } from "react"
+
 import { DataTableDemo } from "@/components/demo/data-table-demo"
 
 export default function DataTableDemoPage() {
@@ -6,10 +8,12 @@ export default function DataTableDemoPage() {
       <div>
         <h1 className="font-poppins text-2xl font-medium">Data Table Demo</h1>
         <p className="text-sm text-muted-foreground">
-          Contoh penggunaan reusable DataTable (sort, search, row selection).
+          Example usage of the reusable DataTable (sort, search, row selection).
         </p>
       </div>
-      <DataTableDemo />
+      <Suspense fallback={null}>
+        <DataTableDemo />
+      </Suspense>
     </main>
   )
 }

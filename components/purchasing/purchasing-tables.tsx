@@ -37,14 +37,14 @@ type PurchaseOrderRow = PurchaseOrder & {
 const purchaseOrderRows: PurchaseOrderRow[] = purchaseOrders.map((order) => ({
   ...order,
   vendorName: getVendorById(order.vendorId)?.name ?? order.vendorId,
-  eventCode: order.eventId ?? "—",
+  eventCode: order.eventId ?? "-",
 }))
 
 const poHelper = createColumnHelper<DataTableFeatures, PurchaseOrderRow>()
 
 const poColumns = poHelper.columns([
   poHelper.accessor("number", {
-    header: "No. Pesanan",
+    header: "PO Number",
     cell: (info) => (
       <Link
         href={`/purchasing/orders/${info.row.original.id}`}
@@ -55,12 +55,12 @@ const poColumns = poHelper.columns([
     ),
   }),
   poHelper.accessor("date", {
-    header: "Tanggal",
+    header: "Date",
     cell: (info) => formatDate(info.getValue()),
   }),
   poHelper.accessor("vendorName", { header: "Vendor" }),
   poHelper.accessor("type", {
-    header: "Tipe",
+    header: "Type",
     cell: (info) => <StatusBadge status={String(info.getValue())} />,
   }),
   poHelper.accessor("eventCode", { header: "Event" }),
@@ -78,7 +78,7 @@ const poColumns = poHelper.columns([
 const poFilters: DataTableFilter[] = [
   {
     columnId: "type",
-    label: "Tipe",
+    label: "Type",
     options: Array.from(new Set(purchaseOrders.map((order) => order.type))).map(
       (value) => ({ label: value, value })
     ),
@@ -95,6 +95,7 @@ const poFilters: DataTableFilter[] = [
 export function PurchaseOrdersTable() {
   return (
     <DataTable
+      queryKey="purchasing-orders"
       data={purchaseOrderRows}
       columns={
         poColumns as Array<
@@ -103,7 +104,7 @@ export function PurchaseOrdersTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari pesanan atau vendor..."
+      searchPlaceholder="Search orders or vendors..."
       enableFilter
       filters={poFilters}
       enablePagination
@@ -126,22 +127,22 @@ const receiptRows: ReceiptRow[] = receipts.map((receipt) => ({
   vendorName: getVendorById(receipt.vendorId)?.name ?? receipt.vendorId,
   poNumber:
     purchaseOrders.find((order) => order.id === receipt.purchaseOrderId)
-      ?.number ?? "—",
+      ?.number ?? "-",
 }))
 
 const receiptHelper = createColumnHelper<DataTableFeatures, ReceiptRow>()
 
 const receiptColumns = receiptHelper.columns([
-  receiptHelper.accessor("number", { header: "No. Penerimaan" }),
+  receiptHelper.accessor("number", { header: "Receipt No." }),
   receiptHelper.accessor("date", {
-    header: "Tanggal",
+    header: "Date",
     cell: (info) => formatDate(info.getValue()),
   }),
   receiptHelper.accessor("vendorName", { header: "Vendor" }),
-  receiptHelper.accessor("poNumber", { header: "Pesanan" }),
+  receiptHelper.accessor("poNumber", { header: "Orders" }),
   receiptHelper.accessor("eventId", {
     header: "Event",
-    cell: (info) => info.getValue() ?? "—",
+    cell: (info) => info.getValue() ?? "-",
   }),
   receiptHelper.accessor("total", {
     header: "Total",
@@ -154,13 +155,13 @@ const receiptColumns = receiptHelper.columns([
       <Badge
         variant={info.getValue() === "accrued" ? "secondary-amber" : "secondary-emerald"}
       >
-        {info.getValue() === "accrued" ? "Belum ditagih (akrual)" : info.getValue()}
+        {info.getValue() === "accrued" ? "Not billed yet (akrual)" : info.getValue()}
       </Badge>
     ),
   }),
   receiptHelper.accessor("invoiceNumber", {
-    header: "No. Faktur",
-    cell: (info) => info.getValue() ?? "—",
+    header: "Invoice No.",
+    cell: (info) => info.getValue() ?? "-",
   }),
 ])
 
@@ -179,6 +180,7 @@ const receiptFilters: DataTableFilter[] = [
 export function ReceiptsTable() {
   return (
     <DataTable
+      queryKey="purchasing-receipts"
       data={receiptRows}
       columns={
         receiptColumns as Array<
@@ -187,7 +189,7 @@ export function ReceiptsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari penerimaan atau vendor..."
+      searchPlaceholder="Search receipts or vendors..."
       enableFilter
       filters={receiptFilters}
       enablePagination
@@ -211,7 +213,7 @@ const rentalHelper = createColumnHelper<DataTableFeatures, RentalRow>()
 
 const rentalColumns = rentalHelper.columns([
   rentalHelper.accessor("number", {
-    header: "No. Rental",
+    header: "Rental No.",
     cell: (info) => (
       <Link
         href={`/purchasing/rentals/${info.row.original.id}`}
@@ -224,7 +226,7 @@ const rentalColumns = rentalHelper.columns([
   rentalHelper.accessor("vendorName", { header: "Vendor" }),
   rentalHelper.accessor("eventId", { header: "Event" }),
   rentalHelper.accessor("startDate", {
-    header: "Periode",
+    header: "Period",
     cell: (info) =>
       `${formatDate(info.getValue())} – ${formatDate(info.row.original.endDate)}`,
   }),
@@ -239,7 +241,7 @@ const rentalColumns = rentalHelper.columns([
     meta: { cellClassName: "text-right tabular-nums" },
   }),
   rentalHelper.accessor("depositStatus", {
-    header: "Status Deposit",
+    header: "Deposit Status",
     cell: (info) => <StatusBadge status={String(info.getValue())} />,
   }),
   rentalHelper.accessor("status", {
@@ -251,7 +253,7 @@ const rentalColumns = rentalHelper.columns([
 const rentalFilters: DataTableFilter[] = [
   {
     columnId: "status",
-    label: "Status Rental",
+    label: "Rental Status",
     options: Array.from(new Set(rentalOrders.map((order) => order.status))).map(
       (value) => ({ label: value, value })
     ),
@@ -261,6 +263,7 @@ const rentalFilters: DataTableFilter[] = [
 export function RentalsTable() {
   return (
     <DataTable
+      queryKey="purchasing-rentals"
       data={rentalRows}
       columns={
         rentalColumns as Array<
@@ -269,7 +272,7 @@ export function RentalsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari rental, vendor, event..."
+      searchPlaceholder="Search rentals, vendors, events..."
       enableFilter
       filters={rentalFilters}
       enablePagination
@@ -298,7 +301,7 @@ const vendorHelper = createColumnHelper<DataTableFeatures, VendorRow>()
 
 const vendorColumns = vendorHelper.columns([
   vendorHelper.accessor("code", {
-    header: "Kode",
+    header: "Code",
     cell: (info) => (
       <Link
         href={`/purchasing/vendors/${info.row.original.id}`}
@@ -308,15 +311,15 @@ const vendorColumns = vendorHelper.columns([
       </Link>
     ),
   }),
-  vendorHelper.accessor("name", { header: "Nama Vendor" }),
+  vendorHelper.accessor("name", { header: "Vendor Name" }),
   vendorHelper.accessor("category", {
-    header: "Kategori",
+    header: "Category",
     cell: (info) => <StatusBadge status={String(info.getValue())} />,
   }),
-  vendorHelper.accessor("contactName", { header: "Kontak" }),
-  vendorHelper.accessor("phone", { header: "Telepon" }),
+  vendorHelper.accessor("contactName", { header: "Contact" }),
+  vendorHelper.accessor("phone", { header: "Phone" }),
   vendorHelper.accessor("poCount", {
-    header: "Pesanan",
+    header: "Orders",
     meta: { cellClassName: "text-right tabular-nums" },
   }),
   vendorHelper.accessor("rentalCount", {
@@ -328,7 +331,7 @@ const vendorColumns = vendorHelper.columns([
 const vendorFilters: DataTableFilter[] = [
   {
     columnId: "category",
-    label: "Kategori",
+    label: "Category",
     options: Array.from(new Set(vendors.map((vendor) => vendor.category))).map(
       (value) => ({ label: value, value })
     ),
@@ -338,6 +341,7 @@ const vendorFilters: DataTableFilter[] = [
 export function VendorsTable() {
   return (
     <DataTable
+      queryKey="purchasing-vendors"
       data={vendorRows}
       columns={
         vendorColumns as Array<
@@ -346,7 +350,7 @@ export function VendorsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Cari vendor, kontak, telepon..."
+      searchPlaceholder="Search vendors, contacts, phones..."
       enableFilter
       filters={vendorFilters}
       enablePagination

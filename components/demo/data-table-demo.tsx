@@ -59,15 +59,15 @@ const helper = createColumnHelper<DataTableFeatures, EventRow>()
 
 const columns = helper.columns([
   helper.accessor("code", {
-    header: "Kode",
+    header: "Code",
     meta: { cellClassName: "font-medium font-poppins" },
   }),
-  helper.accessor("customer", { header: "Pelanggan" }),
+  helper.accessor("customer", { header: "Customer" }),
   helper.accessor("venue", { header: "Venue" }),
-  helper.accessor("date", { header: "Tanggal" }),
+  helper.accessor("date", { header: "Date" }),
   helper.accessor("status", { header: "Status" }),
   helper.accessor("value", {
-    header: "Nilai Kontrak",
+    header: "Contract Value",
     cell: (info) => rupiah.format(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
@@ -151,6 +151,7 @@ export function DataTableDemo() {
       </div>
 
       <DataTable
+        queryKey="demo"
         data={data}
         columns={columns}
         getRowId={(row) => row.id}
@@ -164,14 +165,14 @@ export function DataTableDemo() {
         selectionActions={(selectedRows) => (
           <>
             <span className="text-sm text-muted-foreground">
-              {selectedRows.length} dipilih
+              {selectedRows.length} selected
             </span>
             <Button
               variant="outline"
               onClick={() => confirmSelected(selectedRows)}
             >
               <Check />
-              Tandai Confirmed
+              Mark Confirmed
             </Button>
             <Button
               variant="destructive"
@@ -179,7 +180,7 @@ export function DataTableDemo() {
             >
               <Trash2 />
               <span>
-                Hapus ({selectedRows.length})
+                Delete ({selectedRows.length})
               </span>
             </Button>
           </>
@@ -187,7 +188,7 @@ export function DataTableDemo() {
         enablePagination={withPagination}
         pageSize={5}
         pageSizeOptions={[5, 10, 15]}
-        searchPlaceholder="Cari event..."
+        searchPlaceholder="Search events..."
         classNames={{
           table: "rounded-lg border",
           headerRow: "bg-muted/30",
