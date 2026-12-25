@@ -35,6 +35,14 @@ import {
   ReservationFormSheet,
 } from "@/components/forms/forms"
 import { SectionAction, SectionHeader } from "@/components/common/section-header"
+import { EventAssetTable } from "@/components/events/event-asset-table"
+import { EventBudgetTable } from "@/components/events/event-budget-table"
+import { EventCostingTable } from "@/components/events/event-costing-table"
+import {
+  EventMovementTable,
+  EventRentalTable,
+} from "@/components/events/event-item-tables"
+import { EventRequirementTable } from "@/components/events/event-requirement-table"
 import { EventV2ActionMenu } from "@/components/events/event-v2-action-menu"
 import { EventV2Tabs } from "@/components/events/event-v2-tabs"
 import { SimpleTable } from "@/components/common/simple-table"
@@ -310,126 +318,140 @@ export function EventDetailView({
           }
         />
       </div>
-      <div className="flex flex-col gap-2">
-        <SectionHeader
-          title="Budget by Category"
-          action={
-            <BudgetLineFormSheet
-              trigger={
-                <SectionAction icon={Plus}>
-                  Add Budget Line
-                </SectionAction>
-              }
-            />
-          }
-        />
-        <SimpleTable
-          rows={event.budgetLines}
-          getRowKey={(row) => row.id}
-          columns={[
-            {
-              key: "category",
-              header: "Category",
-              cell: (row) => categoryName(row.categoryId),
-            },
-            {
-              key: "description",
-              header: "Description",
-              cell: (row) => row.description,
-            },
-            {
-              key: "baseline",
-              header: "Baseline",
-              cell: (row) => formatIDR(row.baselineAmount),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "revised",
-              header: "Revised",
-              cell: (row) => formatIDR(row.revisedAmount),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "actual",
-              header: "Actual",
-              cell: (row) => formatIDR(row.actualAmount),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "variance",
-              header: "Variance",
-              cell: (row) => {
-                const variance = row.actualAmount - row.baselineAmount
-                return (
-                  <span
-                    className={cn(
-                      "tabular-nums",
-                      variance > 0 ? "text-red-600" : "text-emerald-600"
-                    )}
-                  >
-                    {variance > 0 ? "+" : ""}
-                    {formatIDR(variance)}
-                  </span>
-                )
+      {variant === "v2" ? (
+        <EventBudgetTable rows={event.budgetLines} />
+      ) : (
+        <div className="flex flex-col gap-2">
+          <SectionHeader
+            title="Budget by Category"
+            action={
+              <BudgetLineFormSheet
+                trigger={
+                  <SectionAction icon={Plus}>
+                    Add Budget Line
+                  </SectionAction>
+                }
+              />
+            }
+          />
+          <SimpleTable
+            rows={event.budgetLines}
+            getRowKey={(row) => row.id}
+            columns={[
+              {
+                key: "category",
+                header: "Category",
+                cell: (row) => categoryName(row.categoryId),
               },
-              className: "text-right",
-            },
-          ]}
-        />
-      </div>
+              {
+                key: "description",
+                header: "Description",
+                cell: (row) => row.description,
+              },
+              {
+                key: "baseline",
+                header: "Baseline",
+                cell: (row) => formatIDR(row.baselineAmount),
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "revised",
+                header: "Revised",
+                cell: (row) => formatIDR(row.revisedAmount),
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "actual",
+                header: "Actual",
+                cell: (row) => formatIDR(row.actualAmount),
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "variance",
+                header: "Variance",
+                cell: (row) => {
+                  const variance = row.actualAmount - row.baselineAmount
+                  return (
+                    <span
+                      className={cn(
+                        "tabular-nums",
+                        variance > 0 ? "text-red-600" : "text-emerald-600"
+                      )}
+                    >
+                      {variance > 0 ? "+" : ""}
+                      {formatIDR(variance)}
+                    </span>
+                  )
+                },
+                className: "text-right",
+              },
+            ]}
+          />
+        </div>
+      )}
     </div>
   )
 
   const itemsTab = (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <SectionHeader
-          title="Requirements & Actuals"
-          action={
-            <RequirementFormSheet
-              trigger={
-                <SectionAction icon={Plus}>Add Requirement</SectionAction>
-              }
-            />
-          }
-        />
-        <SimpleTable
-          rows={event.requirements}
-          getRowKey={(row) => row.id}
-          columns={[
-            {
-              key: "type",
-              header: "Type",
-              cell: (row) => (
-                <Badge variant="secondary-indigo">
-                  {formatLabel(row.type)}
-                </Badge>
-              ),
-            },
-            { key: "name", header: "Name", cell: (row) => row.name },
-            {
-              key: "planned",
-              header: "Planned",
-              cell: (row) => row.plannedQty,
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "actual",
-              header: "Actual",
-              cell: (row) => row.actualQty,
-              className: "text-right tabular-nums",
-            },
-            { key: "unit", header: "Unit", cell: (row) => row.unit },
-            {
-              key: "unitCost",
-              header: "Unit Price",
-              cell: (row) => (row.unitCost ? formatIDR(row.unitCost) : "-"),
-              className: "text-right tabular-nums",
-            },
-          ]}
-        />
-      </div>
+      {variant === "v2" ? (
+        <EventRequirementTable rows={event.requirements} />
+      ) : (
+        <div className="flex flex-col gap-2">
+          <SectionHeader
+            title="Requirements & Actuals"
+            action={
+              <RequirementFormSheet
+                trigger={
+                  <SectionAction icon={Plus}>Add Requirement</SectionAction>
+                }
+              />
+            }
+          />
+          <SimpleTable
+            rows={event.requirements}
+            getRowKey={(row) => row.id}
+            columns={[
+              {
+                key: "type",
+                header: "Type",
+                cell: (row) => (
+                  <Badge variant="secondary-indigo">
+                    {formatLabel(row.type)}
+                  </Badge>
+                ),
+              },
+              { key: "name", header: "Name", cell: (row) => row.name },
+              {
+                key: "planned",
+                header: "Planned",
+                cell: (row) => row.plannedQty,
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "actual",
+                header: "Actual",
+                cell: (row) => row.actualQty,
+                className: "text-right tabular-nums",
+              },
+              { key: "unit", header: "Unit", cell: (row) => row.unit },
+              {
+                key: "unitCost",
+                header: "Unit Price",
+                cell: (row) => (row.unitCost ? formatIDR(row.unitCost) : "-"),
+                className: "text-right tabular-nums",
+              },
+            ]}
+          />
+        </div>
+      )}
 
+      {variant === "v2" ? (
+        <EventAssetTable
+          reservations={eventReservations}
+          usages={eventUsages}
+        />
+      ) : (
       <div className="flex flex-col gap-2">
         <SectionHeader
           title="Asset Reservations & Usage"
@@ -508,6 +530,11 @@ export function EventDetailView({
         )}
       </div>
 
+      )}
+
+      {variant === "v2" ? (
+        <EventMovementTable rows={eventMovements} />
+      ) : (
       <div className="flex flex-col gap-2">
         <SectionHeader
           title="Consumable Movements"
@@ -548,6 +575,11 @@ export function EventDetailView({
         />
       </div>
 
+      )}
+
+      {variant === "v2" ? (
+        <EventRentalTable rows={eventRentals} />
+      ) : (
       <div className="flex flex-col gap-2">
         <SectionHeader title="Vendor Rentals" action={
           <RentalFormSheet
@@ -585,6 +617,7 @@ export function EventDetailView({
           ]}
         />
       </div>
+      )}
     </div>
   )
 
@@ -621,11 +654,17 @@ export function EventDetailView({
         <Info />
         <AlertTitle>Cost Separation</AlertTitle>
         <AlertDescription>
-          Eligible direct costs sit in WIP before the service is
+          Eligible direct costs sit in WIP before the service is complete,
           then move to COGS when the service is complete. Costs that are still
           budget or commitments are not actual COGS yet.
         </AlertDescription>
       </Alert>
+      {variant === "v2" ? (
+        <EventCostingTable
+          rows={event.budgetLines}
+          recognized={event.recognizedRevenue > 0}
+        />
+      ) : (
       <div className="flex flex-col gap-2">
         <SectionHeader
           title="Direct Cost Details"
@@ -674,6 +713,7 @@ export function EventDetailView({
           ]}
         />
       </div>
+      )}
     </div>
   )
 
@@ -865,7 +905,7 @@ export function EventDetailView({
   if (variant === "v2") {
     return (
       <div className="flex flex-1 flex-col lg:flex-row lg:items-start">
-        <aside className="flex min-w-0 flex-col gap-4 p-4 lg:sticky lg:top-12 lg:w-1/3 lg:shrink-0 lg:border-r">
+        <aside className="flex min-w-0 flex-col gap-4 p-4 lg:sticky lg:top-12 lg:w-1/4 lg:shrink-0 lg:border-r">
           <div className="flex flex-col gap-4 border-b pb-4">
             <div className="flex items-center justify-between gap-2">
               <Link

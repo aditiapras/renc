@@ -1,0 +1,437 @@
+"use client"
+
+import * as React from "react"
+import { MoreHorizontal, Plus, Trash2 } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { getStatusMeta } from "@/components/common/status-badge"
+import { Badge, type BadgeVariant } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { cn } from "cn"
+import { formatDate } from "@/lib/format"
+
+export type EditableTableOption = {
+  label: string
+  value: string
+}
+
+export type EditableTableColumn<T> = {
+  id: string
+  header: string
+  icon?: React.ElementType
+  width?: string
+  align?: "left" | "right" | "center"
+  cell: (row: T, update: (patch: Partial<T>) => void) => React.ReactNode
+  headerClassName?: string
+  cellClassName?: string
+}
+
+export type EditableTableProps<T> = {
+  rows: T[]
+  getRowId: (row: T) => string
+  columns: EditableTableColumn<T>[]
+  onRowsChange?: (rows: T[]) => void
+  createRow?: () => T
+  addLabel?: string
+  deleteLabel?: (row: T) => string
+  showDelete?: boolean
+  minWidth?: string
+  className?: string
+  emptyMessage?: string
+  title?: string
+}
+
+const cellInputClass =
+  "h-7 w-full border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
+const cellSelectTriggerClass =
+  "h-7 w-full border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
+
+export function EditableTextCell({
+  value,
+  onChange,
+  className,
+}: {
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}) {
+  return (
+    <Input
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={cn(cellInputClass, "truncate", className)}
+    />
+  )
+}
+
+export function EditableCurrencyCell({
+  value,
+  onChange,
+  className,
+}: {
+  value: number
+  onChange: (value: number) => void
+  className?: string
+}) {
+  return (
+    <div className={cn("flex h-7 items-center px-2", className)}>
+      <span className="mr-1 text-xs text-muted-foreground">Rp</span>
+      <Input
+        inputMode="numeric"
+        value={value ? new Intl.NumberFormat("id-ID").format(value) : ""}
+        placeholder="0"
+        onChange={(event) => {
+          const digits = event.target.value.replace(/\D/g, "")
+          onChange(digits ? Number(digits) : 0)
+        }}
+        className="h-7 w-full border-0 bg-transparent px-0 text-right text-sm tabular-nums shadow-none focus-visible:ring-0"
+      />
+    </div>
+  )
+}
+
+export function EditableNumberCell({
+  value,
+  onChange,
+  className,
+}: {
+  value: number
+  onChange: (value: number) => void
+  className?: string
+}) {
+  return (
+    <Input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={value}
+      onChange={(event) => {
+        const digits = event.target.value.replace(/\D/g, "")
+        onChange(digits ? Number(digits) : 0)
+      }}
+      className={cn(
+        cellInputClass,
+        "text-right tabular-nums",
+        className
+      )}
+    />
+  )
+}
+
+export function EditableDateCell({
+  value,
+  onChange,
+  className,
+}: {
+  value?: string
+  onChange: (value: string) => void
+  className?: string
+}) {
+  const inputRef = React.useRef<HTMLInputElement>(null)
+
+  const openPicker = () => {
+    const input = inputRef.current
+    if (!input) return
+    if (typeof input.showPicker === "function") {
+      input.showPicker()
+      return
+    }
+    input.click()
+  }
+
+  return (
+    <div className={cn("relative h-7 w-full", className)}>
+      <button
+        type="button"
+        onClick={openPicker}
+        className={cn(
+          cellInputClass,
+          "cursor-pointer text-left",
+          !value && "text-muted-foreground"
+        )}
+      >
+        {value ? formatDate(value) : "Pick date"}
+      </button>
+      <Input
+        ref={inputRef}
+        type="date"
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value)}
+        className="pointer-events-none absolute inset-0 size-full opacity-0"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+    </div>
+  )
+}
+
+export type EditableStatusOption = {
+  label?: string
+  value: string
+  variant?: BadgeVariant
+  icon?: React.ReactNode
+}
+
+export function EditableStatusCell({
+  value,
+  onValueChange,
+  options,
+  placeholder = "Select status",
+  className,
+}: {
+  value?: string
+  onValueChange: (value: string) => void
+  options: EditableStatusOption[]
+  placeholder?: string
+  className?: string
+}) {
+  return (
+    <Select
+      value={value ?? ""}
+      onValueChange={(next) => onValueChange(String(next ?? ""))}
+    >
+      <SelectTrigger
+        className={cn(cellSelectTriggerClass, "min-w-0 truncate", className)}
+      >
+        <SelectValue className="min-w-0 truncate">
+          {(selected) => {
+            const option = options.find((item) => item.value === selected)
+            if (!option) {
+              return <span className="text-muted-foreground">{placeholder}</span>
+            }
+            const meta = getStatusMeta(option.value)
+            const Icon = meta.icon
+            return (
+              <Badge
+                variant={option.variant ?? meta.variant}
+                icon={option.icon ?? <Icon />}
+                className="rounded-sm"
+              >
+                {option.label ?? meta.label}
+              </Badge>
+            )
+          }}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent className="p-1 w-fit">
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className="text-muted-foreground data-[selected]:text-foreground data-[highlighted]:text-foreground"
+          >
+            {option.label ?? getStatusMeta(option.value).label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+export function EditableSelectCell({
+  value,
+  onValueChange,
+  options,
+  placeholder = "Select",
+  className,
+}: {
+  value: string
+  onValueChange: (value: string) => void
+  options: EditableTableOption[]
+  placeholder?: string
+  className?: string
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => onValueChange(String(next ?? ""))}>
+      <SelectTrigger
+        className={cn(cellSelectTriggerClass, "min-w-0 truncate", className)}
+      >
+        <SelectValue className="min-w-0 truncate">
+          {(selected) => (
+            <span className="truncate">
+              {options.find((option) => option.value === selected)?.label ??
+                placeholder}
+            </span>
+          )}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent className="p-1 w-fit">
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className="text-muted-foreground data-[selected]:text-foreground data-[highlighted]:text-foreground"
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+export function EditableTable<T>({
+  rows,
+  getRowId,
+  columns,
+  onRowsChange,
+  createRow,
+  addLabel = "Add Item",
+  deleteLabel,
+  showDelete = true,
+  minWidth = "960px",
+  className,
+  emptyMessage = "No items yet.",
+  title,
+}: EditableTableProps<T>) {
+  const [items, setItems] = React.useState<T[]>(() => rows)
+
+  React.useEffect(() => {
+    setItems(rows)
+  }, [rows])
+
+  const commit = (next: T[]) => {
+    setItems(next)
+    onRowsChange?.(next)
+  }
+
+  const updateRow = (id: string, patch: Partial<T>) => {
+    const next = items.map((row) =>
+      getRowId(row) === id ? { ...row, ...patch } : row
+    )
+    commit(next)
+  }
+
+  const deleteRow = (id: string) => {
+    commit(items.filter((row) => getRowId(row) !== id))
+  }
+
+  const addRow = () => {
+    if (!createRow) return
+    commit([...items, createRow()])
+  }
+
+  return (
+    <div className={cn("overflow-hidden border-b", className)}>
+      {title && (
+        <p className="py-2 text-base font-medium tracking-tight">{title}</p>
+      )}
+      <div className="overflow-x-auto border-t">
+        <Table
+          className="table-fixed border-separate border-spacing-0"
+          style={{ minWidth }}
+        >
+          <TableHeader>
+            <TableRow className="bg-muted/70">
+              {columns.map((column) => {
+                const Icon = column.icon
+                const align = column.align ?? "left"
+                return (
+                  <TableHead
+                    key={column.id}
+                    className={cn(
+                      "h-8 border-b border-r px-3 text-sm font-medium text-muted-foreground last:border-r-0",
+                      column.width,
+                      align === "right" && "text-right",
+                      align === "center" && "text-center",
+                      column.headerClassName
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-2",
+                        align === "right" && "justify-end",
+                        align === "center" && "justify-center"
+                      )}
+                    >
+                      {Icon && <Icon className="size-3.5" />}
+                      {column.header}
+                    </span>
+                  </TableHead>
+                )
+              })}
+              {showDelete && (
+                <TableHead className="h-8 w-10 border-b px-2 text-center">
+                  <MoreHorizontal className="mx-auto size-4 text-muted-foreground" />
+                </TableHead>
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={columns.length + (showDelete ? 1 : 0)}
+                  className="h-12 px-3 text-center text-sm text-muted-foreground border-b"
+                >
+                  {emptyMessage}
+                </TableCell>
+              </TableRow>
+            ) : (
+              items.map((row) => {
+                const rowId = getRowId(row)
+                const update = (patch: Partial<T>) => updateRow(rowId, patch)
+                return (
+                  <TableRow key={rowId} className="hover:bg-transparent">
+                    {columns.map((column) => (
+                      <TableCell
+                        key={column.id}
+                        className={cn(
+                          "border-b border-r p-0 last:border-r-0 hover:bg-sky-100/50",
+                          column.cellClassName
+                        )}
+                      >
+                        {column.cell(row, update)}
+                      </TableCell>
+                    ))}
+                    {showDelete && (
+                      <TableCell className="border-b p-0 text-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${deleteLabel ? deleteLabel(row) : "row"
+                            }`}
+                          onClick={() => deleteRow(rowId)}
+                          className="size-7 text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 />
+                        </Button>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      {createRow && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={addRow}
+          className="w-full justify-start rounded-none px-3 text-muted-foreground hover:bg-muted/30 hover:text-foreground"
+        >
+          <Plus />
+          {addLabel}
+        </Button>
+      )}
+    </div>
+  )
+}
