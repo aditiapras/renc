@@ -26,17 +26,18 @@ import {
   Building2,
   CalendarDays,
   CircleDot,
+  Info,
   ShieldCheck,
   Users,
   Wallet,
 } from "lucide-react"
 
 const roleLabels: Record<UserRole, string> = {
-  owner: "Pemilik",
-  event_admin: "Admin Event",
-  warehouse: "Gudang / Lapangan",
+  owner: "Owner",
+  event_admin: "Event Admin",
+  warehouse: "Warehouse / Field",
   finance: "Finance",
-  auditor: "Pembaca / Auditor",
+  auditor: "Viewer / Auditor",
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -47,43 +48,43 @@ export function SettingsGeneralSection() {
   const rows = [
     {
       key: "currency",
-      label: "Mata uang",
+      label: "Currency",
       value: policy.currency,
     },
     {
       key: "timezone",
-      label: "Zona waktu bisnis",
+      label: "Business timezone",
       value: policy.timezone,
     },
     {
       key: "capitalization",
-      label: "Batas kapitalisasi aset",
+      label: "Asset capitalization threshold",
       value: formatIDR(policy.capitalizationThreshold),
     },
     {
       key: "dpPolicy",
-      label: "Kebijakan pembatalan",
-      value: "DP hangus, tanpa refund",
+      label: "Cancellation Policy",
+      value: "DP forfeited, no refund",
     },
     {
       key: "depreciation",
-      label: "Perlakuan penyusutan",
-      value: "Beban periode bisnis (tidak dialokasikan ke HPP event)",
+      label: "Depreciation treatment",
+      value: "Business period expense (not allocated to event COGS)",
     },
     {
       key: "revenue",
-      label: "Pengakuan pendapatan",
-      value: "Saat jasa selesai dan hak tagihan tidak bersyarat",
+      label: "Revenue recognition",
+      value: "When service is complete and the right to invoice is unconditional",
     },
     {
       key: "inventory",
-      label: "Penilaian persediaan",
-      value: "Rata-rata bergerak per SKU",
+      label: "Inventory valuation",
+      value: "Moving average per SKU",
     },
     {
       key: "audit",
-      label: "Otorisasi",
-      value: "Pemilik boleh self-approve transaksi sensitif",
+      label: "Authorization",
+      value: "Owner may self-approve sensitive transactions",
     },
   ]
 
@@ -91,36 +92,37 @@ export function SettingsGeneralSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Badan Usaha"
+          title="Business Entity"
           value="Rencana Dekorasi"
-          description="1 badan usaha aktif"
+          description="1 active business entity"
           icon={Building2}
         />
         <StatCard
-          title="Zona Waktu"
+          title="Timezone"
           value={policy.timezone}
-          description="Waktu bisnis & posting"
+          description="Business & posting time"
           icon={ShieldCheck}
         />
         <StatCard
-          title="Batas Kapitalisasi"
+          title="Capitalization Threshold"
           value={formatIDR(policy.capitalizationThreshold)}
-          description="Di atas ini masuk aset tetap"
+          description="Above this amount is capitalized as a fixed asset"
           icon={Wallet}
         />
         <StatCard
-          title="Pengguna Aktif"
+          title="Active Users"
           value={users.filter((user) => user.active).length}
-          description={`${customers.length} pelanggan · ${vendors.length} vendor`}
+          description={`${customers.length} customers · ${vendors.length} vendors`}
           icon={Users}
         />
       </div>
 
-      <Alert>
-        <AlertTitle>Kebijakan aktif (Tahap 0)</AlertTitle>
+      <Alert variant="info">
+        <Info />
+        <AlertTitle>Active Policies (Stage 0)</AlertTitle>
         <AlertDescription>
-          Kebijakan di bawah ini disetujui pemilik dan dipakai sebagai acuan
-          perhitungan laporan pada dummy data.
+          The policies below are approved by the owner and used as the basis for
+          report calculations in the dummy data.
         </AlertDescription>
       </Alert>
 
@@ -129,7 +131,7 @@ export function SettingsGeneralSection() {
         getRowKey={(row) => row.key}
         columns={[
           { key: "label", header: "Parameter", cell: (row) => row.label },
-          { key: "value", header: "Nilai Aktif", cell: (row) => row.value },
+          { key: "value", header: "Active Value", cell: (row) => row.value },
         ]}
       />
     </div>
@@ -143,11 +145,11 @@ export function SettingsUsersSection() {
         rows={users}
         getRowKey={(row) => row.id}
         columns={[
-          { key: "name", header: "Nama", cell: (row) => row.name },
+          { key: "name", header: "Name", cell: (row) => row.name },
           { key: "email", header: "Email", cell: (row) => row.email },
           {
             key: "role",
-            header: "Peran",
+            header: "Role",
             cell: (row) => (
               <Badge variant="secondary-indigo">{roleLabels[row.role]}</Badge>
             ),
@@ -169,23 +171,23 @@ export function SettingsAccountsSection() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Rekening Kas / Bank</SectionTitle>
+        <SectionTitle>Cash / Bank Accounts</SectionTitle>
         <SimpleTable
           rows={cashAccounts}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Kode", cell: (row) => row.code },
-            { key: "name", header: "Nama", cell: (row) => row.name },
+            { key: "code", header: "Code", cell: (row) => row.code },
+            { key: "name", header: "Name", cell: (row) => row.name },
             {
               key: "type",
-              header: "Tipe",
+              header: "Type",
               cell: (row) => (
                 <StatusBadge status={row.type} />
               ),
             },
             {
               key: "opening",
-              header: "Saldo Awal",
+              header: "Opening Balance",
               cell: (row) => formatIDR(row.openingBalance),
               className: "text-right tabular-nums",
             },
@@ -194,21 +196,21 @@ export function SettingsAccountsSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Bagan Akun Buku Besar (CoA)</SectionTitle>
+        <SectionTitle>Chart of Accounts (CoA)</SectionTitle>
         <SimpleTable
           rows={ledgerAccounts}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Kode", cell: (row) => row.code },
-            { key: "name", header: "Nama Akun", cell: (row) => row.name },
+            { key: "code", header: "Code", cell: (row) => row.code },
+            { key: "name", header: "Account Name", cell: (row) => row.name },
             {
               key: "type",
-              header: "Tipe",
+              header: "Type",
               cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
             },
             {
               key: "normal",
-              header: "Saldo Normal",
+              header: "Normal Balance",
               cell: (row) => row.normalBalance,
             },
           ]}
@@ -222,19 +224,19 @@ export function SettingsMasterSection() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Lokasi</SectionTitle>
+        <SectionTitle>Locations</SectionTitle>
         <SimpleTable
           rows={locations}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Kode", cell: (row) => row.code },
-            { key: "name", header: "Nama Lokasi", cell: (row) => row.name },
+            { key: "code", header: "Code", cell: (row) => row.code },
+            { key: "name", header: "Location Name", cell: (row) => row.name },
             {
               key: "type",
-              header: "Tipe",
+              header: "Type",
               cell: (row) => (
                 <Badge variant="secondary-indigo">
-                  {row.type === "warehouse" ? "Gudang" : "Lokasi Event"}
+                  {row.type === "warehouse" ? "Warehouse" : "Event Location"}
                 </Badge>
               ),
             },
@@ -243,43 +245,43 @@ export function SettingsMasterSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Satuan & Konversi</SectionTitle>
+        <SectionTitle>Units & Conversion</SectionTitle>
         <SimpleTable
           rows={units}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Kode", cell: (row) => row.code },
-            { key: "name", header: "Nama", cell: (row) => row.name },
+            { key: "code", header: "Code", cell: (row) => row.code },
+            { key: "name", header: "Name", cell: (row) => row.name },
             {
               key: "base",
-              header: "Satuan Dasar",
+              header: "Base Unit",
               cell: (row) =>
                 row.baseUnitId
                   ? units.find((unit) => unit.id === row.baseUnitId)?.name ??
                     row.baseUnitId
-                  : "—",
+                  : "-",
             },
             {
               key: "conversion",
-              header: "Konversi",
+              header: "Conversion",
               cell: (row) =>
-                row.conversionFactor ? `× ${row.conversionFactor}` : "—",
+                row.conversionFactor ? `× ${row.conversionFactor}` : "-",
             },
           ]}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Kategori Biaya & Barang</SectionTitle>
+        <SectionTitle>Cost & Item Categories</SectionTitle>
         <SimpleTable
           rows={costCategories}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Kode", cell: (row) => row.code },
-            { key: "name", header: "Nama Kategori", cell: (row) => row.name },
+            { key: "code", header: "Code", cell: (row) => row.code },
+            { key: "name", header: "Category Name", cell: (row) => row.name },
             {
               key: "group",
-              header: "Grup",
+              header: "Group",
               cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.group)}</Badge>,
             },
           ]}
@@ -298,7 +300,7 @@ export function SettingsAuditSection() {
         actor: activity.actor,
         module: "Event",
         action: activity.title,
-        description: `${event.code} — ${activity.description}`,
+        description: `${event.code} - ${activity.description}`,
       }))
     ),
     ...journalEntries
@@ -308,8 +310,8 @@ export function SettingsAuditSection() {
         date: journal.date,
         actor: "Sinta Maharani",
         module: "Finance",
-        action: "Reversal jurnal",
-        description: `${journal.number} — ${journal.description}`,
+        action: "Journal reversal",
+        description: `${journal.number} - ${journal.description}`,
       })),
     ...accountingPeriods
       .filter((period) => period.status === "Closed")
@@ -318,8 +320,8 @@ export function SettingsAuditSection() {
         date: period.closedAt ?? `${period.period}-01`,
         actor: "Rina Wijaya",
         module: "Finance",
-        action: "Tutup periode",
-        description: `Periode ${formatPeriod(period.period)} ditutup.`,
+        action: "Close Period",
+        description: `Period ${formatPeriod(period.period)} closed.`,
       })),
   ].sort((a, b) => b.date.localeCompare(a.date))
 

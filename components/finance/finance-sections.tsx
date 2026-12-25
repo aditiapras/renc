@@ -7,7 +7,9 @@ import {
   CalendarDays,
   CheckCircle2,
   Circle,
+  Info,
   Link2,
+  RotateCcw,
   Receipt,
   Scale,
   Tag,
@@ -74,81 +76,54 @@ export function FinanceOverviewSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
-          title="Posisi Kas Total"
+          title="Total Cash Position"
           value={formatCompactIDR(summary.finance.cashBalance)}
-          description="Saldo per 31 Jul 2026"
+          description="Balance as of Jul 31, 2026"
           icon={Banknote}
         />
         <StatCard
-          title="Pendapatan Diakui"
+          title="Recognized Revenue"
           value={formatCompactIDR(summary.finance.profitLoss.revenue)}
-          description="Periode Juli 2026"
+          description="July 2026 period"
           icon={Wallet}
         />
         <StatCard
           title="HPP"
           value={formatCompactIDR(summary.finance.profitLoss.cogs)}
-          description="Biaya langsung event"
+          description="Direct event cost"
           icon={Receipt}
         />
         <StatCard
-          title="Laba Kotor"
+          title="Gross Profit"
           value={formatCompactIDR(summary.finance.profitLoss.grossProfit)}
           description={`Margin ${summary.finance.profitLoss.margin}`}
           icon={TrendingUp}
         />
         <StatCard
-          title="Piutang & Utang Terbuka"
+          title="Open Receivables & Payables"
           value={formatCompactIDR(
             receivable.openInvoiceTotal +
               payable.openBillTotal +
               payable.accruedTotal
           )}
-          description={`Piutang ${formatCompactIDR(receivable.openInvoiceTotal)} · Utang ${formatCompactIDR(payable.openBillTotal + payable.accruedTotal)}`}
+          description={`Receivables ${formatCompactIDR(receivable.openInvoiceTotal)} · Payables ${formatCompactIDR(payable.openBillTotal + payable.accruedTotal)}`}
           icon={Scale}
         />
         <StatCard
-          title="DP Pelanggan Terbuka"
+          title="Open Customer Deposits"
           value={formatCompactIDR(receivable.openDepositTotal)}
-          description={`${receivable.openDeposits.length} DP belum diterapkan`}
+          description={`${receivable.openDeposits.length} DP not applied yet`}
           icon={Wallet}
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/finance?tabs=transactions"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Transaksi
-        </Link>
-        <Link
-          href="/finance?tabs=receivables"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Piutang & DP
-        </Link>
-        <Link
-          href="/finance?tabs=payables"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Utang & Deposit
-        </Link>
-        <Link
-          href="/finance?tabs=reconciliation"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Rekonsiliasi
-        </Link>
-      </div>
-
       {reconciliation.unmatchedLines.length > 0 && (
-        <Alert variant="destructive">
+        <Alert variant="warning">
           <Receipt />
-          <AlertTitle>Mutasi bank belum cocok</AlertTitle>
+          <AlertTitle>Unmatched Bank Transaction</AlertTitle>
           <AlertDescription>
-            {reconciliation.unmatchedCount} baris mutasi bank belum memiliki
-            pasangan transaksi sistem (mis.{" "}
+            {reconciliation.unmatchedCount} bank statement lines have no
+            matching system transaction (e.g.{" "}
             {reconciliation.unmatchedLines[0].description}).{" "}
             <Link
               href="/finance?tabs=reconciliation"
@@ -162,16 +137,16 @@ export function FinanceOverviewSection() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <SectionTitle>Saldo per Rekening</SectionTitle>
+          <SectionTitle>Balance by Account</SectionTitle>
           <SimpleTable
             rows={getCashBalanceByAccount("2026-07-31")}
             getRowKey={(row) => row.account.id}
             columns={[
-              { key: "name", header: "Rekening", cell: (row) => row.account.name },
-              { key: "type", header: "Tipe", cell: (row) => row.account.type },
+              { key: "name", header: "Account", cell: (row) => row.account.name },
+              { key: "type", header: "Type", cell: (row) => row.account.type },
               {
                 key: "balance",
-                header: "Saldo",
+                header: "Balance",
                 cell: (row) => formatIDR(row.balance),
                 className: "text-right tabular-nums",
               },
@@ -180,13 +155,13 @@ export function FinanceOverviewSection() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <SectionTitle>Status Periode Berjalan</SectionTitle>
+          <SectionTitle>Current Period Status</SectionTitle>
           <div className="rounded-lg border p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="font-poppins text-lg">
-                {period ? formatPeriod(period.period) : "—"}
+                {period ? formatPeriod(period.period) : "-"}
               </p>
-              {period ? <StatusBadge status={period.status} /> : "—"}
+              {period ? <StatusBadge status={period.status} /> : "-"}
             </div>
             <div className="mt-3 flex flex-col gap-2">
               {period?.checklist.map((item) => (
@@ -213,28 +188,28 @@ export function FinanceOverviewSection() {
               href="/finance?tabs=periods"
               className={`${buttonVariants({ variant: "outline" })} mt-4`}
             >
-              Lihat Periode
+              View Periods
             </Link>
           </div>
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Transaksi Terbaru</SectionTitle>
+        <SectionTitle>Recent Transactions</SectionTitle>
         <SimpleTable
           rows={recentTransactions}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Deskripsi", cell: (row) => row.description },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "desc", header: "Description", cell: (row) => row.description },
             {
               key: "account",
-              header: "Rekening",
+              header: "Account",
               cell: (row) => getCashAccountById(row.accountId)?.name ?? row.accountId,
             },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
@@ -253,26 +228,26 @@ export function ReceivablesSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <StatCard
-          title="Piutang Pelanggan Terbuka"
+          title="Open Customer Receivables"
           value={formatCompactIDR(receivable.openInvoiceTotal)}
-          description={`${receivable.openInvoices.length} tagihan belum lunas`}
+          description={`${receivable.openInvoices.length} unpaid invoices`}
           icon={Scale}
         />
         <StatCard
-          title="Uang Muka (DP) Pelanggan"
+          title="Customer Deposits (DP)"
           value={formatCompactIDR(receivable.openDepositTotal)}
-          description={`${receivable.openDeposits.length} DP belum diterapkan`}
+          description={`${receivable.openDeposits.length} DP not applied yet`}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Tagihan Pelanggan</SectionTitle>
+        <SectionTitle>Customer Invoices</SectionTitle>
         <SimpleTable
           rows={customerInvoices}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "number", header: "No. Invoice", cell: (row) => row.number },
+            { key: "number", header: "Invoice No.", cell: (row) => row.number },
             {
               key: "event",
               header: "Event",
@@ -285,27 +260,27 @@ export function ReceivablesSection() {
                 </Link>
               ),
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "due",
-              header: "Jatuh Tempo",
+              header: "Due Date",
               cell: (row) => formatDate(row.dueDate),
             },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "paid",
-              header: "Dibayar",
+              header: "Paid",
               cell: (row) => formatIDR(row.paidAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "outstanding",
-              header: "Sisa",
+              header: "Outstanding",
               cell: (row) => formatIDR(row.amount - row.paidAmount),
               className: "text-right tabular-nums",
             },
@@ -321,7 +296,7 @@ export function ReceivablesSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Uang Muka (DP) Pelanggan</SectionTitle>
+        <SectionTitle>Customer Deposits (DP)</SectionTitle>
         <SimpleTable
           rows={customerDeposits}
           getRowKey={(row) => row.id}
@@ -338,10 +313,10 @@ export function ReceivablesSection() {
                 </Link>
               ),
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
@@ -353,7 +328,7 @@ export function ReceivablesSection() {
             },
             {
               key: "account",
-              header: "Rekening",
+              header: "Account",
               cell: (row) => getCashAccountById(row.accountId)?.name ?? row.accountId,
             },
             {
@@ -377,32 +352,32 @@ export function PayablesSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Utang Vendor"
+          title="Vendor Payables"
           value={formatCompactIDR(payable.openBillTotal)}
-          description={`${payable.openBills.length} tagihan terbuka`}
+          description={`${payable.openBills.length} open bills`}
           icon={Receipt}
         />
         <StatCard
-          title="Beban Akrual"
+          title="Accrued Expenses"
           value={formatCompactIDR(payable.accruedTotal)}
-          description={`${payable.accrued.length} penerimaan belum ditagih`}
+          description={`${payable.accrued.length} unbilled receipts`}
           icon={Receipt}
         />
         <StatCard
-          title="Deposit Vendor"
+          title="Vendor Deposits"
           value={formatCompactIDR(payable.openDepositTotal)}
-          description={`${payable.openDeposits.length} deposit ditahan`}
+          description={`${payable.openDeposits.length} held deposits`}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Tagihan Vendor</SectionTitle>
+        <SectionTitle>Vendor Bills</SectionTitle>
         <SimpleTable
           rows={vendorBills}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "number", header: "No. Tagihan", cell: (row) => row.number },
+            { key: "number", header: "Bill No.", cell: (row) => row.number },
             {
               key: "vendor",
               header: "Vendor",
@@ -418,23 +393,23 @@ export function PayablesSection() {
             {
               key: "event",
               header: "Event",
-              cell: (row) => (row.eventId ? eventCode(row.eventId) : "—"),
+              cell: (row) => (row.eventId ? eventCode(row.eventId) : "-"),
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "due",
-              header: "Jatuh Tempo",
+              header: "Due Date",
               cell: (row) => formatDate(row.dueDate),
             },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "paid",
-              header: "Dibayar",
+              header: "Paid",
               cell: (row) => formatIDR(row.paidAmount),
               className: "text-right tabular-nums",
             },
@@ -450,22 +425,22 @@ export function PayablesSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Penerimaan Belum Ditagih (Akrual)</SectionTitle>
+        <SectionTitle>Unbilled Receipts (Accrual)</SectionTitle>
         <SimpleTable
           rows={payable.accrued}
           getRowKey={(row) => row.id}
-          emptyMessage="Tidak ada beban akrual."
+          emptyMessage="No accrued expenses."
           columns={[
-            { key: "number", header: "No. Penerimaan", cell: (row) => row.number },
+            { key: "number", header: "Receipt No.", cell: (row) => row.number },
             {
               key: "vendor",
               header: "Vendor",
               cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "total",
-              header: "Nilai",
+              header: "Value",
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
@@ -475,25 +450,25 @@ export function PayablesSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Deposit Vendor</SectionTitle>
+        <SectionTitle>Vendor Deposits</SectionTitle>
         <SimpleTable
           rows={vendorDeposits}
           getRowKey={(row) => row.id}
-          emptyMessage="Tidak ada deposit vendor."
+          emptyMessage="No vendor deposits."
           columns={[
             {
               key: "vendor",
               header: "Vendor",
               cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
-            { key: "rental", header: "Order Rental", cell: (row) => row.rentalOrderId ?? "—" },
+            { key: "rental", header: "Rental Order", cell: (row) => row.rentalOrderId ?? "-" },
             {
               key: "status",
               header: "Status",
@@ -516,26 +491,26 @@ export function ReconciliationSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Baris Bank"
+          title="Total Bank Lines"
           value={summary.totalLines}
           icon={Receipt}
         />
         <StatCard
-          title="Sudah Cocok"
+          title="Matched"
           value={summary.matchedCount}
           description={`${summary.oneToManyCount} pencocokan 1-ke-banyak`}
           icon={CheckCircle2}
         />
         <StatCard
-          title="Belum Cocok"
+          title="Unmatched"
           value={summary.unmatchedCount}
-          description="Perlu ditinjau Finance"
+          description="Needs Finance review"
           icon={Circle}
         />
         <StatCard
-          title="Proyeksi Kas"
+          title="Cash Projection"
           value={formatCompactIDR(projection.projectedBalance)}
-          description={`Dari kas ${formatCompactIDR(projection.currentCash)}`}
+          description={`From cash ${formatCompactIDR(projection.currentCash)}`}
           icon={Banknote}
         />
       </div>
@@ -545,32 +520,32 @@ export function ReconciliationSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Mutasi Rekening Bank</SectionTitle>
+        <SectionTitle>Bank Statement Lines</SectionTitle>
         <SimpleTable
           rows={bankStatementLines}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "account",
-              header: "Rekening",
+              header: "Account",
               cell: (row) => getCashAccountById(row.accountId)?.name ?? row.accountId,
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Deskripsi", cell: (row) => row.description },
-            { key: "ref", header: "Referensi", cell: (row) => row.reference },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "desc", header: "Description", cell: (row) => row.description },
+            { key: "ref", header: "Reference", cell: (row) => row.reference },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "matched",
-              header: "Transaksi Sistem",
+              header: "System Transaction",
               cell: (row) =>
                 row.matchedTransactionIds.length > 0
                   ? row.matchedTransactionIds.join(", ")
-                  : "—",
+                  : "-",
             },
             {
               key: "status",
@@ -584,26 +559,26 @@ export function ReconciliationSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Proyeksi Kebutuhan Dana</SectionTitle>
+        <SectionTitle>Cash Funding Projection</SectionTitle>
         <SimpleTable
           rows={projection.items}
           getRowKey={(row, index) => `${row.date}-${index}`}
-          emptyMessage="Tidak ada proyeksi arus dana."
+          emptyMessage="No cash flow projection."
           columns={[
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             { key: "label", header: "Keterangan", cell: (row) => row.label },
             {
               key: "type",
-              header: "Arah",
+              header: "Direction",
               cell: (row) => (
                 <Badge variant={row.type === "inflow" ? "secondary-emerald" : "secondary-rose"}>
-                  {row.type === "inflow" ? "Masuk" : "Keluar"}
+                  {row.type === "inflow" ? "Inflow" : "Sign out"}
                 </Badge>
               ),
             },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
@@ -625,7 +600,7 @@ export function PeriodsSection() {
               <p className="text-xs text-muted-foreground">
                 {period.closedAt
                   ? `Ditutup ${formatDate(period.closedAt)}`
-                  : "Belum ditutup"}
+                  : "Not closed yet"}
               </p>
             </div>
             <StatusBadge status={period.status} />
@@ -649,12 +624,12 @@ export function PeriodsSection() {
           </div>
         </div>
       ))}
-      <Alert>
+      <Alert variant="info">
         <CalendarCheck />
-        <AlertTitle>Tutup periode</AlertTitle>
+        <AlertTitle>Close Period</AlertTitle>
         <AlertDescription>
-          Periode hanya ditutup setelah checklist kas/bank, piutang/utang, DP &
-          deposit, stok & PDP, penyusutan, dan jurnal seimbang selesai.
+          A period closes only after the cash/bank, receivables/payables, DP and
+          deposit, stock and WIP, depreciation, and journal balance checklists are done.
         </AlertDescription>
       </Alert>
     </div>
@@ -672,7 +647,7 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
     : undefined
 
   return (
-    <div className="flex flex-col gap-4 mt-16">
+    <div className="flex flex-col gap-4 mt-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-4">
           <h1 className="font-poppins text-2xl">{journal.number}</h1>
@@ -686,7 +661,7 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
                     <span className="font-medium text-foreground">
                       {formatDate(journal.date)}
                     </span>{" "}
-                    · Periode {journal.period} · Source {formatLabel(journal.sourceType)} · {journal.description}
+                    · Period {journal.period} · Source {formatLabel(journal.sourceType)} · {journal.description}
                   </>
                 ),
               },
@@ -710,7 +685,7 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
             className={buttonVariants({ variant: "outline" })}
           >
             <ArrowLeft />
-            Kembali
+            Return
           </Link>
         </div>
       </div>
@@ -722,23 +697,24 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
           icon={Scale}
         />
         <StatCard
-          title="Total Kredit"
+          title="Total Credit"
           value={formatIDR(totalCredit)}
           icon={Scale}
         />
         <StatCard
           title="Keseimbangan"
-          value={totalDebit === totalCredit ? "Seimbang" : "Tidak seimbang"}
-          description={`${journal.lines.length} baris jurnal`}
+          value={totalDebit === totalCredit ? "Balanced" : "Unbalanced"}
+          description={`${journal.lines.length} journal lines`}
           icon={CheckCircle2}
         />
       </div>
 
       {journal.eventId && (
-        <Alert>
+        <Alert variant="info">
+          <Info />
           <AlertTitle>Dokumen sumber</AlertTitle>
           <AlertDescription>
-            Event terkait:{" "}
+            Related event:{" "}
             <Link
               href={`/events/${journal.eventId}`}
               className="underline underline-offset-4"
@@ -751,10 +727,11 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
       )}
 
       {relatedReversal && (
-        <Alert>
-          <AlertTitle>Referensi reversal</AlertTitle>
+        <Alert variant="warning">
+          <RotateCcw />
+          <AlertTitle>Reversal Reference</AlertTitle>
           <AlertDescription>
-            Jurnal ini dibalik oleh{" "}
+            This journal was reversed by{" "}
             <Link
               href={`/finance/journals/${relatedReversal.id}`}
               className="underline underline-offset-4"
@@ -774,10 +751,10 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
           columns={[
             {
               key: "account",
-              header: "Akun",
+              header: "Account",
               cell: (row) => (
                 <span>
-                  <span className="font-medium">{row.accountCode}</span> —{" "}
+                  <span className="font-medium">{row.accountCode}</span> -{" "}
                   {row.accountName}
                 </span>
               ),
@@ -785,19 +762,19 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
             {
               key: "debit",
               header: "Debit",
-              cell: (row) => (row.debit > 0 ? formatIDR(row.debit) : "—"),
+              cell: (row) => (row.debit > 0 ? formatIDR(row.debit) : "-"),
               className: "text-right tabular-nums",
             },
             {
               key: "credit",
               header: "Kredit",
-              cell: (row) => (row.credit > 0 ? formatIDR(row.credit) : "—"),
+              cell: (row) => (row.credit > 0 ? formatIDR(row.credit) : "-"),
               className: "text-right tabular-nums",
             },
             {
               key: "description",
               header: "Keterangan",
-              cell: (row) => row.description ?? "—",
+              cell: (row) => row.description ?? "-",
             },
           ]}
         />

@@ -2,6 +2,7 @@ import Link from "next/link"
 import {
   ArrowLeft,
   CalendarDays,
+  Info,
   Link2,
   MapPin,
   Phone,
@@ -20,6 +21,7 @@ import { StatCard } from "@/components/common/stat-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { events } from "@/lib/dummy-data/events"
 import { vendorBills, vendorDeposits } from "@/lib/dummy-data/finance"
 import { getVendorById } from "@/lib/dummy-data/master"
@@ -41,6 +43,186 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-sm font-medium">{children}</p>
 }
 
+function PurchasingSummaryStats() {
+  const openOrders = purchaseOrders.filter(
+    (order) => order.status === "partial" || order.status === "ordered"
+  )
+  const accruedReceipts = receipts.filter(
+    (receipt) => receipt.status === "accrued"
+  )
+  const activeRentals = rentalOrders.filter((order) => order.status === "active")
+  const heldDeposits = vendorDeposits.filter(
+    (deposit) => deposit.status === "held"
+  )
+
+  const openOrderPercent = purchaseOrders.length
+    ? Math.round((openOrders.length / purchaseOrders.length) * 100)
+    : 0
+  const accruedValue = accruedReceipts.reduce(
+    (total, item) => total + item.total,
+    0
+  )
+  const accruedPercent = receipts.length
+    ? Math.round((accruedReceipts.length / receipts.length) * 100)
+    : 0
+  const activeRentalPercent = rentalOrders.length
+    ? Math.round((activeRentals.length / rentalOrders.length) * 100)
+    : 0
+  const heldDepositValue = heldDeposits.reduce(
+    (total, item) => total + item.amount,
+    0
+  )
+  const totalDepositValue = vendorDeposits.reduce(
+    (total, item) => total + item.amount,
+    0
+  )
+  const heldDepositPercent = totalDepositValue
+    ? Math.round((heldDepositValue / totalDepositValue) * 100)
+    : 0
+
+  return (
+    <div className="grid gap-4 border-b pb-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Total Orders</p>
+          <Badge variant="outline-slate">{purchaseOrders.length} PO</Badge>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {purchaseOrders.length}{" "}
+          <span className="text-sm font-normal text-muted-foreground">
+            orders
+          </span>
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">In progress</span>
+            <span className="tabular-nums">
+              {openOrders.length}/{purchaseOrders.length}
+            </span>
+          </div>
+          <Progress
+            value={openOrderPercent}
+            className="[&_[data-slot=progress-indicator]]:bg-sky-500 [&_[data-slot=progress-track]]:h-1.5"
+          />
+          <p className="text-xs text-muted-foreground">
+            {openOrders.length} orders belum selesai.{" "}
+            <Link
+              href="/purchasing?tabs=orders"
+              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              View orders
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Unbilled Receipts</p>
+          <Badge
+            variant={accruedReceipts.length > 0 ? "secondary-amber" : "secondary-emerald"}
+          >
+            {accruedReceipts.length} dokumen
+          </Badge>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {formatIDR(accruedValue)}
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">Dokumen akrual</span>
+            <span className="tabular-nums">
+              {accruedReceipts.length}/{receipts.length}
+            </span>
+          </div>
+          <Progress
+            value={accruedPercent}
+            className="[&_[data-slot=progress-indicator]]:bg-amber-500 [&_[data-slot=progress-track]]:h-1.5"
+          />
+          <p className="text-xs text-muted-foreground">
+            {accruedReceipts.length} unbilled receipts.{" "}
+            <Link
+              href="/purchasing?tabs=receipts"
+              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              View receipts
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Active Rentals</p>
+          <Badge variant="outline-slate">{rentalOrders.length} rental</Badge>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {activeRentals.length}{" "}
+          <span className="text-sm font-normal text-muted-foreground">
+            in progress
+          </span>
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">Rental in progress</span>
+            <span className="tabular-nums">
+              {activeRentals.length}/{rentalOrders.length}
+            </span>
+          </div>
+          <Progress
+            value={activeRentalPercent}
+            className="[&_[data-slot=progress-indicator]]:bg-violet-500 [&_[data-slot=progress-track]]:h-1.5"
+          />
+          <p className="text-xs text-muted-foreground">
+            {activeRentals.length} rentals have not been returned.{" "}
+            <Link
+              href="/purchasing?tabs=rentals"
+              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              View rentals
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Open Vendor Deposits</p>
+          <Badge
+            variant={heldDeposits.length > 0 ? "secondary-rose" : "secondary-emerald"}
+          >
+            {heldDeposits.length} held
+          </Badge>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {formatIDR(heldDepositValue)}
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">Held deposit</span>
+            <span className="tabular-nums">
+              {heldDeposits.length}/{vendorDeposits.length}
+            </span>
+          </div>
+          <Progress
+            value={heldDepositPercent}
+            className="[&_[data-slot=progress-indicator]]:bg-rose-500 [&_[data-slot=progress-track]]:h-1.5"
+          />
+          <p className="text-xs text-muted-foreground">
+            {heldDepositPercent}% deposit masih held.{" "}
+            <Link
+              href="/purchasing?tabs=rentals"
+              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              View deposits
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function PurchasingOverviewSection() {
   const openOrders = purchaseOrders.filter(
     (order) => order.status === "partial" || order.status === "ordered"
@@ -55,62 +237,33 @@ export function PurchasingOverviewSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Pesanan"
-          value={purchaseOrders.length}
-          description={`${openOrders.length} masih berjalan`}
-          icon={ShoppingCart}
-        />
-        <StatCard
-          title="Penerimaan Belum Ditagih"
-          value={formatCompactIDR(
-            accruedReceipts.reduce((total, item) => total + item.total, 0)
-          )}
-          description={`${accruedReceipts.length} dokumen akrual`}
-          icon={Receipt}
-        />
-        <StatCard
-          title="Rental Aktif"
-          value={activeRentals.length}
-          description="Belum kembali / berjalan"
-          icon={Truck}
-        />
-        <StatCard
-          title="Deposit Vendor Terbuka"
-          value={formatCompactIDR(
-            heldDeposits.reduce((total, item) => total + item.amount, 0)
-          )}
-          description={`${heldDeposits.length} deposit ditahan`}
-          icon={Wallet}
-        />
-      </div>
+      <PurchasingSummaryStats />
 
       {accruedReceipts.length > 0 && (
-        <Alert>
+        <Alert variant="warning">
           <Receipt />
-          <AlertTitle>Penerimaan belum ditagih (akrual)</AlertTitle>
+          <AlertTitle>Unbilled receipts (accrual)</AlertTitle>
           <AlertDescription>
             {accruedReceipts
               .map(
                 (receipt) =>
-                  `${receipt.number} — ${getVendorById(receipt.vendorId)?.name ?? receipt.vendorId} (${formatIDR(receipt.total)})`
+                  `${receipt.number} - ${getVendorById(receipt.vendorId)?.name ?? receipt.vendorId} (${formatIDR(receipt.total)})`
               )
               .join(", ")}
-            . Kewajiban dicatat sebagai beban akrual sampai faktur vendor masuk.
+            . The liability is recorded as accrued expense until the vendor invoice arrives.
           </AlertDescription>
         </Alert>
       )}
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Pesanan Terbaru</SectionTitle>
+        <SectionTitle>Orders Terbaru</SectionTitle>
         <SimpleTable
           rows={purchaseOrders}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "number",
-              header: "No. Pesanan",
+              header: "PO Number",
               cell: (row) => (
                 <Link
                   href={`/purchasing/orders/${row.id}`}
@@ -120,7 +273,7 @@ export function PurchasingOverviewSection() {
                 </Link>
               ),
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "vendor",
               header: "Vendor",
@@ -128,7 +281,7 @@ export function PurchasingOverviewSection() {
             },
             {
               key: "type",
-              header: "Tipe",
+              header: "Type",
               cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
             },
             {
@@ -147,15 +300,15 @@ export function PurchasingOverviewSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Rental Aktif</SectionTitle>
+        <SectionTitle>Active Rentals</SectionTitle>
         <SimpleTable
           rows={activeRentals}
           getRowKey={(row) => row.id}
-          emptyMessage="Tidak ada rental aktif."
+          emptyMessage="No active rentals."
           columns={[
             {
               key: "number",
-              header: "No. Rental",
+              header: "Rental No.",
               cell: (row) => (
                 <Link
                   href={`/purchasing/rentals/${row.id}`}
@@ -173,7 +326,7 @@ export function PurchasingOverviewSection() {
             { key: "event", header: "Event", cell: (row) => row.eventId },
             {
               key: "period",
-              header: "Periode",
+              header: "Period",
               cell: (row) =>
                 `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
             },
@@ -203,7 +356,7 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
     : undefined
 
   return (
-    <div className="flex flex-col gap-4 mt-16">
+    <div className="flex flex-col gap-4 mt-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-4">
           <h1 className="font-poppins text-2xl">{order.number}</h1>
@@ -234,51 +387,51 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
             className={buttonVariants({ variant: "outline" })}
           >
             <ArrowLeft />
-            Kembali
+            Return
           </Link>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Total Pesanan"
+          title="Total Orders"
           value={formatIDR(order.total)}
           description={`${order.lines.length} baris`}
           icon={ShoppingCart}
         />
         <StatCard
-          title="Sudah Diterima"
+          title="Received"
           value={
             relatedReceipts.length > 0
               ? formatIDR(
                   relatedReceipts.reduce((total, item) => total + item.total, 0)
                 )
-              : "Belum ada"
+              : "None yet"
           }
-          description={`${relatedReceipts.length} dokumen penerimaan`}
+          description={`${relatedReceipts.length} receipt documents`}
           icon={Receipt}
         />
         <StatCard
-          title="Status Tagihan"
+          title="Billing Status"
           value={
             relatedBills.length === 0
-              ? "Belum ditagih"
+              ? "Not billed yet"
               : relatedBills.every((bill) => bill.status === "paid")
                 ? "Lunas"
-                : "Terbuka"
+                : "Open"
           }
-          description={`${relatedBills.length} tagihan vendor terkait`}
+          description={`${relatedBills.length} related vendor bills`}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Baris Pesanan</SectionTitle>
+        <SectionTitle>Baris Orders</SectionTitle>
         <SimpleTable
           rows={order.lines}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "description", header: "Deskripsi", cell: (row) => row.description },
+            { key: "description", header: "Description", cell: (row) => row.description },
             {
               key: "qty",
               header: "Qty",
@@ -287,7 +440,7 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
             },
             {
               key: "unitPrice",
-              header: "Harga Satuan",
+              header: "Unit Price",
               cell: (row) => formatIDR(row.unitPrice),
               className: "text-right tabular-nums",
             },
@@ -302,14 +455,14 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Penerimaan Terkait</SectionTitle>
+        <SectionTitle>Related Receipts</SectionTitle>
         <SimpleTable
           rows={relatedReceipts}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada penerimaan."
+          emptyMessage="No receipts yet."
           columns={[
-            { key: "number", header: "No. Penerimaan", cell: (row) => row.number },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "number", header: "Receipt No.", cell: (row) => row.number },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "total",
               header: "Total",
@@ -323,8 +476,8 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
             },
             {
               key: "invoice",
-              header: "No. Faktur",
-              cell: (row) => row.invoiceNumber ?? "—",
+              header: "Invoice No.",
+              cell: (row) => row.invoiceNumber ?? "-",
             },
           ]}
         />
@@ -341,7 +494,7 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
   )
 
   return (
-    <div className="flex flex-col gap-4 mt-16">
+    <div className="flex flex-col gap-4 mt-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-4">
           <h1 className="font-poppins text-2xl">{order.number}</h1>
@@ -369,14 +522,14 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
             className={buttonVariants({ variant: "outline" })}
           >
             <ArrowLeft />
-            Kembali
+            Return
           </Link>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Periode Rental"
+          title="Rental Period"
           value={`${formatDate(order.startDate)} – ${formatDate(order.endDate)}`}
           icon={Truck}
         />
@@ -387,7 +540,7 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
           icon={Wallet}
         />
         <StatCard
-          title="Deposit Vendor"
+          title="Vendor Deposits"
           value={formatIDR(order.deposit)}
           description={
             <StatusBadge
@@ -399,12 +552,12 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Item Rental</SectionTitle>
+        <SectionTitle>Rental Items</SectionTitle>
         <SimpleTable
           rows={order.lines}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "description", header: "Deskripsi", cell: (row) => row.description },
+            { key: "description", header: "Description", cell: (row) => row.description },
             {
               key: "qty",
               header: "Qty",
@@ -413,7 +566,7 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
             },
             {
               key: "unitPrice",
-              header: "Harga Satuan",
+              header: "Unit Price",
               cell: (row) => formatIDR(row.unitPrice),
               className: "text-right tabular-nums",
             },
@@ -427,12 +580,13 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
         />
       </div>
 
-      <Alert>
-        <AlertTitle>Kondisi pengembalian</AlertTitle>
+      <Alert variant="info">
+        <Info />
+        <AlertTitle>Return Condition</AlertTitle>
         <AlertDescription>
           {order.returnCondition
-            ? `Kondisi kembali: ${order.returnCondition}. ${order.returnNotes ?? ""}`
-            : "Barang belum dikembalikan. Catat retur, kondisi, dan penyelesaian deposit saat barang kembali."}
+            ? `Return condition: ${order.returnCondition}. ${order.returnNotes ?? ""}`
+            : "Items have not been returned yet. Record the return, condition, and deposit settlement when they come back."}
         </AlertDescription>
       </Alert>
     </div>
@@ -455,11 +609,11 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
   )
 
   return (
-    <div className="flex flex-col gap-4 mt-16">
+    <div className="flex flex-col gap-4 mt-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-4">
           <h1 className="font-poppins text-2xl">
-            {vendor.code} — {vendor.name}
+            {vendor.code} - {vendor.name}
           </h1>
           <HeaderMeta
             rows={[
@@ -480,32 +634,32 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowLeft />
-          Kembali
+          Return
         </Link>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard title="Pesanan" value={orders.length} icon={ShoppingCart} />
-        <StatCard title="Penerimaan" value={vendorReceipts.length} icon={Receipt} />
+        <StatCard title="Orders" value={orders.length} icon={ShoppingCart} />
+        <StatCard title="Receipts" value={vendorReceipts.length} icon={Receipt} />
         <StatCard title="Rental" value={rentals.length} icon={Truck} />
         <StatCard
-          title="Utang Terbuka"
+          title="Open Payables"
           value={formatIDR(outstanding)}
-          description={`${deposits.length} deposit vendor`}
+          description={`${deposits.length} vendor deposits`}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Pesanan Pembelian</SectionTitle>
+        <SectionTitle>Purchase Orders</SectionTitle>
         <SimpleTable
           rows={orders}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada pesanan."
+          emptyMessage="No orders yet."
           columns={[
             {
               key: "number",
-              header: "No. Pesanan",
+              header: "PO Number",
               cell: (row) => (
                 <Link
                   href={`/purchasing/orders/${row.id}`}
@@ -515,8 +669,8 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
                 </Link>
               ),
             },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
-            { key: "type", header: "Tipe", cell: (row) => row.type },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "type", header: "Type", cell: (row) => row.type },
             {
               key: "total",
               header: "Total",
@@ -533,11 +687,11 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
         <SimpleTable
           rows={rentals}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada rental."
+          emptyMessage="No rentals yet."
           columns={[
             {
               key: "number",
-              header: "No. Rental",
+              header: "Rental No.",
               cell: (row) => (
                 <Link
                   href={`/purchasing/rentals/${row.id}`}
@@ -560,23 +714,23 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Tagihan Vendor</SectionTitle>
+        <SectionTitle>Vendor Bills</SectionTitle>
         <SimpleTable
           rows={bills}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada tagihan."
+          emptyMessage="No bills yet."
           columns={[
-            { key: "number", header: "No. Tagihan", cell: (row) => row.number },
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "number", header: "Bill No.", cell: (row) => row.number },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "amount",
-              header: "Nominal",
+              header: "Amount",
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "paid",
-              header: "Dibayar",
+              header: "Paid",
               cell: (row) => formatIDR(row.paidAmount),
               className: "text-right tabular-nums",
             },

@@ -4,6 +4,7 @@ import {
   Boxes,
   CalendarCheck,
   Coins,
+  Info,
   Package,
   Receipt,
   Scale,
@@ -51,25 +52,25 @@ export function ReportEventsSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Nilai Kontrak"
+          title="Contract Value"
           value={formatCompactIDR(summary.totalContractValue)}
           description={`${summary.totalEvents} event`}
           icon={Wallet}
         />
         <StatCard
-          title="Pendapatan Diakui"
+          title="Recognized Revenue"
           value={formatCompactIDR(summary.recognizedRevenue)}
-          description="Jasa selesai"
+          description="Service completed"
           icon={Banknote}
         />
         <StatCard
-          title="HPP Diakui"
+          title="Recognized COGS"
           value={formatCompactIDR(summary.recognizedHpp)}
-          description="Biaya langsung event"
+          description="Direct event cost"
           icon={Receipt}
         />
         <StatCard
-          title="Laba Kotor"
+          title="Gross Profit"
           value={formatCompactIDR(summary.grossProfit)}
           description={`Margin ${summary.margin}`}
           icon={TrendingUp}
@@ -82,7 +83,7 @@ export function ReportEventsSection() {
         columns={[
           {
             key: "code",
-            header: "Kode",
+            header: "Code",
             cell: (row) => (
               <Link
                 href={`/events/${row.id}`}
@@ -92,8 +93,8 @@ export function ReportEventsSection() {
               </Link>
             ),
           },
-          { key: "customer", header: "Pelanggan", cell: (row) => row.customerName },
-          { key: "type", header: "Jenis", cell: (row) => row.type },
+          { key: "customer", header: "Customer", cell: (row) => row.customerName },
+          { key: "type", header: "Type", cell: (row) => row.type },
           {
             key: "status",
             header: "Status",
@@ -103,13 +104,13 @@ export function ReportEventsSection() {
           },
           {
             key: "contract",
-            header: "Nilai Kontrak",
+            header: "Contract Value",
             cell: (row) => formatIDR(row.contractValue),
             className: "text-right tabular-nums",
           },
           {
             key: "revenue",
-            header: "Pendapatan Diakui",
+            header: "Recognized Revenue",
             cell: (row) => formatIDR(row.recognizedRevenue),
             className: "text-right tabular-nums",
           },
@@ -139,40 +140,40 @@ export function ReportInventorySection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Nilai Persediaan"
+          title="Inventory Value"
           value={formatIDR(inventory.totalValue)}
           description={`${inventory.totalSku} SKU`}
           icon={Package}
         />
         <StatCard
-          title="SKU di Bawah Minimum"
+          title="Low Stock SKUs"
           value={inventory.lowStockCount}
           icon={TriangleAlert}
         />
         <StatCard
-          title="Nilai Buku Aset Tetap"
+          title="Fixed Asset Book Value"
           value={formatIDR(assetSummary.bookValue)}
           description={`Gross ${formatIDR(assetSummary.grossValue)}`}
           icon={Boxes}
         />
         <StatCard
-          title="Akumulasi Penyusutan"
+          title="Accumulated Depreciation"
           value={formatIDR(assetSummary.accumulatedDepreciation)}
           icon={Coins}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Posisi Persediaan per SKU</SectionTitle>
+        <SectionTitle>Inventory Position by SKU</SectionTitle>
         <SimpleTable
           rows={consumableItems}
           getRowKey={(row) => row.id}
           columns={[
             { key: "sku", header: "SKU", cell: (row) => row.sku },
-            { key: "name", header: "Nama", cell: (row) => row.name },
+            { key: "name", header: "Name", cell: (row) => row.name },
             {
               key: "qty",
-              header: "Stok",
+              header: "Stock",
               cell: (row) =>
                 formatQty(
                   row.locations.reduce(
@@ -197,7 +198,7 @@ export function ReportInventorySection() {
             },
             {
               key: "value",
-              header: "Nilai",
+              header: "Value",
               cell: (row) =>
                 formatIDR(
                   (row.locations.reduce(
@@ -225,39 +226,39 @@ export function ReportBalancesSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Piutang Terbuka"
+          title="Open Receivables"
           value={formatIDR(receivable.openInvoiceTotal)}
           description={`${receivable.openInvoices.length} tagihan`}
           icon={Scale}
         />
         <StatCard
-          title="DP Pelanggan Terbuka"
+          title="Open Customer Deposits"
           value={formatIDR(receivable.openDepositTotal)}
           description={`${receivable.openDeposits.length} DP`}
           icon={Wallet}
         />
         <StatCard
-          title="Utang & Akrual"
+          title="Payables & Accruals"
           value={formatIDR(payable.openBillTotal + payable.accruedTotal)}
           description={`${payable.openBills.length} tagihan · ${payable.accrued.length} akrual`}
           icon={Receipt}
         />
         <StatCard
-          title="Deposit Vendor"
+          title="Vendor Deposits"
           value={formatIDR(payable.openDepositTotal)}
-          description={`${reconciliation.unmatchedCount} mutasi bank belum cocok`}
+          description={`${reconciliation.unmatchedCount} unmatched bank transactions`}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Rincian Tagihan Pelanggan</SectionTitle>
+        <SectionTitle>Customer Invoice Details</SectionTitle>
         <SimpleTable
           rows={receivable.openInvoices}
           getRowKey={(row) => row.id}
-          emptyMessage="Tidak ada piutang terbuka."
+          emptyMessage="No open receivables."
           columns={[
-            { key: "number", header: "No. Invoice", cell: (row) => row.number },
+            { key: "number", header: "Invoice No.", cell: (row) => row.number },
             {
               key: "event",
               header: "Event",
@@ -265,12 +266,12 @@ export function ReportBalancesSection() {
             },
             {
               key: "due",
-              header: "Jatuh Tempo",
+              header: "Due Date",
               cell: (row) => formatDate(row.dueDate),
             },
             {
               key: "outstanding",
-              header: "Sisa",
+              header: "Outstanding",
               cell: (row) => formatIDR(row.amount - row.paidAmount),
               className: "text-right tabular-nums",
             },
@@ -284,13 +285,13 @@ export function ReportBalancesSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Rincian Utang Vendor</SectionTitle>
+        <SectionTitle>Vendor Payables Details</SectionTitle>
         <SimpleTable
           rows={payable.openBills}
           getRowKey={(row) => row.id}
-          emptyMessage="Tidak ada utang vendor terbuka."
+          emptyMessage="No open vendor payables."
           columns={[
-            { key: "number", header: "No. Tagihan", cell: (row) => row.number },
+            { key: "number", header: "Bill No.", cell: (row) => row.number },
             {
               key: "vendor",
               header: "Vendor",
@@ -298,12 +299,12 @@ export function ReportBalancesSection() {
             },
             {
               key: "due",
-              header: "Jatuh Tempo",
+              header: "Due Date",
               cell: (row) => formatDate(row.dueDate),
             },
             {
               key: "outstanding",
-              header: "Sisa",
+              header: "Outstanding",
               cell: (row) => formatIDR(row.amount - row.paidAmount),
               className: "text-right tabular-nums",
             },
@@ -326,13 +327,13 @@ export function ReportProfitLossSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
-          title="Pendapatan"
+          title="Revenue"
           value={formatIDR(pl.revenue)}
           icon={Wallet}
         />
         <StatCard title="HPP" value={formatIDR(pl.cogs)} icon={Receipt} />
         <StatCard
-          title="Laba Kotor"
+          title="Gross Profit"
           value={formatIDR(pl.grossProfit)}
           description={`Margin ${pl.margin}`}
           icon={TrendingUp}
@@ -343,33 +344,34 @@ export function ReportProfitLossSection() {
           icon={Receipt}
         />
         <StatCard
-          title="Beban Penyusutan"
+          title="Depreciation Expense"
           value={formatIDR(pl.depreciation)}
           icon={Coins}
         />
         <StatCard
-          title="Laba Bersih Periode"
+          title="Net Profit for Period"
           value={formatIDR(pl.netProfit)}
           icon={TrendingUp}
         />
       </div>
 
-      <Alert>
-        <AlertTitle>Rekonsiliasi penyusutan</AlertTitle>
+      <Alert variant="info">
+        <Info />
+        <AlertTitle>Depreciation Reconciliation</AlertTitle>
         <AlertDescription>
-          Penyusutan Juli Rp1.000.000 dicatat sebagai beban periode bisnis dan
-          tidak dialokasikan ke HPP event pada rilis awal.
+          July depreciation of Rp1,000,000 is recorded as a business period expense and
+          is not allocated to event COGS in the initial release.
         </AlertDescription>
       </Alert>
 
       <SimpleTable
         rows={[
-          { label: "Pendapatan", amount: pl.revenue },
+          { label: "Revenue", amount: pl.revenue },
           { label: "HPP", amount: -pl.cogs },
-          { label: "Laba Kotor", amount: pl.grossProfit, bold: true },
+          { label: "Gross Profit", amount: pl.grossProfit, bold: true },
           { label: "Overhead Operasional", amount: -pl.overhead },
-          { label: "Beban Penyusutan", amount: -pl.depreciation },
-          { label: "Laba Bersih Periode", amount: pl.netProfit, bold: true },
+          { label: "Depreciation Expense", amount: -pl.depreciation },
+          { label: "Net Profit for Period", amount: pl.netProfit, bold: true },
         ]}
         getRowKey={(row) => row.label}
         columns={[
@@ -384,7 +386,7 @@ export function ReportProfitLossSection() {
           },
           {
             key: "amount",
-            header: "Jumlah",
+            header: "Amount",
             cell: (row) => (
               <span className={row.bold ? "font-medium" : undefined}>
                 {formatIDR(row.amount)}
@@ -405,9 +407,9 @@ export function ReportBalanceSheetSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Total Aset"
+          title="Total Assets"
           value={formatIDR(bs.assets.total)}
-          description="Per 31 Jul 2026"
+          description="As of Jul 31, 2026"
           icon={Boxes}
         />
         <StatCard
@@ -422,11 +424,11 @@ export function ReportBalanceSheetSection() {
         />
       </div>
 
-      <Alert variant={bs.isBalanced ? "default" : "destructive"}>
+      <Alert variant={bs.isBalanced ? "success" : "destructive"}>
         <AlertTitle>
           {bs.isBalanced
-            ? "Aset = Liabilitas + Ekuitas (seimbang)"
-            : "Neraca tidak seimbang"}
+            ? "Assets = Liabilities + Equity (balanced)"
+            : "Balance sheet is not balanced"}
         </AlertTitle>
         <AlertDescription>
           {formatIDR(bs.assets.total)} = {formatIDR(bs.liabilities.total)} +{" "}
@@ -436,15 +438,15 @@ export function ReportBalanceSheetSection() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-2">
-          <SectionTitle>Aset</SectionTitle>
+          <SectionTitle>Assets</SectionTitle>
           <SimpleTable
             rows={bs.assets.lines}
             getRowKey={(row) => row.accountId}
             columns={[
-              { key: "name", header: "Akun", cell: (row) => `${row.code} — ${row.name}` },
+              { key: "name", header: "Account", cell: (row) => `${row.code} - ${row.name}` },
               {
                 key: "balance",
-                header: "Saldo",
+                header: "Balance",
                 cell: (row) => formatIDR(row.balance),
                 className: "text-right tabular-nums",
               },
@@ -456,12 +458,12 @@ export function ReportBalanceSheetSection() {
           <SimpleTable
             rows={bs.liabilities.lines}
             getRowKey={(row) => row.accountId}
-            emptyMessage="Tidak ada liabilitas."
+            emptyMessage="No liabilities."
             columns={[
-              { key: "name", header: "Akun", cell: (row) => `${row.code} — ${row.name}` },
+              { key: "name", header: "Account", cell: (row) => `${row.code} - ${row.name}` },
               {
                 key: "balance",
-                header: "Saldo",
+                header: "Balance",
                 cell: (row) => formatIDR(row.balance),
                 className: "text-right tabular-nums",
               },
@@ -474,10 +476,10 @@ export function ReportBalanceSheetSection() {
             rows={bs.equity.lines}
             getRowKey={(row) => row.accountId}
             columns={[
-              { key: "name", header: "Akun", cell: (row) => `${row.code} — ${row.name}` },
+              { key: "name", header: "Account", cell: (row) => `${row.code} - ${row.name}` },
               {
                 key: "balance",
-                header: "Saldo",
+                header: "Balance",
                 cell: (row) => formatIDR(row.balance),
                 className: "text-right tabular-nums",
               },
@@ -497,32 +499,32 @@ export function ReportCashFlowSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
-          title="Arus Kas Operasi"
+          title="Operating Cash Flow"
           value={formatIDR(cashFlow.operating)}
           icon={Banknote}
         />
         <StatCard
-          title="Arus Kas Investasi"
+          title="Investing Cash Flow"
           value={formatIDR(cashFlow.investing)}
           icon={Boxes}
         />
         <StatCard
-          title="Arus Kas Pendanaan"
+          title="Financing Cash Flow"
           value={formatIDR(cashFlow.financing)}
           icon={Wallet}
         />
         <StatCard
-          title="Kenaikan Kas Bersih"
+          title="Net Cash Increase"
           value={formatIDR(cashFlow.netChange)}
           icon={TrendingUp}
         />
         <StatCard
-          title="Saldo Awal"
+          title="Opening Balance"
           value={formatIDR(cashFlow.openingCash)}
           icon={Wallet}
         />
         <StatCard
-          title="Saldo Akhir"
+          title="Ending Balance"
           value={formatIDR(cashFlow.closingCash)}
           icon={Banknote}
         />
@@ -530,15 +532,15 @@ export function ReportCashFlowSection() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <SectionTitle>Saldo per Rekening</SectionTitle>
+          <SectionTitle>Balance by Account</SectionTitle>
           <SimpleTable
             rows={getCashBalanceByAccount("2026-07-31")}
             getRowKey={(row) => row.account.id}
             columns={[
-              { key: "name", header: "Rekening", cell: (row) => row.account.name },
+              { key: "name", header: "Account", cell: (row) => row.account.name },
               {
                 key: "balance",
-                header: "Saldo",
+                header: "Balance",
                 cell: (row) => formatIDR(row.balance),
                 className: "text-right tabular-nums",
               },
@@ -546,17 +548,17 @@ export function ReportCashFlowSection() {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <SectionTitle>Proyeksi Kebutuhan Dana</SectionTitle>
+          <SectionTitle>Cash Funding Projection</SectionTitle>
           <SimpleTable
             rows={projection.items.slice(0, 6)}
             getRowKey={(row, index) => `${row.date}-${index}`}
-            emptyMessage="Tidak ada proyeksi."
+            emptyMessage="No projection."
             columns={[
-              { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+              { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
               { key: "label", header: "Keterangan", cell: (row) => row.label },
               {
                 key: "amount",
-                header: "Nominal",
+                header: "Amount",
                 cell: (row) => formatIDR(row.amount),
                 className: "text-right tabular-nums",
               },
@@ -575,42 +577,42 @@ export function ReportAssetsSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Nilai Perolehan"
+          title="Acquisition Cost"
           value={formatIDR(assetSummary.grossValue)}
           description={`${assetSummary.fixedAssetCount} aset tetap`}
           icon={Boxes}
         />
         <StatCard
-          title="Akumulasi Penyusutan"
+          title="Accumulated Depreciation"
           value={formatIDR(assetSummary.accumulatedDepreciation)}
           icon={Coins}
         />
         <StatCard
-          title="Nilai Buku"
+          title="Book Value"
           value={formatIDR(assetSummary.bookValue)}
           icon={Wallet}
         />
         <StatCard
-          title="Target Tercapai"
+          title="Target Achieved"
           value={assetSummary.achievedRecoveryTargets}
-          description="Dari target cost recovery"
+          description="From cost recovery targets"
           icon={CalendarCheck}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Jadwal Penyusutan</SectionTitle>
+        <SectionTitle>Depreciation Schedule</SectionTitle>
         <SimpleTable
           rows={depreciationEntries}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "asset",
-              header: "Aset",
+              header: "Assets",
               cell: (row) =>
                 assets.find((asset) => asset.id === row.assetId)?.name ?? row.assetId,
             },
-            { key: "period", header: "Periode", cell: (row) => row.period },
+            { key: "period", header: "Period", cell: (row) => row.period },
             {
               key: "amount",
               header: "Beban",
@@ -619,13 +621,13 @@ export function ReportAssetsSection() {
             },
             {
               key: "accumulated",
-              header: "Akumulasi",
+              header: "Accumulated",
               cell: (row) => formatIDR(row.accumulatedAfter),
               className: "text-right tabular-nums",
             },
             {
               key: "book",
-              header: "Nilai Buku",
+              header: "Book Value",
               cell: (row) => formatIDR(row.bookValueAfter),
               className: "text-right tabular-nums",
             },

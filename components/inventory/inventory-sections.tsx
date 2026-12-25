@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Boxes,
   CalendarCheck,
+  Info,
   Link2,
   Package,
   Pencil,
@@ -18,6 +19,7 @@ import { StatusBadge } from "@/components/common/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { assetReservations, assetUsages, assets } from "@/lib/dummy-data/assets"
 import { events } from "@/lib/dummy-data/events"
 import {
@@ -34,6 +36,215 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-sm font-medium">{children}</p>
 }
 
+function InventorySummaryStats({
+  summary,
+}: {
+  summary: ReturnType<typeof getInventorySummary>
+}) {
+  const healthySku = summary.totalSku - summary.lowStockCount
+  const healthyPercent = summary.totalSku
+    ? Math.round((healthySku / summary.totalSku) * 100)
+    : 0
+  const lowPercent = summary.totalSku
+    ? Math.round((summary.lowStockCount / summary.totalSku) * 100)
+    : 0
+
+  const incomingTypes = new Set([
+    "purchase_in",
+    "transfer_in",
+    "return_event",
+    "opening",
+  ])
+  const incomingCount = inventoryMovements.filter((movement) =>
+    incomingTypes.has(movement.type)
+  ).length
+  const outgoingCount = summary.movementCount - incomingCount
+  const incomingPercent = summary.movementCount
+    ? Math.round((incomingCount / summary.movementCount) * 100)
+    : 0
+  const outgoingPercent = 100 - incomingPercent
+
+  const opname = summary.latestOpname
+  const opnameLines = opname?.lines ?? []
+  const accurateLines = opnameLines.filter(
+    (line) => line.differenceScaled === 0
+  ).length
+  const opnameAccuracy = opnameLines.length
+    ? Math.round((accurateLines / opnameLines.length) * 100)
+    : 0
+  const opnameDiff = opnameLines.length - accurateLines
+
+  return (
+    <div className="grid gap-4 border-b pb-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Inventory Value</p>
+          <Badge variant="outline-slate">{summary.totalSku} SKU</Badge>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {formatIDR(summary.totalValue)}
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">Healthy stock</span>
+            <span className="tabular-nums">
+              {healthySku}/{summary.totalSku} SKU
+            </span>
+          </div>
+          <Progress
+            value={healthyPercent}
+            className="[&_[data-slot=progress-indicator]]:bg-sky-500 [&_[data-slot=progress-track]]:h-1.5"
+          />
+          <p className="text-xs text-muted-foreground">
+            {healthyPercent}% SKU berada di atas stok minimum.{" "}
+            <Link
+              href="/inventory?tabs=items"
+              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              View SKUs
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Low Stock</p>
+          <Badge
+            variant={
+              summary.lowStockCount > 0 ? "secondary-rose" : "secondary-emerald"
+            }
+          >
+            {summary.lowStockCount} SKU
+          </Badge>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {summary.lowStockCount}
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">Rasio stok menipis</span>
+            <span className="tabular-nums">{lowPercent}%</span>
+          </div>
+          <Progress
+            value={lowPercent}
+            className="[&_[data-slot=progress-indicator]]:bg-amber-500 [&_[data-slot=progress-track]]:h-1.5"
+          />
+          <p className="text-xs text-muted-foreground">
+            {summary.lowStockCount} SKUs need restock.{" "}
+            <Link
+              href="/inventory?tabs=items"
+              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              Manage SKUs
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Total Movements</p>
+          <Badge variant="outline-slate">{summary.movementCount} transaksi</Badge>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {summary.movementCount}{" "}
+          <span className="text-sm font-normal text-muted-foreground">
+            recorded movements
+          </span>
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-4 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Inbound Movements</span>
+              <span className="tabular-nums">
+                {incomingCount} ({incomingPercent}%)
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Outbound Movements</span>
+              <span className="tabular-nums">
+                {outgoingCount} ({outgoingPercent}%)
+              </span>
+            </div>
+          </div>
+          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-emerald-500"
+              style={{ width: `${incomingPercent}%` }}
+            />
+            <div
+              className="h-full bg-rose-400"
+              style={{ width: `${outgoingPercent}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-sm bg-emerald-500" />
+              Inflow {incomingCount}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-sm bg-rose-400" />
+              Sign out {outgoingCount}
+            </span>
+            <Link
+              href="/inventory?tabs=movements"
+              className="ml-auto font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              View movements
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">Latest Stock Count</p>
+          {opname ? (
+            <Badge
+              variant={
+                opname.status === "Approved"
+                  ? "secondary-emerald"
+                  : "secondary-amber"
+              }
+            >
+              {opname.status}
+            </Badge>
+          ) : (
+            <Badge variant="outline-slate">None yet</Badge>
+          )}
+        </div>
+        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+          {opname ? formatDate(opname.date) : "-"}
+        </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">Stock count accuracy</span>
+            <span className="tabular-nums">
+              {accurateLines}/{opnameLines.length} baris
+            </span>
+          </div>
+          <Progress
+            value={opnameAccuracy}
+            className="[&_[data-slot=progress-indicator]]:bg-emerald-500 [&_[data-slot=progress-track]]:h-1.5"
+          />
+          <p className="text-xs text-muted-foreground">
+            {opname
+              ? `${opnameDiff} baris selisih · ${opnameAccuracy}% akurat.`
+              : "No stock count session yet."}{" "}
+            <Link
+              href="/inventory?tabs=opname"
+              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              Manage stock count
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function InventoryOverviewSection() {
   const summary = getInventorySummary()
   const recentMovements = [...inventoryMovements]
@@ -42,70 +253,24 @@ export function InventoryOverviewSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Nilai Persediaan"
-          value={formatIDR(summary.totalValue)}
-          description={`${summary.totalSku} SKU terdaftar`}
-          icon={Package}
-        />
-        <StatCard
-          title="Stok di Bawah Minimum"
-          value={summary.lowStockCount}
-          description="SKU perlu restock"
-          icon={TriangleAlert}
-        />
-        <StatCard
-          title="Total Mutasi"
-          value={summary.movementCount}
-          description="Seluruh riwayat mutasi"
-          icon={Boxes}
-        />
-        <StatCard
-          title="Stok Opname Terakhir"
-          value={summary.latestOpname ? formatDate(summary.latestOpname.date) : "—"}
-          description={summary.latestOpname?.status ?? "Belum ada sesi"}
-          icon={CalendarCheck}
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/inventory?tabs=items"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Daftar Barang (SKU)
-        </Link>
-        <Link
-          href="/inventory?tabs=movements"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Mutasi Stok
-        </Link>
-        <Link
-          href="/inventory?tabs=warehouse"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Gudang / Lapangan
-        </Link>
-      </div>
+      <InventorySummaryStats summary={summary} />
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>SKU di Bawah Minimum</SectionTitle>
+        <SectionTitle>Low Stock SKUs</SectionTitle>
         <SimpleTable
           rows={summary.lowStockItems}
           getRowKey={(row) => row.item.id}
-          emptyMessage="Semua stok di atas batas minimum."
+          emptyMessage="All stock is above the minimum level."
           columns={[
             {
               key: "sku",
               header: "SKU",
               cell: (row) => row.item.sku,
             },
-            { key: "name", header: "Barang", cell: (row) => row.item.name },
+            { key: "name", header: "Item", cell: (row) => row.item.name },
             {
               key: "qty",
-              header: "Stok",
+              header: "Stock",
               cell: (row) => formatQty(row.qtyScaled, row.item.baseUnit),
               className: "text-right tabular-nums",
             },
@@ -118,7 +283,7 @@ export function InventoryOverviewSection() {
             },
             {
               key: "value",
-              header: "Nilai",
+              header: "Value",
               cell: (row) => formatIDR(row.value),
               className: "text-right tabular-nums",
             },
@@ -127,21 +292,21 @@ export function InventoryOverviewSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Aktivitas Mutasi Terbaru</SectionTitle>
+        <SectionTitle>Recent Movement Activity</SectionTitle>
         <SimpleTable
           rows={recentMovements}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             { key: "sku", header: "SKU", cell: (row) => row.sku },
             {
               key: "type",
-              header: "Tipe",
+              header: "Type",
               cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
             },
             {
               key: "location",
-              header: "Lokasi",
+              header: "Location",
               cell: (row) => getLocationById(row.locationId)?.name ?? row.locationId,
             },
             {
@@ -152,7 +317,7 @@ export function InventoryOverviewSection() {
             },
             {
               key: "value",
-              header: "Nilai",
+              header: "Value",
               cell: (row) => formatIDR(row.value),
               className: "text-right tabular-nums",
             },
@@ -194,7 +359,7 @@ export function InventoryOpnameSection() {
               },
               {
                 key: "physical",
-                header: "Fisik",
+                header: "Physical",
                 cell: (row) => formatQty(row.physicalQtyScaled, "unit"),
                 className: "text-right tabular-nums",
               },
@@ -204,15 +369,16 @@ export function InventoryOpnameSection() {
                 cell: (row) => formatQty(row.differenceScaled, "unit"),
                 className: "text-right tabular-nums",
               },
-              { key: "reason", header: "Alasan", cell: (row) => row.reason ?? "—" },
+              { key: "reason", header: "Reason", cell: (row) => row.reason ?? "-" },
             ]}
           />
         </div>
       ))}
-      <Alert>
-        <AlertTitle>Koreksi stok opname</AlertTitle>
+      <Alert variant="info">
+        <Info />
+        <AlertTitle>Stock Count Adjustment</AlertTitle>
         <AlertDescription>
-          Selisih yang disetujui Pemilik/Finance menghasilkan mutasi koreksi dan
+          Adjustments approved by the Owner/Finance create correction movements and
           jejak audit, bukan mengubah saldo langsung.
         </AlertDescription>
       </Alert>
@@ -228,23 +394,24 @@ export function InventoryWarehouseSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert>
-        <AlertTitle>Layar Gudang / Lapangan</AlertTitle>
+      <Alert variant="info">
+        <Info />
+        <AlertTitle>Layar Warehouse / Lapangan</AlertTitle>
         <AlertDescription>
-          Tampilan mobile-first untuk tim gudang: fokus kode/nama barang dan
-          jumlah, tanpa angka kas, laba, atau rekening.
+          Mobile-first view for warehouse teams: focused on item codes, names, and
+          quantities, without cash, profit, or account balances.
         </AlertDescription>
       </Alert>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Event Aktif & Persiapan</SectionTitle>
+        <SectionTitle>Active Events & Persiapan</SectionTitle>
         <div className="flex flex-col gap-3">
           {activeEvents.map((event) => (
             <div key={event.id} className="rounded-xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-poppins text-lg font-medium">
-                    {event.code} — {event.customerName}
+                    {event.code} - {event.customerName}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {event.venue} · {formatDate(event.eventDate)}
@@ -266,7 +433,7 @@ export function InventoryWarehouseSection() {
                         {requirement.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Rencana {requirement.plannedQty} {requirement.unit}
+                        Planned {requirement.plannedQty} {requirement.unit}
                       </p>
                     </div>
                     <span className="font-poppins text-lg font-medium tabular-nums">
@@ -281,7 +448,7 @@ export function InventoryWarehouseSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Barang Aset Sedang Keluar</SectionTitle>
+        <SectionTitle>Assets Out</SectionTitle>
         <div className="flex flex-col gap-2">
           {assetsOut.map((usage) => {
             const asset = assets.find((item) => item.id === usage.assetId)
@@ -292,10 +459,10 @@ export function InventoryWarehouseSection() {
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium">
-                    {asset?.code ?? usage.assetId} — {asset?.name ?? "Aset"}
+                    {asset?.code ?? usage.assetId} - {asset?.name ?? "Assets"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {usage.eventId} · keluar {formatDate(usage.outDate)}
+                    {usage.eventId} · out {formatDate(usage.outDate)}
                   </p>
                 </div>
                 <span className="font-poppins text-lg font-medium tabular-nums">
@@ -308,7 +475,7 @@ export function InventoryWarehouseSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Reservasi Aset Aktif</SectionTitle>
+        <SectionTitle>Active Asset Reservations</SectionTitle>
         <SimpleTable
           rows={assetReservations.filter((reservation) =>
             ["reserved", "out", "conflict"].includes(reservation.status)
@@ -317,7 +484,7 @@ export function InventoryWarehouseSection() {
           columns={[
             {
               key: "asset",
-              header: "Aset",
+              header: "Assets",
               cell: (row) =>
                 assets.find((asset) => asset.id === row.assetId)?.name ??
                 row.assetId,
@@ -358,7 +525,7 @@ export function InventoryItemDetail({ item }: { item: ConsumableItem }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-4">
           <h1 className="font-poppins text-2xl">
-            {item.sku} — {item.name}
+            {item.sku} - {item.name}
           </h1>
           <HeaderMeta
             rows={[
@@ -416,12 +583,12 @@ export function InventoryItemDetail({ item }: { item: ConsumableItem }) {
             className={buttonVariants({ variant: "outline" })}
           >
             <ArrowLeft />
-            Kembali
+            Return
           </Link>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 border-b pb-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Stok Total"
           value={formatQty(totalQtyScaled, item.baseUnit)}
@@ -429,38 +596,38 @@ export function InventoryItemDetail({ item }: { item: ConsumableItem }) {
           icon={Package}
         />
         <StatCard
-          title="Harga Rata-rata Bergerak"
+          title="Moving Average Cost"
           value={formatIDR(item.averageCost)}
-          description="Per satuan dasar"
+          description="Per base unit"
           icon={Boxes}
         />
         <StatCard
-          title="Nilai Persediaan"
+          title="Inventory Value"
           value={formatIDR(totalValue)}
           description="Stok × rata-rata"
           icon={Package}
         />
         <StatCard
-          title="Status Stok"
+          title="Stock Status"
           value={totalQtyScaled < item.minStockScaled ? "Low" : "OK"}
           description={
             totalQtyScaled < item.minStockScaled
-              ? "Di bawah batas minimum"
-              : "Di atas batas minimum"
+              ? "Below minimum level"
+              : "Above minimum level"
           }
           icon={TriangleAlert}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Saldo per Lokasi</SectionTitle>
+        <SectionTitle>Balance by Location</SectionTitle>
         <SimpleTable
           rows={item.locations}
           getRowKey={(row) => row.locationId}
           columns={[
             {
               key: "location",
-              header: "Lokasi",
+              header: "Location",
               cell: (row) => getLocationById(row.locationId)?.name ?? row.locationId,
             },
             {
@@ -471,7 +638,7 @@ export function InventoryItemDetail({ item }: { item: ConsumableItem }) {
             },
             {
               key: "value",
-              header: "Nilai",
+              header: "Value",
               cell: (row) =>
                 formatIDR((row.qtyScaled / 1000) * item.averageCost),
               className: "text-right tabular-nums",
@@ -481,21 +648,21 @@ export function InventoryItemDetail({ item }: { item: ConsumableItem }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Kartu Riwayat Mutasi</SectionTitle>
+        <SectionTitle>Movement History Card</SectionTitle>
         <SimpleTable
           rows={movements}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada mutasi untuk SKU ini."
+          emptyMessage="No movements for this SKU yet."
           columns={[
-            { key: "date", header: "Tanggal", cell: (row) => formatDate(row.date) },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
               key: "type",
-              header: "Tipe",
+              header: "Type",
               cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
             },
             {
               key: "location",
-              header: "Lokasi",
+              header: "Location",
               cell: (row) => getLocationById(row.locationId)?.name ?? row.locationId,
             },
             {
@@ -506,18 +673,18 @@ export function InventoryItemDetail({ item }: { item: ConsumableItem }) {
             },
             {
               key: "unitCost",
-              header: "Harga Satuan",
+              header: "Unit Price",
               cell: (row) => formatIDR(row.unitCost),
               className: "text-right tabular-nums",
             },
             {
               key: "value",
-              header: "Nilai",
+              header: "Value",
               cell: (row) => formatIDR(row.value),
               className: "text-right tabular-nums",
             },
-            { key: "event", header: "Event", cell: (row) => row.eventId ?? "—" },
-            { key: "ref", header: "Referensi", cell: (row) => row.reference },
+            { key: "event", header: "Event", cell: (row) => row.eventId ?? "-" },
+            { key: "ref", header: "Reference", cell: (row) => row.reference },
           ]}
         />
       </div>
