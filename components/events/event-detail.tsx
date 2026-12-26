@@ -905,7 +905,7 @@ export function EventDetailView({
   if (variant === "v2") {
     return (
       <div className="flex flex-1 flex-col lg:flex-row lg:items-start">
-        <aside className="flex min-w-0 flex-col gap-4 p-0 lg:sticky lg:top-12 lg:w-1/4 lg:shrink-0 lg:border-r">
+        <aside className="flex min-w-0 flex-col gap-4 p-0 lg:sticky lg:top-12 lg:w-1/4 lg:shrink-0 lg:border-r lg:group-has-data-[collapsible=icon]/sidebar-wrapper:w-1/5">
           <div className="flex flex-col gap-4 pb-2">
             <div className="flex items-center justify-between gap-2 border-b p-2">
               <Link
