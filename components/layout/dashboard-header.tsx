@@ -6,6 +6,7 @@ import { LogOut, User } from "lucide-react"
 
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb"
 import { NotificationsPopover } from "@/components/layout/notifications-popover"
+import { useSidebarRight } from "@/components/layout/sidebar-right-provider"
 import { HeaderSearch } from "@/components/layout/header-search"
 import { uiAvatarUrl } from "@/lib/avatar"
 import { RoleSwitcher } from "@/components/layout/role-switcher"
@@ -20,8 +21,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { Button } from "@/components/ui/button"
+import { Sparkles as SparklesDuotone } from "@keyline-icons/react/duotone"
 
 export function DashboardHeader() {
+  const { open, toggle } = useSidebarRight()
+
   return (
     <header className="flex sticky top-0 z-20 border-b h-12 shrink-0 items-center justify-between gap-2 bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
       <div className="flex items-center gap-2 px-4">
@@ -31,8 +36,14 @@ export function DashboardHeader() {
         </Suspense>
       </div>
       <div className="flex items-center gap-2 px-4">
-        {/* <RoleSwitcher /> */}
         <HeaderSearch />
+        <Button
+          variant="outline"
+          onClick={toggle}
+        // aria-expanded={open}
+        >
+          Ask AI <SparklesDuotone />
+        </Button>
         <NotificationsPopover />
         <DropdownMenu>
           <DropdownMenuTrigger
