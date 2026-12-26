@@ -21,7 +21,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { Blocks, CalendarDaysIcon, Coins, PackageIcon, ShoppingBag, SquareBarChartHorizontalEnd } from "@keyline-icons/react"
+import { Blocks, CalendarDaysIcon, Coins, House, PackageIcon, ShoppingBag, SquareBarChartHorizontalEnd } from "@keyline-icons/react"
 
 type NavItem = {
   title: string
@@ -33,7 +33,7 @@ const navItems: NavItem[] = [
   {
     title: "Dashboard",
     url: "/dashboard",
-    icon: <LayoutDashboard />,
+    icon: <House />,
   },
   {
     title: "Event",
@@ -91,7 +91,7 @@ export function SidebarNav() {
               <SidebarMenuButton
                 tooltip={item.title}
                 isActive={isActive}
-                className={`text-sm font-medium ${isActive ? "bg-sidebar-accent text-foreground" : "text-muted-foreground"}`}
+                className={`text-sm font-medium rounded-l-none border-l-2 border-transparent ${isActive ? "bg-sidebar-accent text-foreground border-emerald-500" : "text-muted-foreground"}`}
                 render={<Link href={item.url} />}
               >
                 {item.icon}
