@@ -11,7 +11,7 @@ export function PageContainer({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        "flex w-full flex-1 flex-col gap-4",
+        "flex min-w-0 w-full flex-1 flex-col gap-4",
         isFullWidth ? "p-0" : "mx-auto max-w-7xl p-4"
       )}
     >
