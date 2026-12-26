@@ -452,52 +452,21 @@ export function EventDetailView({
           usages={eventUsages}
         />
       ) : (
-      <div className="flex flex-col gap-2">
-        <SectionHeader
-          title="Asset Reservations & Usage"
-          action={
-            <ReservationFormSheet
-              trigger={
-                <SectionAction icon={Plus}>Create Reservation</SectionAction>
-              }
-            />
-          }
-        />
-        <SimpleTable
-          rows={eventReservations}
-          getRowKey={(row) => row.id}
-          emptyMessage="No asset reservations for this event yet."
-          columns={[
-            {
-              key: "asset",
-              header: "Assets",
-              cell: (row) => assetName(row.assetId),
-            },
-            {
-              key: "period",
-              header: "Period",
-              cell: (row) =>
-                `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
-            },
-            {
-              key: "qty",
-              header: "Qty",
-              cell: (row) => row.qty,
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "status",
-              header: "Status",
-              cell: (row) => (
-                <StatusBadge status={row.conflict ? "conflict" : row.status} />
-              ),
-            },
-          ]}
-        />
-        {eventUsages.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <SectionHeader
+            title="Asset Reservations & Usage"
+            action={
+              <ReservationFormSheet
+                trigger={
+                  <SectionAction icon={Plus}>Create Reservation</SectionAction>
+                }
+              />
+            }
+          />
           <SimpleTable
-            rows={eventUsages}
+            rows={eventReservations}
             getRowKey={(row) => row.id}
+            emptyMessage="No asset reservations for this event yet."
             columns={[
               {
                 key: "asset",
@@ -505,118 +474,149 @@ export function EventDetailView({
                 cell: (row) => assetName(row.assetId),
               },
               {
-                key: "out",
-                header: "Sign out",
-                cell: (row) => formatDate(row.outDate),
+                key: "period",
+                header: "Period",
+                cell: (row) =>
+                  `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
               },
               {
-                key: "return",
-                header: "Back",
-                cell: (row) =>
-                  row.returnDate ? formatDate(row.returnDate) : "Not returned yet",
+                key: "qty",
+                header: "Qty",
+                cell: (row) => row.qty,
+                className: "text-right tabular-nums",
               },
               {
-                key: "condition",
-                header: "Condition",
-                cell: (row) =>
-                  row.conditionOnReturn ? (
-                    <StatusBadge status={row.conditionOnReturn} />
-                  ) : (
-                    "-"
-                  ),
+                key: "status",
+                header: "Status",
+                cell: (row) => (
+                  <StatusBadge status={row.conflict ? "conflict" : row.status} />
+                ),
               },
             ]}
           />
-        )}
-      </div>
+          {eventUsages.length > 0 && (
+            <SimpleTable
+              rows={eventUsages}
+              getRowKey={(row) => row.id}
+              columns={[
+                {
+                  key: "asset",
+                  header: "Assets",
+                  cell: (row) => assetName(row.assetId),
+                },
+                {
+                  key: "out",
+                  header: "Sign out",
+                  cell: (row) => formatDate(row.outDate),
+                },
+                {
+                  key: "return",
+                  header: "Back",
+                  cell: (row) =>
+                    row.returnDate ? formatDate(row.returnDate) : "Not returned yet",
+                },
+                {
+                  key: "condition",
+                  header: "Condition",
+                  cell: (row) =>
+                    row.conditionOnReturn ? (
+                      <StatusBadge status={row.conditionOnReturn} />
+                    ) : (
+                      "-"
+                    ),
+                },
+              ]}
+            />
+          )}
+        </div>
 
       )}
 
       {variant === "v2" ? (
         <EventMovementTable rows={eventMovements} />
       ) : (
-      <div className="flex flex-col gap-2">
-        <SectionHeader
-          title="Consumable Movements"
-          action={
-            <MovementFormSheet
-              trigger={
-                <SectionAction icon={Plus}>Record Movement</SectionAction>
-              }
-            />
-          }
-        />
-        <SimpleTable
-          rows={eventMovements}
-          getRowKey={(row) => row.id}
-          emptyMessage="No consumable movements for this event yet."
-          columns={[
-            {
-              key: "date",
-              header: "Date",
-              cell: (row) => formatDate(row.date),
-            },
-            { key: "sku", header: "SKU", cell: (row) => row.sku },
-            { key: "type", header: "Type", cell: (row) => row.type },
-            {
-              key: "qty",
-              header: "Qty",
-              cell: (row) => formatQty(row.qtyScaled, "unit"),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "value",
-              header: "Value",
-              cell: (row) => formatIDR(row.value),
-              className: "text-right tabular-nums",
-            },
-            { key: "ref", header: "Reference", cell: (row) => row.reference },
-          ]}
-        />
-      </div>
+        <div className="flex flex-col gap-2">
+          <SectionHeader
+            title="Consumable Movements"
+            action={
+              <MovementFormSheet
+                trigger={
+                  <SectionAction icon={Plus}>Record Movement</SectionAction>
+                }
+              />
+            }
+          />
+          <SimpleTable
+            rows={eventMovements}
+            getRowKey={(row) => row.id}
+            emptyMessage="No consumable movements for this event yet."
+            columns={[
+              {
+                key: "date",
+                header: "Date",
+                cell: (row) => formatDate(row.date),
+              },
+              { key: "sku", header: "SKU", cell: (row) => row.sku },
+              { key: "type", header: "Type", cell: (row) => row.type },
+              {
+                key: "qty",
+                header: "Qty",
+                cell: (row) => formatQty(row.qtyScaled, "unit"),
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "value",
+                header: "Value",
+                cell: (row) => formatIDR(row.value),
+                className: "text-right tabular-nums",
+              },
+              { key: "ref", header: "Reference", cell: (row) => row.reference },
+            ]}
+          />
+        </div>
 
       )}
 
       {variant === "v2" ? (
         <EventRentalTable rows={eventRentals} />
       ) : (
-      <div className="flex flex-col gap-2">
-        <SectionHeader title="Vendor Rentals" action={
-          <RentalFormSheet
-            trigger={<SectionAction icon={Plus}>Create Rental</SectionAction>}
+        <div className="flex flex-col gap-2">
+          <SectionHeader title="Vendor Rentals" action={
+            <RentalFormSheet
+              trigger={<SectionAction icon={Plus}>Create Rental</SectionAction>}
+            />
+          } />
+          <SimpleTable
+            rows={eventRentals}
+            getRowKey={(row) => row.id}
+            emptyMessage="No vendor rentals for this event yet."
+            columns={[
+              { key: "number", header: "Rental No.", cell: (row) => row.number },
+              {
+                key: "vendor",
+                header: "Vendor",
+                cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
+              },
+              {
+                key: "period",
+                header: "Period",
+                cell: (row) =>
+                  `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+              },
+              {
+                key: "total",
+                header: "Total",
+                cell: (row) => formatIDR(row.total),
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "status",
+                header: "Status",
+                cell: (row) => <StatusBadge status={row.status} />,
+              },
+            ]}
           />
-        } />
-        <SimpleTable
-          rows={eventRentals}
-          getRowKey={(row) => row.id}
-          emptyMessage="No vendor rentals for this event yet."
-          columns={[
-            { key: "number", header: "Rental No.", cell: (row) => row.number },
-            {
-              key: "vendor",
-              header: "Vendor",
-              cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
-            },
-            {
-              key: "period",
-              header: "Period",
-              cell: (row) =>
-                `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
-            },
-            {
-              key: "total",
-              header: "Total",
-              cell: (row) => formatIDR(row.total),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "status",
-              header: "Status",
-              cell: (row) => <StatusBadge status={row.status} />,
-            },
-          ]}
-        />
-      </div>
+        </div>
       )}
     </div>
   )
@@ -665,54 +665,54 @@ export function EventDetailView({
           recognized={event.recognizedRevenue > 0}
         />
       ) : (
-      <div className="flex flex-col gap-2">
-        <SectionHeader
-          title="Direct Cost Details"
-          action={
-            <DirectCostFormSheet
-              trigger={
-                <SectionAction icon={Plus}>
-                  Record Direct Cost
-                </SectionAction>
-              }
-            />
-          }
-        />
-        <SimpleTable
-          rows={event.budgetLines}
-          getRowKey={(row) => row.id}
-          columns={[
-            {
-              key: "category",
-              header: "Category",
-              cell: (row) => categoryName(row.categoryId),
-            },
-            {
-              key: "description",
-              header: "Description",
-              cell: (row) => row.description,
-            },
-            {
-              key: "baseline",
-              header: "Budget",
-              cell: (row) => formatIDR(row.baselineAmount),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "actual",
-              header: "Actual",
-              cell: (row) => formatIDR(row.actualAmount),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "status",
-              header: "Cost Status",
-              cell: (row) =>
-                event.recognizedRevenue > 0 ? "HPP" : "PDP / Draft",
-            },
-          ]}
-        />
-      </div>
+        <div className="flex flex-col gap-2">
+          <SectionHeader
+            title="Direct Cost Details"
+            action={
+              <DirectCostFormSheet
+                trigger={
+                  <SectionAction icon={Plus}>
+                    Record Direct Cost
+                  </SectionAction>
+                }
+              />
+            }
+          />
+          <SimpleTable
+            rows={event.budgetLines}
+            getRowKey={(row) => row.id}
+            columns={[
+              {
+                key: "category",
+                header: "Category",
+                cell: (row) => categoryName(row.categoryId),
+              },
+              {
+                key: "description",
+                header: "Description",
+                cell: (row) => row.description,
+              },
+              {
+                key: "baseline",
+                header: "Budget",
+                cell: (row) => formatIDR(row.baselineAmount),
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "actual",
+                header: "Actual",
+                cell: (row) => formatIDR(row.actualAmount),
+                className: "text-right tabular-nums",
+              },
+              {
+                key: "status",
+                header: "Cost Status",
+                cell: (row) =>
+                  event.recognizedRevenue > 0 ? "HPP" : "PDP / Draft",
+              },
+            ]}
+          />
+        </div>
       )}
     </div>
   )
@@ -905,9 +905,9 @@ export function EventDetailView({
   if (variant === "v2") {
     return (
       <div className="flex flex-1 flex-col lg:flex-row lg:items-start">
-        <aside className="flex min-w-0 flex-col gap-4 p-4 lg:sticky lg:top-12 lg:w-1/4 lg:shrink-0 lg:border-r">
-          <div className="flex flex-col gap-4 border-b pb-4">
-            <div className="flex items-center justify-between gap-2">
+        <aside className="flex min-w-0 flex-col gap-4 p-0 lg:sticky lg:top-12 lg:w-1/4 lg:shrink-0 lg:border-r">
+          <div className="flex flex-col gap-4 pb-2">
+            <div className="flex items-center justify-between gap-2 border-b p-2">
               <Link
                 href="/events?tabs=events"
                 className={buttonVariants({ variant: "outline" })}
@@ -929,19 +929,22 @@ export function EventDetailView({
                 }}
               />
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 px-4 border-b pb-4">
               <h1 className="font-poppins text-2xl">
                 {event.code} - {event.customerName}
               </h1>
-              <p className="text-sm text-muted-foreground">
-                {formatLabel(event.type)} · {formatDate(event.eventDate)}
-              </p>
+              <div className="flex items-center gap-2 text-sm">
+                <Badge variant="secondary-pink" className="rounded-sm">
+                  {formatLabel(event.type)}
+                </Badge>
+                <span className="text-muted-foreground">·</span>
+                <span className="text-muted-foreground">{formatDate(event.eventDate)}</span>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-b pb-4">
+          <div className="flex flex-col gap-3 pb-2 px-4">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <Users className="size-4" />
               Customer
             </div>
             {customer ? (
@@ -965,7 +968,7 @@ export function EventDetailView({
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
                   <span className="inline-flex items-center gap-2">
                     <Phone className="size-3.5 shrink-0" />
                     {customer.phone}
@@ -985,12 +988,13 @@ export function EventDetailView({
             )}
           </div>
 
-          <div className="flex flex-col gap-3 border-b pb-4">
+          <div className="flex flex-col gap-3 pb-2 px-4">
             <p className="text-sm font-medium">Status</p>
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-muted-foreground">Operational</span>
                 <StatusBadge
+                  className="rounded-sm"
                   dimension="operational"
                   status={event.operationalStatus}
                 />
@@ -998,22 +1002,31 @@ export function EventDetailView({
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-muted-foreground">Cost Review</span>
                 <StatusBadge
+                  className="rounded-sm"
                   dimension="costReview"
                   status={event.costReviewStatus}
                 />
               </div>
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-muted-foreground">Payment</span>
-                <StatusBadge dimension="payment" status={event.paymentStatus} />
+                <StatusBadge
+                  className="rounded-sm"
+                  dimension="payment"
+                  status={event.paymentStatus}
+                />
               </div>
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-muted-foreground">Posting</span>
-                <StatusBadge dimension="posting" status={event.postingStatus} />
+                <StatusBadge
+                  className="rounded-sm"
+                  dimension="posting"
+                  status={event.postingStatus}
+                />
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-b pb-4">
+          <div className="flex flex-col gap-3 pb-2 px-4">
             <p className="text-sm font-medium">Event Details</p>
             <div className="flex flex-col gap-2">
               <V2InfoRow label="Event Code">{event.code}</V2InfoRow>
@@ -1034,7 +1047,7 @@ export function EventDetailView({
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-b pb-4">
+          <div className="flex flex-col gap-3 pb-4 px-4">
             <p className="text-sm font-medium">Financial Summary</p>
             <div className="flex flex-col gap-2">
               <V2InfoRow label="Contract Value">
