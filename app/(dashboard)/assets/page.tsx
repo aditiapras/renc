@@ -10,10 +10,11 @@ import { CalendarPlus, Coins, Plus, Target, Wrench } from "lucide-react"
 
 import {
   AssetFormSheet,
+  AssetImportDialog,
   DepreciationDialog,
   MaintenanceFormSheet,
   RecoveryTargetSheet,
-  ReservationFormSheet,
+  AssetUsageFormSheet,
 } from "@/components/forms/forms"
 import { SectionAction } from "@/components/common/section-header"
 
@@ -29,20 +30,23 @@ export default function Page() {
           label: "Asset List",
           content: <AssetsTable />,
           action: (
-            <AssetFormSheet
-              trigger={<SectionAction icon={Plus}>Add Asset</SectionAction>}
-            />
+            <div className="flex items-center gap-2">
+              <AssetImportDialog />
+              <AssetFormSheet
+                trigger={<SectionAction icon={Plus}>Add Asset</SectionAction>}
+              />
+            </div>
           ),
         },
         {
           value: "reservations",
-          label: "Reservations",
+          label: "Reservation & Usage",
           content: <AssetReservationsSection />,
           action: (
-            <ReservationFormSheet
+            <AssetUsageFormSheet
               trigger={
                 <SectionAction icon={CalendarPlus}>
-                  Create Reservation
+                  Add Asset Usage
                 </SectionAction>
               }
             />

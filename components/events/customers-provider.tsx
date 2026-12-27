@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { customers as initialCustomers } from "@/lib/dummy-data/master"
+import { updateCollection, useCollection } from "@/lib/store"
 import type { Customer } from "@/lib/dummy-data/types"
 
 type CustomersContextValue = {
@@ -17,13 +17,13 @@ export function CustomersProvider({
 }: {
   children: React.ReactNode
 }) {
-  const [customers, setCustomers] = React.useState<Customer[]>(initialCustomers)
+  const customers = useCollection("customers")
 
   const value = React.useMemo<CustomersContextValue>(
     () => ({
       customers,
       addCustomer: (customer) =>
-        setCustomers((prev) => [...prev, customer]),
+        updateCollection("customers", (rows) => [...rows, customer]),
     }),
     [customers]
   )

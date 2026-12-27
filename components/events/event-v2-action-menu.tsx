@@ -9,7 +9,7 @@ import {
   XCircle,
 } from "lucide-react"
 
-import { EventFormSheet } from "@/components/forms/forms"
+import { EventFormSheet, runStageAction, type StageKey } from "@/components/forms/forms"
 import { SchemaFormDialog } from "@/components/forms/schema-form"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,10 +19,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-type ActionKey = "edit" | "confirm" | "complete" | "closeReview" | "cancel"
+type ActionKey = "edit" | StageKey
 
 const stageDialogs: Array<{
-  key: Exclude<ActionKey, "edit">
+  key: StageKey
   label: string
   title: string
   description: string
@@ -63,8 +63,10 @@ const stageDialogs: Array<{
 ]
 
 export function EventV2ActionMenu({
+  eventId,
   initialValues,
 }: {
+  eventId: string
   initialValues: Record<string, string>
 }) {
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -110,6 +112,7 @@ export function EventV2ActionMenu({
       </DropdownMenu>
 
       <EventFormSheet
+        recordId={eventId}
         open={active === "edit"}
         onOpenChange={(open) => {
           if (!open) setActive(null)
@@ -135,6 +138,7 @@ export function EventV2ActionMenu({
             },
           ]}
           submitLabel="Confirm"
+          onSubmit={(values) => runStageAction(dialog.key, eventId, values.note ?? "")}
         />
       ))}
     </>

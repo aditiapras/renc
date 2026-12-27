@@ -143,9 +143,11 @@ function FormFields({
               <Input
                 id={id}
                 type="file"
-                onChange={(event) =>
-                  setField(field.name, event.target.files?.[0]?.name ?? "")
-                }
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  setField(field.name, file?.name ?? "")
+                  file?.text().then((text) => setField(`${field.name}__text`, text))
+                }}
                 required={field.required}
               />
             ) : (

@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -22,14 +24,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { events } from "@/lib/dummy-data/events"
-import { vendorBills, vendorDeposits } from "@/lib/dummy-data/finance"
-import { getVendorById } from "@/lib/dummy-data/master"
-import {
-  purchaseOrders,
-  receipts,
-  rentalOrders,
-} from "@/lib/dummy-data/purchasing"
+import { useCollection } from "@/lib/store"
 import type {
   PurchaseOrder,
   RentalOrder,
@@ -44,6 +39,10 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function PurchasingSummaryStats() {
+  const purchaseOrders = useCollection("purchaseOrders")
+  const receipts = useCollection("receipts")
+  const rentalOrders = useCollection("rentalOrders")
+  const vendorDeposits = useCollection("vendorDeposits")
   const openOrders = purchaseOrders.filter(
     (order) => order.status === "partial" || order.status === "ordered"
   )
@@ -224,6 +223,12 @@ function PurchasingSummaryStats() {
 }
 
 export function PurchasingOverviewSection() {
+  const purchaseOrders = useCollection("purchaseOrders")
+  const receipts = useCollection("receipts")
+  const rentalOrders = useCollection("rentalOrders")
+  const vendorDeposits = useCollection("vendorDeposits")
+  const vendors = useCollection("vendors")
+  const getVendorById = (id: string) => vendors.find((vendor) => vendor.id === id)
   const openOrders = purchaseOrders.filter(
     (order) => order.status === "partial" || order.status === "ordered"
   )
@@ -344,6 +349,11 @@ export function PurchasingOverviewSection() {
 }
 
 export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
+  const receipts = useCollection("receipts")
+  const vendorBills = useCollection("vendorBills")
+  const events = useCollection("events")
+  const vendors = useCollection("vendors")
+  const getVendorById = (id: string) => vendors.find((vendor) => vendor.id === id)
   const relatedReceipts = receipts.filter(
     (receipt) => receipt.purchaseOrderId === order.id
   )
@@ -487,6 +497,10 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
 }
 
 export function RentalDetail({ order }: { order: RentalOrder }) {
+  const events = useCollection("events")
+  const vendorDeposits = useCollection("vendorDeposits")
+  const vendors = useCollection("vendors")
+  const getVendorById = (id: string) => vendors.find((vendor) => vendor.id === id)
   const vendor = getVendorById(order.vendorId)
   const event = events.find((item) => item.id === order.eventId)
   const deposit = vendorDeposits.find(
@@ -516,7 +530,7 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
           />
         </div>
         <div className="flex items-center gap-2">
-          <RentalReturnSheet />
+          <RentalReturnSheet rentalId={order.id} />
           <Link
             href="/purchasing?tabs=rentals"
             className={buttonVariants({ variant: "outline" })}
@@ -594,6 +608,12 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
 }
 
 export function VendorDetail({ vendor }: { vendor: Vendor }) {
+  const purchaseOrders = useCollection("purchaseOrders")
+  const receipts = useCollection("receipts")
+  const rentalOrders = useCollection("rentalOrders")
+  const vendorBills = useCollection("vendorBills")
+  const vendorDeposits = useCollection("vendorDeposits")
+  const vendors = useCollection("vendors")
   const orders = purchaseOrders.filter((order) => order.vendorId === vendor.id)
   const vendorReceipts = receipts.filter(
     (receipt) => receipt.vendorId === vendor.id

@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
 import {
   createColumnHelper,
@@ -12,13 +13,6 @@ import {
   type DataTableFilter,
 } from "@/components/common/data-table"
 import { Badge } from "@/components/ui/badge"
-import { events } from "@/lib/dummy-data/events"
-import { getVendorById, vendors } from "@/lib/dummy-data/master"
-import {
-  purchaseOrders,
-  receipts,
-  rentalOrders,
-} from "@/lib/dummy-data/purchasing"
 import type {
   PurchaseOrder,
   Receipt,
@@ -26,19 +20,13 @@ import type {
   Vendor,
 } from "@/lib/dummy-data/types"
 import { formatDate, formatIDR } from "@/lib/format"
-import { formatLabel } from "@/lib/format"
+import { useCollection } from "@/lib/store"
 import { StatusBadge } from "@/components/common/status-badge"
 
 type PurchaseOrderRow = PurchaseOrder & {
   vendorName: string
   eventCode: string
 }
-
-const purchaseOrderRows: PurchaseOrderRow[] = purchaseOrders.map((order) => ({
-  ...order,
-  vendorName: getVendorById(order.vendorId)?.name ?? order.vendorId,
-  eventCode: order.eventId ?? "-",
-}))
 
 const poHelper = createColumnHelper<DataTableFeatures, PurchaseOrderRow>()
 
@@ -75,28 +63,43 @@ const poColumns = poHelper.columns([
   }),
 ])
 
-const poFilters: DataTableFilter[] = [
-  {
-    columnId: "type",
-    label: "Type",
-    options: Array.from(new Set(purchaseOrders.map((order) => order.type))).map(
-      (value) => ({ label: value, value })
-    ),
-  },
-  {
-    columnId: "status",
-    label: "Status",
-    options: Array.from(
-      new Set(purchaseOrders.map((order) => order.status))
-    ).map((value) => ({ label: value, value })),
-  },
-]
-
 export function PurchaseOrdersTable() {
+  const purchaseOrders = useCollection("purchaseOrders")
+  const vendors = useCollection("vendors")
+  const events = useCollection("events")
+  const rows = React.useMemo<PurchaseOrderRow[]>(
+    () =>
+      purchaseOrders.map((order) => ({
+        ...order,
+        vendorName: vendors.find((vendor) => vendor.id === order.vendorId)?.name ?? order.vendorId,
+        eventCode: events.find((event) => event.id === order.eventId)?.code ?? "-",
+      })),
+    [purchaseOrders, vendors, events]
+  )
+  const filters = React.useMemo<DataTableFilter[]>(
+    () => [
+      {
+        columnId: "type",
+        label: "Type",
+        options: Array.from(new Set(purchaseOrders.map((order) => order.type))).map(
+          (value) => ({ label: value, value })
+        ),
+      },
+      {
+        columnId: "status",
+        label: "Status",
+        options: Array.from(new Set(purchaseOrders.map((order) => order.status))).map(
+          (value) => ({ label: value, value })
+        ),
+      },
+    ],
+    [purchaseOrders]
+  )
+
   return (
     <DataTable
       queryKey="purchasing-orders"
-      data={purchaseOrderRows}
+      data={rows}
       columns={
         poColumns as Array<
           ColumnDef<DataTableFeatures, PurchaseOrderRow, unknown>
@@ -106,7 +109,7 @@ export function PurchaseOrdersTable() {
       enableGlobalSearch
       searchPlaceholder="Search orders or vendors..."
       enableFilter
-      filters={poFilters}
+      filters={filters}
       enablePagination
       pageSize={10}
       classNames={{
@@ -121,14 +124,6 @@ type ReceiptRow = Receipt & {
   vendorName: string
   poNumber: string
 }
-
-const receiptRows: ReceiptRow[] = receipts.map((receipt) => ({
-  ...receipt,
-  vendorName: getVendorById(receipt.vendorId)?.name ?? receipt.vendorId,
-  poNumber:
-    purchaseOrders.find((order) => order.id === receipt.purchaseOrderId)
-      ?.number ?? "-",
-}))
 
 const receiptHelper = createColumnHelper<DataTableFeatures, ReceiptRow>()
 
@@ -178,10 +173,23 @@ const receiptFilters: DataTableFilter[] = [
 ]
 
 export function ReceiptsTable() {
+  const receipts = useCollection("receipts")
+  const purchaseOrders = useCollection("purchaseOrders")
+  const vendors = useCollection("vendors")
+  const rows = React.useMemo<ReceiptRow[]>(
+    () =>
+      receipts.map((receipt) => ({
+        ...receipt,
+        vendorName: vendors.find((vendor) => vendor.id === receipt.vendorId)?.name ?? receipt.vendorId,
+        poNumber: purchaseOrders.find((order) => order.id === receipt.purchaseOrderId)?.number ?? "-",
+      })),
+    [receipts, purchaseOrders, vendors]
+  )
+
   return (
     <DataTable
       queryKey="purchasing-receipts"
-      data={receiptRows}
+      data={rows}
       columns={
         receiptColumns as Array<
           ColumnDef<DataTableFeatures, ReceiptRow, unknown>
@@ -203,11 +211,6 @@ export function ReceiptsTable() {
 }
 
 type RentalRow = RentalOrder & { vendorName: string }
-
-const rentalRows: RentalRow[] = rentalOrders.map((order) => ({
-  ...order,
-  vendorName: getVendorById(order.vendorId)?.name ?? order.vendorId,
-}))
 
 const rentalHelper = createColumnHelper<DataTableFeatures, RentalRow>()
 
@@ -250,21 +253,34 @@ const rentalColumns = rentalHelper.columns([
   }),
 ])
 
-const rentalFilters: DataTableFilter[] = [
-  {
-    columnId: "status",
-    label: "Rental Status",
-    options: Array.from(new Set(rentalOrders.map((order) => order.status))).map(
-      (value) => ({ label: value, value })
-    ),
-  },
-]
-
 export function RentalsTable() {
+  const rentalOrders = useCollection("rentalOrders")
+  const vendors = useCollection("vendors")
+  const rows = React.useMemo<RentalRow[]>(
+    () =>
+      rentalOrders.map((order) => ({
+        ...order,
+        vendorName: vendors.find((vendor) => vendor.id === order.vendorId)?.name ?? order.vendorId,
+      })),
+    [rentalOrders, vendors]
+  )
+  const filters = React.useMemo<DataTableFilter[]>(
+    () => [
+      {
+        columnId: "status",
+        label: "Rental Status",
+        options: Array.from(new Set(rentalOrders.map((order) => order.status))).map(
+          (value) => ({ label: value, value })
+        ),
+      },
+    ],
+    [rentalOrders]
+  )
+
   return (
     <DataTable
       queryKey="purchasing-rentals"
-      data={rentalRows}
+      data={rows}
       columns={
         rentalColumns as Array<
           ColumnDef<DataTableFeatures, RentalRow, unknown>
@@ -274,7 +290,7 @@ export function RentalsTable() {
       enableGlobalSearch
       searchPlaceholder="Search rentals, vendors, events..."
       enableFilter
-      filters={rentalFilters}
+      filters={filters}
       enablePagination
       pageSize={10}
       classNames={{
@@ -289,13 +305,6 @@ type VendorRow = Vendor & {
   poCount: number
   rentalCount: number
 }
-
-const vendorRows: VendorRow[] = vendors.map((vendor) => ({
-  ...vendor,
-  poCount: purchaseOrders.filter((order) => order.vendorId === vendor.id).length,
-  rentalCount: rentalOrders.filter((order) => order.vendorId === vendor.id)
-    .length,
-}))
 
 const vendorHelper = createColumnHelper<DataTableFeatures, VendorRow>()
 
@@ -328,21 +337,36 @@ const vendorColumns = vendorHelper.columns([
   }),
 ])
 
-const vendorFilters: DataTableFilter[] = [
-  {
-    columnId: "category",
-    label: "Category",
-    options: Array.from(new Set(vendors.map((vendor) => vendor.category))).map(
-      (value) => ({ label: value, value })
-    ),
-  },
-]
-
 export function VendorsTable() {
+  const vendors = useCollection("vendors")
+  const purchaseOrders = useCollection("purchaseOrders")
+  const rentalOrders = useCollection("rentalOrders")
+  const rows = React.useMemo<VendorRow[]>(
+    () =>
+      vendors.map((vendor) => ({
+        ...vendor,
+        poCount: purchaseOrders.filter((order) => order.vendorId === vendor.id).length,
+        rentalCount: rentalOrders.filter((order) => order.vendorId === vendor.id).length,
+      })),
+    [vendors, purchaseOrders, rentalOrders]
+  )
+  const filters = React.useMemo<DataTableFilter[]>(
+    () => [
+      {
+        columnId: "category",
+        label: "Category",
+        options: Array.from(new Set(vendors.map((vendor) => vendor.category))).map(
+          (value) => ({ label: value, value })
+        ),
+      },
+    ],
+    [vendors]
+  )
+
   return (
     <DataTable
       queryKey="purchasing-vendors"
-      data={vendorRows}
+      data={rows}
       columns={
         vendorColumns as Array<
           ColumnDef<DataTableFeatures, VendorRow, unknown>
@@ -352,7 +376,7 @@ export function VendorsTable() {
       enableGlobalSearch
       searchPlaceholder="Search vendors, contacts, phones..."
       enableFilter
-      filters={vendorFilters}
+      filters={filters}
       enablePagination
       pageSize={10}
       classNames={{

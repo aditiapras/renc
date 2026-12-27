@@ -1,3 +1,6 @@
+"use client"
+
+import { useDb } from "@/lib/store"
 import Link from "next/link"
 import {
   Banknote,
@@ -19,10 +22,6 @@ import { StatusBadge } from "@/components/common/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { assets, depreciationEntries, recoveryTargets } from "@/lib/dummy-data/assets"
-import { events } from "@/lib/dummy-data/events"
-import { getEventById } from "@/lib/dummy-data/events"
-import { getVendorById } from "@/lib/dummy-data/master"
 import {
   getAssetSummary,
   getBalanceSheet,
@@ -31,22 +30,30 @@ import {
   getCashProjection,
   getEventMargin,
   getEventSummary,
-  getInventorySummary,
   getPayableSummary,
   getProfitLoss,
   getReceivableSummary,
   getReconciliationSummary,
 } from "@/lib/dummy-data/reports"
-import { consumableItems } from "@/lib/dummy-data/inventory"
 import { formatLabel, formatCompactIDR, formatDate, formatIDR, formatMargin, formatQty } from "@/lib/format"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 
+function useReportsData() {
+  const db = useDb()
+  const getEventById = (id: string) => db.events.find((event) => event.id === id)
+  const getVendorById = (id: string) => db.vendors.find((vendor) => vendor.id === id)
+  return { ...db, getEventById, getVendorById }
+}
+
 function SectionTitle({ children }: { children: React.ReactNode }) {
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   return <p className="text-sm font-medium">{children}</p>
 }
 
 export function ReportEventsSection() {
-  const summary = getEventSummary()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const db = useDb()
+  const summary = getEventSummary(db)
 
   return (
     <div className="flex flex-col gap-4">
@@ -132,95 +139,12 @@ export function ReportEventsSection() {
   )
 }
 
-export function ReportInventorySection() {
-  const inventory = getInventorySummary()
-  const assetSummary = getAssetSummary()
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Inventory Value"
-          value={formatIDR(inventory.totalValue)}
-          description={`${inventory.totalSku} SKU`}
-          icon={Package}
-        />
-        <StatCard
-          title="Low Stock SKUs"
-          value={inventory.lowStockCount}
-          icon={TriangleAlert}
-        />
-        <StatCard
-          title="Fixed Asset Book Value"
-          value={formatIDR(assetSummary.bookValue)}
-          description={`Gross ${formatIDR(assetSummary.grossValue)}`}
-          icon={Boxes}
-        />
-        <StatCard
-          title="Accumulated Depreciation"
-          value={formatIDR(assetSummary.accumulatedDepreciation)}
-          icon={Coins}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <SectionTitle>Inventory Position by SKU</SectionTitle>
-        <SimpleTable
-          rows={consumableItems}
-          getRowKey={(row) => row.id}
-          columns={[
-            { key: "sku", header: "SKU", cell: (row) => row.sku },
-            { key: "name", header: "Name", cell: (row) => row.name },
-            {
-              key: "qty",
-              header: "Stock",
-              cell: (row) =>
-                formatQty(
-                  row.locations.reduce(
-                    (total, location) => total + location.qtyScaled,
-                    0
-                  ),
-                  row.baseUnit
-                ),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "min",
-              header: "Minimum",
-              cell: (row) => formatQty(row.minStockScaled, row.baseUnit),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "avg",
-              header: "Rata-rata",
-              cell: (row) => formatIDR(row.averageCost),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "value",
-              header: "Value",
-              cell: (row) =>
-                formatIDR(
-                  (row.locations.reduce(
-                    (total, location) => total + location.qtyScaled,
-                    0
-                  ) /
-                    1000) *
-                    row.averageCost
-                ),
-              className: "text-right tabular-nums",
-            },
-          ]}
-        />
-      </div>
-    </div>
-  )
-}
-
 export function ReportBalancesSection() {
-  const receivable = getReceivableSummary("2026-08-31")
-  const payable = getPayableSummary("2026-08-31")
-  const reconciliation = getReconciliationSummary()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const db = useDb()
+  const receivable = getReceivableSummary(db, "2026-08-31")
+  const payable = getPayableSummary(db, "2026-08-31")
+  const reconciliation = getReconciliationSummary(db)
 
   return (
     <div className="flex flex-col gap-4">
@@ -321,7 +245,9 @@ export function ReportBalancesSection() {
 }
 
 export function ReportProfitLossSection() {
-  const pl = getProfitLoss("2026-07")
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const db = useDb()
+  const pl = getProfitLoss(db, "2026-07")
 
   return (
     <div className="flex flex-col gap-4">
@@ -401,7 +327,9 @@ export function ReportProfitLossSection() {
 }
 
 export function ReportBalanceSheetSection() {
-  const bs = getBalanceSheet("2026-07-31")
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const db = useDb()
+  const bs = getBalanceSheet(db, "2026-07-31")
 
   return (
     <div className="flex flex-col gap-4">
@@ -492,8 +420,10 @@ export function ReportBalanceSheetSection() {
 }
 
 export function ReportCashFlowSection() {
-  const cashFlow = getCashFlow("2026-07")
-  const projection = getCashProjection("2026-07-31")
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const db = useDb()
+  const cashFlow = getCashFlow(db, "2026-07")
+  const projection = getCashProjection(db, "2026-07-31")
 
   return (
     <div className="flex flex-col gap-4">
@@ -534,7 +464,7 @@ export function ReportCashFlowSection() {
         <div className="flex flex-col gap-2">
           <SectionTitle>Balance by Account</SectionTitle>
           <SimpleTable
-            rows={getCashBalanceByAccount("2026-07-31")}
+            rows={getCashBalanceByAccount(db, "2026-07-31")}
             getRowKey={(row) => row.account.id}
             columns={[
               { key: "name", header: "Account", cell: (row) => row.account.name },
@@ -571,7 +501,9 @@ export function ReportCashFlowSection() {
 }
 
 export function ReportAssetsSection() {
-  const assetSummary = getAssetSummary()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const db = useDb()
+  const assetSummary = getAssetSummary(db)
 
   return (
     <div className="flex flex-col gap-4">

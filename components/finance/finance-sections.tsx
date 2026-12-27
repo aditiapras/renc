@@ -1,3 +1,6 @@
+"use client"
+
+import { useDb } from "@/lib/store"
 import Link from "next/link"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import {
@@ -26,18 +29,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import {
-  accountingPeriods,
-  bankStatementLines,
-  cashTransactions,
-  customerDeposits,
-  customerInvoices,
-  journalEntries,
-  vendorBills,
-  vendorDeposits,
-} from "@/lib/dummy-data/finance"
-import { events } from "@/lib/dummy-data/events"
-import { getCashAccountById, getVendorById } from "@/lib/dummy-data/master"
-import {
   getCashBalanceByAccount,
   getCashProjection,
   getDashboardSummary,
@@ -54,18 +45,26 @@ import {
   formatPeriod,
 } from "@/lib/format"
 
+function useFinanceData() {
+  const db = useDb()
+  const getCashAccountById = (id: string) => db.cashAccounts.find((account) => account.id === id)
+  const getVendorById = (id: string) => db.vendors.find((vendor) => vendor.id === id)
+  const eventCode = (eventId: string) => db.events.find((event) => event.id === eventId)?.code ?? eventId
+  return { ...db, getCashAccountById, getVendorById, eventCode }
+}
+
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-sm font-medium">{children}</p>
 }
 
-const eventCode = (eventId: string) =>
-  events.find((event) => event.id === eventId)?.code ?? eventId
 
 export function FinanceOverviewSection() {
-  const summary = getDashboardSummary()
-  const receivable = getReceivableSummary("2026-08-31")
-  const payable = getPayableSummary("2026-08-31")
-  const reconciliation = getReconciliationSummary()
+  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
+  const db = useDb()
+  const summary = getDashboardSummary(db)
+  const receivable = getReceivableSummary(db, "2026-08-31")
+  const payable = getPayableSummary(db, "2026-08-31")
+  const reconciliation = getReconciliationSummary(db)
   const period = accountingPeriods.find((item) => item.period === "2026-07")
   const recentTransactions = [...cashTransactions]
     .filter((transaction) => transaction.status === "posted")
@@ -139,7 +138,7 @@ export function FinanceOverviewSection() {
         <div className="flex flex-col gap-2">
           <SectionTitle>Balance by Account</SectionTitle>
           <SimpleTable
-            rows={getCashBalanceByAccount("2026-07-31")}
+            rows={getCashBalanceByAccount(db, "2026-07-31")}
             getRowKey={(row) => row.account.id}
             columns={[
               { key: "name", header: "Account", cell: (row) => row.account.name },
@@ -222,7 +221,9 @@ export function FinanceOverviewSection() {
 }
 
 export function ReceivablesSection() {
-  const receivable = getReceivableSummary("2026-08-31")
+  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
+  const db = useDb()
+  const receivable = getReceivableSummary(db, "2026-08-31")
 
   return (
     <div className="flex flex-col gap-4">
@@ -346,7 +347,9 @@ export function ReceivablesSection() {
 }
 
 export function PayablesSection() {
-  const payable = getPayableSummary("2026-08-31")
+  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
+  const db = useDb()
+  const payable = getPayableSummary(db, "2026-08-31")
 
   return (
     <div className="flex flex-col gap-4">
@@ -484,8 +487,10 @@ export function PayablesSection() {
 }
 
 export function ReconciliationSection() {
-  const summary = getReconciliationSummary()
-  const projection = getCashProjection("2026-07-31")
+  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
+  const db = useDb()
+  const summary = getReconciliationSummary(db)
+  const projection = getCashProjection(db, "2026-07-31")
 
   return (
     <div className="flex flex-col gap-4">
@@ -590,6 +595,7 @@ export function ReconciliationSection() {
 }
 
 export function PeriodsSection() {
+  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   return (
     <div className="flex flex-col gap-4">
       {accountingPeriods.map((period) => (
@@ -637,6 +643,7 @@ export function PeriodsSection() {
 }
 
 export function JournalDetail({ journal }: { journal: JournalEntry }) {
+  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const totalDebit = journal.lines.reduce((total, line) => total + line.debit, 0)
   const totalCredit = journal.lines.reduce(
     (total, line) => total + line.credit,
@@ -679,7 +686,7 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ReversalDialog />
+          <ReversalDialog journalId={journal.id} />
           <Link
             href="/finance?tabs=journals"
             className={buttonVariants({ variant: "outline" })}

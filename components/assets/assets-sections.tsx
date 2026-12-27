@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -20,7 +22,7 @@ import {
 
 import {
   AssetFormSheet,
-  AssetMovementSheet,
+  AssetUsageFormSheet,
   MaintenanceFormSheet,
 } from "@/components/forms/forms"
 import { HeaderMeta } from "@/components/common/header-meta"
@@ -31,17 +33,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import {
-  assets,
-  assetReservations,
-  assetUsages,
-  depreciationEntries,
-  maintenanceJobs,
-  recoveryTargets,
-} from "@/lib/dummy-data/assets"
-import { events } from "@/lib/dummy-data/events"
-import { getLocationById } from "@/lib/dummy-data/master"
-import { getAssetSummary } from "@/lib/dummy-data/reports"
+import { useCollection, useDb } from "@/lib/store"
 import type { AssetRecord } from "@/lib/dummy-data/types"
 import { formatLabel, formatDate, formatIDR, formatPeriod } from "@/lib/format"
 import { getBadgeVariant } from "@/components/common/badge-variants"
@@ -51,16 +43,36 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-sm font-medium">{children}</p>
 }
 
-const assetName = (assetId: string) => {
-  const asset = assets.find((item) => item.id === assetId)
-  return asset ? `${asset.code} - ${asset.name}` : assetId
+function useAssetData() {
+  const assets = useCollection("assets")
+  const assetUsages = useCollection("assetUsages")
+  const maintenanceJobs = useCollection("maintenanceJobs")
+  const depreciationEntries = useCollection("depreciationEntries")
+  const recoveryTargets = useCollection("recoveryTargets")
+  const events = useCollection("events")
+  const locations = useCollection("locations")
+  const getLocationById = (id: string) => locations.find((location) => location.id === id)
+  const assetName = (assetId: string) => {
+    const asset = assets.find((item) => item.id === assetId)
+    return asset ? `${asset.code} - ${asset.name}` : assetId
+  }
+  const eventCode = (eventId: string) =>
+    events.find((event) => event.id === eventId)?.code ?? eventId
+  return {
+    assets,
+    assetUsages,
+    maintenanceJobs,
+    depreciationEntries,
+    recoveryTargets,
+    getLocationById,
+    assetName,
+    eventCode,
+  }
 }
 
-const eventCode = (eventId: string) =>
-  events.find((event) => event.id === eventId)?.code ?? eventId
-
 export function AssetReservationsSection() {
-  const conflicts = assetReservations.filter((item) => item.conflict)
+  const { assetUsages, assetName, eventCode } = useAssetData()
+  const conflicts = assetUsages.filter((item) => item.status === "conflict")
 
   return (
     <div className="flex flex-col gap-4">
@@ -75,9 +87,9 @@ export function AssetReservationsSection() {
       )}
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Reservation List</SectionTitle>
+        <SectionTitle>Asset Reservation & Usage</SectionTitle>
         <SimpleTable
-          rows={assetReservations}
+          rows={assetUsages}
           getRowKey={(row) => row.id}
           columns={[
             {
@@ -98,10 +110,22 @@ export function AssetReservationsSection() {
               ),
             },
             {
-              key: "period",
-              header: "Period",
+              key: "plan",
+              header: "Rencana",
               cell: (row) =>
-                `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+                row.startDate && row.endDate
+                  ? `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`
+                  : "-",
+            },
+            {
+              key: "out",
+              header: "Keluar (aktual)",
+              cell: (row) => (row.outDate ? formatDate(row.outDate) : "-"),
+            },
+            {
+              key: "return",
+              header: "Kembali (aktual)",
+              cell: (row) => (row.returnDate ? formatDate(row.returnDate) : "Belum kembali"),
             },
             {
               key: "qty",
@@ -112,57 +136,17 @@ export function AssetReservationsSection() {
             {
               key: "status",
               header: "Status",
-              cell: (row) => (
-                <StatusBadge status={row.conflict ? "conflict" : row.status} />
-              ),
-            },
-          ]}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <SectionTitle>Out / Return History & Inspection</SectionTitle>
-        <SimpleTable
-          rows={assetUsages}
-          getRowKey={(row) => row.id}
-          columns={[
-            {
-              key: "asset",
-              header: "Assets",
-              cell: (row) => assetName(row.assetId),
-            },
-            { key: "event", header: "Event", cell: (row) => eventCode(row.eventId) },
-            {
-              key: "out",
-              header: "Sign out",
-              cell: (row) => formatDate(row.outDate),
-            },
-            {
-              key: "return",
-              header: "Back",
-              cell: (row) =>
-                row.returnDate ? formatDate(row.returnDate) : "Not returned yet",
-            },
-            {
-              key: "qty",
-              header: "Qty",
-              cell: (row) => row.qty,
-              className: "text-right tabular-nums",
+              cell: (row) => <StatusBadge status={row.status ?? "reserved"} />,
             },
             {
               key: "condition",
-              header: "Return Condition",
+              header: "Kondisi",
               cell: (row) =>
                 row.conditionOnReturn ? (
                   <StatusBadge status={row.conditionOnReturn} />
                 ) : (
                   "-"
                 ),
-            },
-            {
-              key: "notes",
-              header: "Notes",
-              cell: (row) => row.notes ?? "-",
             },
           ]}
         />
@@ -172,6 +156,7 @@ export function AssetReservationsSection() {
 }
 
 export function AssetMaintenanceSection() {
+  const { maintenanceJobs, assetName, eventCode } = useAssetData()
   const totalCost = maintenanceJobs.reduce((total, job) => total + job.cost, 0)
 
   return (
@@ -236,6 +221,7 @@ export function AssetMaintenanceSection() {
 }
 
 export function AssetDepreciationSection() {
+  const { depreciationEntries, assetName } = useAssetData()
   const total = depreciationEntries.reduce((sum, entry) => sum + entry.amount, 0)
 
   return (
@@ -306,6 +292,7 @@ export function AssetDepreciationSection() {
 }
 
 export function AssetCostRecoverySection() {
+  const { recoveryTargets, assets, getLocationById } = useAssetData()
   return (
     <div className="flex flex-col gap-4">
       <Alert variant="info">
@@ -414,10 +401,8 @@ export function AssetCostRecoverySection() {
 }
 
 export function AssetDetailView({ asset }: { asset: AssetRecord }) {
+  const { assetUsages, maintenanceJobs, recoveryTargets, getLocationById, assetName, eventCode } = useAssetData()
   const usages = assetUsages.filter((usage) => usage.assetId === asset.id)
-  const reservations = assetReservations.filter(
-    (reservation) => reservation.assetId === asset.id
-  )
   const jobs = maintenanceJobs.filter((job) => job.assetId === asset.id)
   const recovery = recoveryTargets.find((target) => target.assetId === asset.id)
 
@@ -542,7 +527,7 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
           emptyMessage="No usage history yet."
           columns={[
             { key: "event", header: "Event", cell: (row) => eventCode(row.eventId) },
-            { key: "out", header: "Sign out", cell: (row) => formatDate(row.outDate) },
+            { key: "out", header: "Sign out", cell: (row) => (row.outDate ? formatDate(row.outDate) : "-") },
             {
               key: "return",
               header: "Back",
@@ -569,36 +554,6 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
         />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <SectionTitle>Reservations</SectionTitle>
-        <SimpleTable
-          rows={reservations}
-          getRowKey={(row) => row.id}
-          emptyMessage="No reservations yet."
-          columns={[
-            { key: "event", header: "Event", cell: (row) => eventCode(row.eventId) },
-            {
-              key: "period",
-              header: "Period",
-              cell: (row) =>
-                `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
-            },
-            {
-              key: "qty",
-              header: "Qty",
-              cell: (row) => row.qty,
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "status",
-              header: "Status",
-              cell: (row) => (
-                <StatusBadge status={row.conflict ? "conflict" : row.status} />
-              ),
-            },
-          ]}
-        />
-      </div>
     </div>
   )
 
@@ -688,6 +643,7 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
           content: overviewTab,
           action: (
             <AssetFormSheet
+              recordId={asset.id}
               trigger={
                 <Button variant="outline">
                   <Pencil />
@@ -717,7 +673,7 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
           value: "usage",
           label: "Usage",
           content: usageTab,
-          action: <AssetMovementSheet />,
+          action: <AssetUsageFormSheet />,
         },
         {
           value: "maintenance",

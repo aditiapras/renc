@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
 import {
   createColumnHelper,
@@ -13,10 +14,9 @@ import {
 } from "@/components/common/data-table"
 import { StatusBadge } from "@/components/common/status-badge"
 import { Badge } from "@/components/ui/badge"
-import { cashTransactions, journalEntries } from "@/lib/dummy-data/finance"
-import { getCashAccountById } from "@/lib/dummy-data/master"
 import type { CashTransaction, JournalEntry } from "@/lib/dummy-data/types"
 import { formatDate, formatIDR } from "@/lib/format"
+import { useCollection } from "@/lib/store"
 import { cn } from "cn"
 import { formatLabel } from "@/lib/format"
 
@@ -40,16 +40,6 @@ type TransactionRow = CashTransaction & {
   typeLabel: string
   statusLabel: string
 }
-
-const transactionRows: TransactionRow[] = cashTransactions.map(
-  (transaction) => ({
-    ...transaction,
-    accountName: getCashAccountById(transaction.accountId)?.name ?? transaction.accountId,
-    eventCode: transaction.eventId ?? "-",
-    typeLabel: typeLabels[transaction.type],
-    statusLabel: statusLabels[transaction.status],
-  })
-)
 
 const txHelper = createColumnHelper<DataTableFeatures, TransactionRow>()
 
@@ -95,31 +85,47 @@ const txColumns = txHelper.columns([
   }),
 ])
 
-const txFilters: DataTableFilter[] = [
-  {
-    columnId: "typeLabel",
-    label: "Transaction Type",
-    options: Object.values(typeLabels).map((value) => ({ label: value, value })),
-  },
-  {
-    columnId: "accountName",
-    label: "Account",
-    options: Array.from(new Set(transactionRows.map((row) => row.accountName))).map(
-      (value) => ({ label: value, value })
-    ),
-  },
-  {
-    columnId: "statusLabel",
-    label: "Status",
-    options: Object.values(statusLabels).map((value) => ({ label: value, value })),
-  },
-]
-
 export function FinanceTransactionsTable() {
+  const cashTransactions = useCollection("cashTransactions")
+  const cashAccounts = useCollection("cashAccounts")
+  const rows = React.useMemo<TransactionRow[]>(
+    () =>
+      cashTransactions.map((transaction) => ({
+        ...transaction,
+        accountName: cashAccounts.find((account) => account.id === transaction.accountId)?.name ?? transaction.accountId,
+        eventCode: transaction.eventId ?? "-",
+        typeLabel: typeLabels[transaction.type],
+        statusLabel: statusLabels[transaction.status],
+      })),
+    [cashTransactions, cashAccounts]
+  )
+  const filters = React.useMemo<DataTableFilter[]>(
+    () => [
+      {
+        columnId: "typeLabel",
+        label: "Transaction Type",
+        options: Object.values(typeLabels).map((value) => ({ label: value, value })),
+      },
+      {
+        columnId: "accountName",
+        label: "Account",
+        options: Array.from(new Set(rows.map((row) => row.accountName))).map(
+          (value) => ({ label: value, value })
+        ),
+      },
+      {
+        columnId: "statusLabel",
+        label: "Status",
+        options: Object.values(statusLabels).map((value) => ({ label: value, value })),
+      },
+    ],
+    [rows]
+  )
+
   return (
     <DataTable
       queryKey="finance-transactions"
-      data={transactionRows}
+      data={rows}
       columns={
         txColumns as Array<
           ColumnDef<DataTableFeatures, TransactionRow, unknown>
@@ -129,7 +135,7 @@ export function FinanceTransactionsTable() {
       enableGlobalSearch
       searchPlaceholder="Search transactions, counterparties, references..."
       enableFilter
-      filters={txFilters}
+      filters={filters}
       enablePagination
       pageSize={10}
       classNames={{
@@ -145,13 +151,6 @@ type JournalRow = JournalEntry & {
   totalCredit: number
   eventCode: string
 }
-
-const journalRows: JournalRow[] = journalEntries.map((journal) => ({
-  ...journal,
-  totalDebit: journal.lines.reduce((total, line) => total + line.debit, 0),
-  totalCredit: journal.lines.reduce((total, line) => total + line.credit, 0),
-  eventCode: journal.eventId ?? "-",
-}))
 
 const journalHelper = createColumnHelper<DataTableFeatures, JournalRow>()
 
@@ -191,29 +190,43 @@ const journalColumns = journalHelper.columns([
   }),
 ])
 
-const journalFilters: DataTableFilter[] = [
-  {
-    columnId: "period",
-    label: "Periods",
-    options: Array.from(new Set(journalEntries.map((journal) => journal.period))).map(
-      (value) => ({ label: value, value })
-    ),
-  },
-  {
-    columnId: "status",
-    label: "Posting Status",
-    options: ["Draft", "Approved", "Posted", "Reversed"].map((value) => ({
-      label: value,
-      value,
-    })),
-  },
-]
-
 export function JournalsTable() {
+  const journalEntries = useCollection("journalEntries")
+  const rows = React.useMemo<JournalRow[]>(
+    () =>
+      journalEntries.map((journal) => ({
+        ...journal,
+        totalDebit: journal.lines.reduce((total, line) => total + line.debit, 0),
+        totalCredit: journal.lines.reduce((total, line) => total + line.credit, 0),
+        eventCode: journal.eventId ?? "-",
+      })),
+    [journalEntries]
+  )
+  const filters = React.useMemo<DataTableFilter[]>(
+    () => [
+      {
+        columnId: "period",
+        label: "Periods",
+        options: Array.from(new Set(journalEntries.map((journal) => journal.period))).map(
+          (value) => ({ label: value, value })
+        ),
+      },
+      {
+        columnId: "status",
+        label: "Posting Status",
+        options: ["Draft", "Approved", "Posted", "Reversed"].map((value) => ({
+          label: value,
+          value,
+        })),
+      },
+    ],
+    [journalEntries]
+  )
+
   return (
     <DataTable
       queryKey="finance-journals"
-      data={journalRows}
+      data={rows}
       columns={
         journalColumns as Array<
           ColumnDef<DataTableFeatures, JournalRow, unknown>
@@ -223,7 +236,7 @@ export function JournalsTable() {
       enableGlobalSearch
       searchPlaceholder="Search journals, descriptions, events..."
       enableFilter
-      filters={journalFilters}
+      filters={filters}
       enablePagination
       pageSize={10}
       classNames={{

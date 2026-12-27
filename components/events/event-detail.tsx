@@ -1,4 +1,7 @@
+"use client"
+
 import Link from "next/link"
+import { Trash2 } from "lucide-react"
 import {
   ArrowLeft,
   Banknote,
@@ -28,21 +31,14 @@ import {
   DirectCostFormSheet,
   EventFormSheet,
   EventStageActions,
-  MovementFormSheet,
+  ConsumableFormSheet,
   PaymentFormDialog,
   RentalFormSheet,
-  RequirementFormSheet,
-  ReservationFormSheet,
 } from "@/components/forms/forms"
 import { SectionAction, SectionHeader } from "@/components/common/section-header"
+import { budgetLineActual, eventActual, markConflicts } from "@/lib/event-costing"
 import { EventAssetTable } from "@/components/events/event-asset-table"
-import { EventBudgetTable } from "@/components/events/event-budget-table"
-import { EventCostingTable } from "@/components/events/event-costing-table"
-import {
-  EventMovementTable,
-  EventRentalTable,
-} from "@/components/events/event-item-tables"
-import { EventRequirementTable } from "@/components/events/event-requirement-table"
+import { EventConsumableTable } from "@/components/events/event-item-tables"
 import { EventV2ActionMenu } from "@/components/events/event-v2-action-menu"
 import { EventV2Tabs } from "@/components/events/event-v2-tabs"
 import { SimpleTable } from "@/components/common/simple-table"
@@ -53,18 +49,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { assetReservations, assetUsages, assets } from "@/lib/dummy-data/assets"
-import { events } from "@/lib/dummy-data/events"
-import {
-  cashTransactions,
-  customerDeposits,
-  customerInvoices,
-  journalEntries,
-} from "@/lib/dummy-data/finance"
-import { inventoryMovements } from "@/lib/dummy-data/inventory"
-import { costCategories, getCustomerById, getVendorById } from "@/lib/dummy-data/master"
-import { rentalOrders } from "@/lib/dummy-data/purchasing"
-import type { EventRecord } from "@/lib/dummy-data/types"
+import { updateCollection, useCollection } from "@/lib/store"
+import type {
+  AssetUsage,
+  EventRecord,
+  RentalOrder,
+} from "@/lib/dummy-data/types"
 import {
   formatCompactIDR,
   formatDate,
@@ -132,7 +122,32 @@ export function EventDetailView({
   event: EventRecord
   variant?: "default" | "v2"
 }) {
-  const customer = getCustomerById(event.customerId)
+  const assetUsages = useCollection("assetUsages")
+  const assets = useCollection("assets")
+  const cashTransactions = useCollection("cashTransactions")
+  const customerDeposits = useCollection("customerDeposits")
+  const customerInvoices = useCollection("customerInvoices")
+  const journalEntries = useCollection("journalEntries")
+  const rentalOrders = useCollection("rentalOrders")
+  const costCategories = useCollection("costCategories")
+  const customers = useCollection("customers")
+  const vendors = useCollection("vendors")
+  const customer = customers.find((item) => item.id === event.customerId)
+
+  const patchEvent = (patch: Partial<EventRecord>) =>
+    updateCollection("events", (rows) =>
+      rows.map((row) => (row.id === event.id ? { ...row, ...patch } : row))
+    )
+  const saveUsages = (rows: AssetUsage[]) =>
+    updateCollection("assetUsages", (all) =>
+      markConflicts(
+        [
+          ...all.filter((row) => row.eventId !== event.id),
+          ...rows.map((row) => ({ ...row, eventId: row.eventId || event.id })),
+        ],
+        assets
+      )
+    )
   const latestContract =
     event.contractVersions[event.contractVersions.length - 1]
   const totalDiscount = event.contractVersions.reduce(
@@ -147,19 +162,17 @@ export function EventDetailView({
     (total, line) => total + line.revisedAmount,
     0
   )
-  const actualTotal = event.budgetLines.reduce(
-    (total, line) => total + line.actualAmount,
-    0
-  )
+  const actualTotal = eventActual(event, assetUsages, rentalOrders)
+  const actualOf = (line: EventRecord["budgetLines"][number]) =>
+    budgetLineActual(line, event, assetUsages, rentalOrders)
+  const totalActual = actualTotal
 
-  const eventReservations = assetReservations.filter(
-    (reservation) => reservation.eventId === event.id
-  )
   const eventUsages = assetUsages.filter((usage) => usage.eventId === event.id)
-  const eventMovements = inventoryMovements.filter(
-    (movement) => movement.eventId === event.id
-  )
   const eventRentals = rentalOrders.filter((order) => order.eventId === event.id)
+  const deleteRental = (id: string) => {
+    if (!window.confirm("Hapus rental ini? Tindakan ini tidak bisa dibatalkan.")) return
+    updateCollection("rentalOrders", (rows) => rows.filter((row) => row.id !== id))
+  }
   const eventInvoices = customerInvoices.filter(
     (invoice) => invoice.eventId === event.id
   )
@@ -216,7 +229,7 @@ export function EventDetailView({
         <SectionHeader
           title="Contract Version History"
           action={
-            <ContractFormSheet
+            <ContractFormSheet eventId={event.id}
               trigger={
                 <SectionAction icon={Pencil}>Revise Contract</SectionAction>
               }
@@ -260,7 +273,7 @@ export function EventDetailView({
         <SectionHeader
           title="Payment Schedule"
           action={
-            <ContractFormSheet
+            <ContractFormSheet eventId={event.id}
               trigger={<SectionAction>Set Terms</SectionAction>}
             />
           }
@@ -318,306 +331,149 @@ export function EventDetailView({
           }
         />
       </div>
-      {variant === "v2" ? (
-        <EventBudgetTable rows={event.budgetLines} />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <SectionHeader
-            title="Budget by Category"
-            action={
-              <BudgetLineFormSheet
-                trigger={
-                  <SectionAction icon={Plus}>
-                    Add Budget Line
-                  </SectionAction>
-                }
-              />
-            }
-          />
-          <SimpleTable
-            rows={event.budgetLines}
-            getRowKey={(row) => row.id}
-            columns={[
-              {
-                key: "category",
-                header: "Category",
-                cell: (row) => categoryName(row.categoryId),
+      <div className="flex flex-col gap-2">
+        <SectionHeader
+          title="Budget by Category"
+          action={
+            <BudgetLineFormSheet eventId={event.id}
+              trigger={
+                <SectionAction icon={Plus}>
+                  Add Budget Line
+                </SectionAction>
+              }
+            />
+          }
+        />
+        <SimpleTable
+          rows={event.budgetLines}
+          getRowKey={(row) => row.id}
+          columns={[
+            {
+              key: "category",
+              header: "Category",
+              cell: (row) => categoryName(row.categoryId),
+            },
+            {
+              key: "description",
+              header: "Description",
+              cell: (row) => row.description,
+            },
+            {
+              key: "baseline",
+              header: "Baseline",
+              cell: (row) => formatIDR(row.baselineAmount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "revised",
+              header: "Revised",
+              cell: (row) => formatIDR(row.revisedAmount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "actual",
+              header: "Actual",
+              cell: (row) => formatIDR(actualOf(row)),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "variance",
+              header: "Variance",
+              cell: (row) => {
+                const variance = actualOf(row) - row.baselineAmount
+                return (
+                  <span
+                    className={cn(
+                      "tabular-nums",
+                      variance > 0 ? "text-red-600" : "text-emerald-600"
+                    )}
+                  >
+                    {variance > 0 ? "+" : ""}
+                    {formatIDR(variance)}
+                  </span>
+                )
               },
-              {
-                key: "description",
-                header: "Description",
-                cell: (row) => row.description,
-              },
-              {
-                key: "baseline",
-                header: "Baseline",
-                cell: (row) => formatIDR(row.baselineAmount),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "revised",
-                header: "Revised",
-                cell: (row) => formatIDR(row.revisedAmount),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "actual",
-                header: "Actual",
-                cell: (row) => formatIDR(row.actualAmount),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "variance",
-                header: "Variance",
-                cell: (row) => {
-                  const variance = row.actualAmount - row.baselineAmount
-                  return (
-                    <span
-                      className={cn(
-                        "tabular-nums",
-                        variance > 0 ? "text-red-600" : "text-emerald-600"
-                      )}
-                    >
-                      {variance > 0 ? "+" : ""}
-                      {formatIDR(variance)}
-                    </span>
-                  )
-                },
-                className: "text-right",
-              },
-            ]}
-          />
-        </div>
-      )}
+              className: "text-right",
+            },
+          ]}
+        />
+      </div>
     </div>
   )
 
   const itemsTab = (
     <div className="flex flex-col gap-4">
-      {variant === "v2" ? (
-        <EventRequirementTable rows={event.requirements} />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <SectionHeader
-            title="Requirements & Actuals"
-            action={
-              <RequirementFormSheet
-                trigger={
-                  <SectionAction icon={Plus}>Add Requirement</SectionAction>
-                }
-              />
-            }
-          />
-          <SimpleTable
-            rows={event.requirements}
-            getRowKey={(row) => row.id}
-            columns={[
-              {
-                key: "type",
-                header: "Type",
-                cell: (row) => (
-                  <Badge variant="secondary-indigo">
-                    {formatLabel(row.type)}
-                  </Badge>
-                ),
-              },
-              { key: "name", header: "Name", cell: (row) => row.name },
-              {
-                key: "planned",
-                header: "Planned",
-                cell: (row) => row.plannedQty,
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "actual",
-                header: "Actual",
-                cell: (row) => row.actualQty,
-                className: "text-right tabular-nums",
-              },
-              { key: "unit", header: "Unit", cell: (row) => row.unit },
-              {
-                key: "unitCost",
-                header: "Unit Price",
-                cell: (row) => (row.unitCost ? formatIDR(row.unitCost) : "-"),
-                className: "text-right tabular-nums",
-              },
-            ]}
-          />
-        </div>
-      )}
 
-      {variant === "v2" ? (
-        <EventAssetTable
-          reservations={eventReservations}
-          usages={eventUsages}
-        />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <SectionHeader
-            title="Asset Reservations & Usage"
-            action={
-              <ReservationFormSheet
-                trigger={
-                  <SectionAction icon={Plus}>Create Reservation</SectionAction>
-                }
-              />
-            }
-          />
-          <SimpleTable
-            rows={eventReservations}
-            getRowKey={(row) => row.id}
-            emptyMessage="No asset reservations for this event yet."
-            columns={[
-              {
-                key: "asset",
-                header: "Assets",
-                cell: (row) => assetName(row.assetId),
-              },
-              {
-                key: "period",
-                header: "Period",
-                cell: (row) =>
-                  `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
-              },
-              {
-                key: "qty",
-                header: "Qty",
-                cell: (row) => row.qty,
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "status",
-                header: "Status",
-                cell: (row) => (
-                  <StatusBadge status={row.conflict ? "conflict" : row.status} />
-                ),
-              },
-            ]}
-          />
-          {eventUsages.length > 0 && (
-            <SimpleTable
-              rows={eventUsages}
-              getRowKey={(row) => row.id}
-              columns={[
-                {
-                  key: "asset",
-                  header: "Assets",
-                  cell: (row) => assetName(row.assetId),
-                },
-                {
-                  key: "out",
-                  header: "Sign out",
-                  cell: (row) => formatDate(row.outDate),
-                },
-                {
-                  key: "return",
-                  header: "Back",
-                  cell: (row) =>
-                    row.returnDate ? formatDate(row.returnDate) : "Not returned yet",
-                },
-                {
-                  key: "condition",
-                  header: "Condition",
-                  cell: (row) =>
-                    row.conditionOnReturn ? (
-                      <StatusBadge status={row.conditionOnReturn} />
-                    ) : (
-                      "-"
-                    ),
-                },
-              ]}
-            />
-          )}
-        </div>
+      <EventAssetTable
+        rows={eventUsages}
+        onRowsChange={saveUsages}
+        budgetOptions={event.budgetLines.map((line) => ({ label: categoryName(line.categoryId), value: line.id }))}
+      />
 
-      )}
+      <EventConsumableTable
+        rows={event.consumables ?? []}
+        budgetLines={event.budgetLines}
+        onRowsChange={(consumables) => patchEvent({ consumables })}
+      />
 
-      {variant === "v2" ? (
-        <EventMovementTable rows={eventMovements} />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <SectionHeader
-            title="Consumable Movements"
-            action={
-              <MovementFormSheet
-                trigger={
-                  <SectionAction icon={Plus}>Record Movement</SectionAction>
-                }
-              />
-            }
-          />
-          <SimpleTable
-            rows={eventMovements}
-            getRowKey={(row) => row.id}
-            emptyMessage="No consumable movements for this event yet."
-            columns={[
-              {
-                key: "date",
-                header: "Date",
-                cell: (row) => formatDate(row.date),
-              },
-              { key: "sku", header: "SKU", cell: (row) => row.sku },
-              { key: "type", header: "Type", cell: (row) => row.type },
-              {
-                key: "qty",
-                header: "Qty",
-                cell: (row) => formatQty(row.qtyScaled, "unit"),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "value",
-                header: "Value",
-                cell: (row) => formatIDR(row.value),
-                className: "text-right tabular-nums",
-              },
-              { key: "ref", header: "Reference", cell: (row) => row.reference },
-            ]}
-          />
-        </div>
-
-      )}
-
-      {variant === "v2" ? (
-        <EventRentalTable rows={eventRentals} />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <SectionHeader title="Vendor Rentals" action={
-            <RentalFormSheet
+      <div className="flex flex-col gap-2">
+        <SectionHeader
+          title="Vendor Rentals"
+          action={
+            <RentalFormSheet eventId={event.id}
               trigger={<SectionAction icon={Plus}>Create Rental</SectionAction>}
             />
-          } />
-          <SimpleTable
-            rows={eventRentals}
-            getRowKey={(row) => row.id}
-            emptyMessage="No vendor rentals for this event yet."
-            columns={[
-              { key: "number", header: "Rental No.", cell: (row) => row.number },
-              {
-                key: "vendor",
-                header: "Vendor",
-                cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
+          }
+        />
+        <SimpleTable
+          rows={eventRentals}
+          getRowKey={(row) => row.id}
+          emptyMessage="No vendor rentals for this event yet."
+          columns={[
+            { key: "number", header: "Rental No.", cell: (row) => row.number },
+            {
+              key: "budget",
+              header: "Budget Line",
+              cell: (row) => {
+                const line = event.budgetLines.find((item) => item.id === row.budgetLineId)
+                return line ? categoryName(line.categoryId) : "-"
               },
-              {
-                key: "period",
-                header: "Period",
-                cell: (row) =>
-                  `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
-              },
-              {
-                key: "total",
-                header: "Total",
-                cell: (row) => formatIDR(row.total),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "status",
-                header: "Status",
-                cell: (row) => <StatusBadge status={row.status} />,
-              },
-            ]}
-          />
-        </div>
-      )}
+            },
+            {
+              key: "vendor",
+              header: "Vendor",
+              cell: (row) => vendors.find((vendor) => vendor.id === row.vendorId)?.name ?? row.vendorId,
+            },
+            {
+              key: "period",
+              header: "Period",
+              cell: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+            },
+            {
+              key: "total",
+              header: "Total",
+              cell: (row) => formatIDR(row.total),
+              className: "text-right tabular-nums",
+            },
+            { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            {
+              key: "actions",
+              header: "Aksi",
+              cell: (row) => (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Hapus rental"
+                  onClick={() => deleteRental(row.id)}
+                >
+                  <Trash2 />
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </div>
     </div>
   )
 
@@ -627,7 +483,7 @@ export function EventDetailView({
         <InfoStat label="Baseline Budget" value={formatCompactIDR(event.budgetBaseline)} />
         <InfoStat
           label="Actual COGS"
-          value={formatCompactIDR(event.actualHpp)}
+          value={formatCompactIDR(totalActual)}
           description={
             event.recognizedRevenue > 0 ? "Recognized" : "Still PDP/Draft"
           }
@@ -640,12 +496,12 @@ export function EventDetailView({
           label="Margin"
           value={
             event.recognizedRevenue > 0
-              ? formatMargin(event.recognizedRevenue, event.actualHpp)
+              ? formatMargin(event.recognizedRevenue, totalActual)
               : "-"
           }
           description={
             event.recognizedRevenue > 0
-              ? formatCompactIDR(event.recognizedRevenue - event.actualHpp)
+              ? formatCompactIDR(event.recognizedRevenue - totalActual)
               : "No revenue recognized yet"
           }
         />
@@ -659,61 +515,54 @@ export function EventDetailView({
           budget or commitments are not actual COGS yet.
         </AlertDescription>
       </Alert>
-      {variant === "v2" ? (
-        <EventCostingTable
-          rows={event.budgetLines}
-          recognized={event.recognizedRevenue > 0}
+      <div className="flex flex-col gap-2">
+        <SectionHeader
+          title="Direct Cost Details"
+          action={
+            <DirectCostFormSheet eventId={event.id}
+              trigger={
+                <SectionAction icon={Plus}>
+                  Record Direct Cost
+                </SectionAction>
+              }
+            />
+          }
         />
-      ) : (
-        <div className="flex flex-col gap-2">
-          <SectionHeader
-            title="Direct Cost Details"
-            action={
-              <DirectCostFormSheet
-                trigger={
-                  <SectionAction icon={Plus}>
-                    Record Direct Cost
-                  </SectionAction>
-                }
-              />
-            }
-          />
-          <SimpleTable
-            rows={event.budgetLines}
-            getRowKey={(row) => row.id}
-            columns={[
-              {
-                key: "category",
-                header: "Category",
-                cell: (row) => categoryName(row.categoryId),
-              },
-              {
-                key: "description",
-                header: "Description",
-                cell: (row) => row.description,
-              },
-              {
-                key: "baseline",
-                header: "Budget",
-                cell: (row) => formatIDR(row.baselineAmount),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "actual",
-                header: "Actual",
-                cell: (row) => formatIDR(row.actualAmount),
-                className: "text-right tabular-nums",
-              },
-              {
-                key: "status",
-                header: "Cost Status",
-                cell: (row) =>
-                  event.recognizedRevenue > 0 ? "HPP" : "PDP / Draft",
-              },
-            ]}
-          />
-        </div>
-      )}
+        <SimpleTable
+          rows={event.budgetLines}
+          getRowKey={(row) => row.id}
+          columns={[
+            {
+              key: "category",
+              header: "Category",
+              cell: (row) => categoryName(row.categoryId),
+            },
+            {
+              key: "description",
+              header: "Description",
+              cell: (row) => row.description,
+            },
+            {
+              key: "baseline",
+              header: "Budget",
+              cell: (row) => formatIDR(row.baselineAmount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "actual",
+              header: "Actual",
+              cell: (row) => formatIDR(actualOf(row)),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "status",
+              header: "Cost Status",
+              cell: (row) =>
+                event.recognizedRevenue > 0 ? "HPP" : "PDP / Draft",
+            },
+          ]}
+        />
+      </div>
     </div>
   )
 
@@ -803,7 +652,7 @@ export function EventDetailView({
         <SectionHeader
           title="Event Payments"
           action={
-            <PaymentFormDialog
+            <PaymentFormDialog eventId={event.id}
               trigger={
                 <SectionAction icon={Wallet}>Record Payment</SectionAction>
               }
@@ -916,6 +765,7 @@ export function EventDetailView({
                 Return
               </Link>
               <EventV2ActionMenu
+                eventId={event.id}
                 initialValues={{
                   customerId: event.customerId,
                   type: event.type,
@@ -1060,16 +910,16 @@ export function EventDetailView({
                 {formatIDR(event.recognizedRevenue)}
               </V2InfoRow>
               <V2InfoRow label="Actual COGS">
-                {formatIDR(event.actualHpp)}
+                {formatIDR(totalActual)}
               </V2InfoRow>
               <V2InfoRow label="Gross Profit">
                 {event.recognizedRevenue > 0
-                  ? formatIDR(event.recognizedRevenue - event.actualHpp)
+                  ? formatIDR(event.recognizedRevenue - totalActual)
                   : "-"}
               </V2InfoRow>
               <V2InfoRow label="Margin">
                 {event.recognizedRevenue > 0
-                  ? formatMargin(event.recognizedRevenue, event.actualHpp)
+                  ? formatMargin(event.recognizedRevenue, totalActual)
                   : "-"}
               </V2InfoRow>
               <V2InfoRow label="Receivables">
@@ -1186,6 +1036,7 @@ export function EventDetailView({
       topContent={
         <div className="flex flex-wrap items-center gap-2 border-b pb-4">
           <EventFormSheet
+            recordId={event.id}
             trigger={
               <Button variant="secondary">
                 <Pencil />
@@ -1204,7 +1055,7 @@ export function EventDetailView({
               notes: event.notes ?? "",
             }}
           />
-          <EventStageActions />
+          <EventStageActions eventId={event.id} />
         </div>
       }
       tabs={[

@@ -12,22 +12,12 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import { assets } from "@/lib/dummy-data/assets"
-import { journalEntries } from "@/lib/dummy-data/finance"
-import { consumableItems } from "@/lib/dummy-data/inventory"
-import { events } from "@/lib/dummy-data/events"
-import { vendors } from "@/lib/dummy-data/master"
-import { purchaseOrders, rentalOrders } from "@/lib/dummy-data/purchasing"
+import { useDb, type Db } from "@/lib/store"
 
 const segmentLabels: Record<string, string> = {
   dashboard: "Dashboard",
   events: "Event",
   customers: "Customers",
-  inventory: "Inventory",
-  items: "Items",
-  movements: "Stock Movements",
-  opname: "Stock Count",
-  warehouse: "Warehouse / Field",
   purchasing: "Purchasing & Vendors",
   orders: "Orders",
   receipts: "Receipts",
@@ -61,7 +51,7 @@ const tabLabels: Record<string, Record<string, string>> = {
   dashboard: {
     events: "Events",
     finance: "Finance",
-    inventory: "Inventory",
+    assets: "Assets",
   },
   events: {
     events: "All Events",
@@ -72,13 +62,6 @@ const tabLabels: Record<string, Record<string, string>> = {
     costing: "Actuals & COGS",
     billing: "Invoices & Payments",
     history: "History",
-  },
-  inventory: {
-    overview: "Overview",
-    items: "Items (SKU)",
-    movements: "Stock Movements",
-    opname: "Stock Count",
-    warehouse: "Warehouse / Field",
   },
   purchasing: {
     overview: "Overview",
@@ -107,7 +90,6 @@ const tabLabels: Record<string, Record<string, string>> = {
   },
   reports: {
     events: "By Event",
-    inventory: "Inventory",
     balances: "Aging",
     "profit-loss": "Profit & Loss",
     "balance-sheet": "Balance Sheet",
@@ -126,7 +108,6 @@ const tabLabels: Record<string, Record<string, string>> = {
 const defaultTabs: Record<string, string> = {
   dashboard: "events",
   events: "events",
-  inventory: "overview",
   purchasing: "overview",
   finance: "overview",
   assets: "list",
@@ -135,14 +116,14 @@ const defaultTabs: Record<string, string> = {
 }
 
 const segmentTabRedirects: Record<string, string> = {
-  "/inventory/items": "/inventory?tabs=items",
   "/purchasing/orders": "/purchasing?tabs=orders",
   "/purchasing/rentals": "/purchasing?tabs=rentals",
   "/purchasing/vendors": "/purchasing?tabs=vendors",
   "/finance/journals": "/finance?tabs=journals",
 }
 
-function getDetailLabel(segments: string[]): string | undefined {
+function getDetailLabel(db: Db, segments: string[]): string | undefined {
+  const { assets, journalEntries, events, vendors, purchaseOrders, rentalOrders } = db
   const [root, second, third] = segments
 
   if (root === "events" && segments.length === 2) {
@@ -151,13 +132,6 @@ function getDetailLabel(segments: string[]): string | undefined {
       (item) => item.id === eventKey || item.code === eventKey
     )
     return event ? `${event.code} - ${event.customerName}` : undefined
-  }
-
-  if (root === "inventory" && second === "items" && third) {
-    const item = consumableItems.find(
-      (entry) => entry.id === third || entry.sku === third
-    )
-    return item ? `${item.sku} - ${item.name}` : undefined
   }
 
   if (root === "purchasing" && second === "orders" && third) {
@@ -204,6 +178,7 @@ type Crumb = {
 }
 
 export function AppBreadcrumb() {
+  const db = useDb()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const segments = pathname.split("/").filter(Boolean)
@@ -242,7 +217,7 @@ export function AppBreadcrumb() {
       const isLast = index === segments.length - 1
 
       if (isLast) {
-        const detailLabel = getDetailLabel(segments)
+        const detailLabel = getDetailLabel(db, segments)
         const pageTabs = tabLabels[root]
         const tabLabel = activeTab ? pageTabs?.[activeTab] : undefined
 

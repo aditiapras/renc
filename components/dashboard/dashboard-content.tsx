@@ -1,5 +1,7 @@
 "use client"
 
+import { useDb } from "@/lib/store"
+
 import * as React from "react"
 import Link from "next/link"
 import { useQueryState } from "nuqs"
@@ -36,19 +38,19 @@ import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { assetReservations } from "@/lib/dummy-data/assets"
-import { events } from "@/lib/dummy-data/events"
-import { customerDeposits } from "@/lib/dummy-data/finance"
-import { getVendorById } from "@/lib/dummy-data/master"
-import { rentalOrders } from "@/lib/dummy-data/purchasing"
 import {
   getAssetSummary,
   getDashboardSummary,
-  getInventorySummary,
   getPayableSummary,
   getReceivableSummary,
 } from "@/lib/dummy-data/reports"
 import { formatCompactIDR, formatQty } from "@/lib/format"
+
+function useDashboardData() {
+  const db = useDb()
+  const getVendorById = (id: string) => db.vendors.find((vendor) => vendor.id === id)
+  return { ...db, getVendorById }
+}
 
 function DashboardEventStats({
   summary,
@@ -57,6 +59,7 @@ function DashboardEventStats({
   summary: ReturnType<typeof getDashboardSummary>
   showFinancials: boolean
 }) {
+  const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
   const activeStatuses = new Set([
     "Confirmed",
     "Preparation",
@@ -245,6 +248,7 @@ function DashboardFinanceStats({
   payable: ReturnType<typeof getPayableSummary>
   openBalanceTotal: number
 }) {
+  const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
   const finance = summary.finance
   const revenue = finance.profitLoss.revenue
   const cogs = finance.profitLoss.cogs
@@ -460,234 +464,23 @@ function DashboardFinanceStats({
   )
 }
 
-function DashboardInventoryStats({
-  inventory,
-  assets,
-}: {
-  inventory: ReturnType<typeof getInventorySummary>
-  assets: ReturnType<typeof getAssetSummary>
-}) {
-  const healthySku = inventory.totalSku - inventory.lowStockCount
-  const healthyPercent = inventory.totalSku
-    ? Math.round((healthySku / inventory.totalSku) * 100)
-    : 0
-  const lowPercent = inventory.totalSku
-    ? Math.round((inventory.lowStockCount / inventory.totalSku) * 100)
-    : 0
-  const assetsOutPercent = assets.totalAssets
-    ? Math.round((assets.assetsOut / assets.totalAssets) * 100)
-    : 0
-  const conflictPercent = assets.activeReservations
-    ? Math.min(
-      100,
-      Math.round(
-        (assets.conflictReservations / assets.activeReservations) * 100
-      )
-    )
-    : 0
-  const rentalPercent = rentalOrders.length
-    ? Math.round((assets.activeRentals / rentalOrders.length) * 100)
-    : 0
-
-  return (
-    <div className="grid gap-4 border-b pb-4 sm:grid-cols-2 lg:grid-cols-3">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Inventory Value</p>
-          <Badge variant="outline-slate">{inventory.totalSku} SKU</Badge>
-        </div>
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">
-          {formatCompactIDR(inventory.totalValue)}
-        </p>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Healthy stock</span>
-            <span className="tabular-nums">
-              {healthySku}/{inventory.totalSku} SKU
-            </span>
-          </div>
-          <Progress
-            value={healthyPercent}
-            className="[&_[data-slot=progress-indicator]]:bg-sky-500 [&_[data-slot=progress-track]]:h-1.5"
-          />
-          <p className="text-xs text-muted-foreground">
-            {healthyPercent}% SKU di atas minimum.{" "}
-            <Link
-              href="/inventory?tabs=items"
-              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-            >
-              View SKUs
-            </Link>
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Low Stock</p>
-          <Badge
-            variant={
-              inventory.lowStockCount > 0
-                ? "secondary-rose"
-                : "secondary-emerald"
-            }
-          >
-            {inventory.lowStockCount} SKU
-          </Badge>
-        </div>
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">
-          {inventory.lowStockCount}
-        </p>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Rasio stok menipis</span>
-            <span className="tabular-nums">{lowPercent}%</span>
-          </div>
-          <Progress
-            value={lowPercent}
-            className="[&_[data-slot=progress-indicator]]:bg-amber-500 [&_[data-slot=progress-track]]:h-1.5"
-          />
-          <p className="text-xs text-muted-foreground">
-            {inventory.lowStockCount} SKUs need restock.{" "}
-            <Link
-              href="/inventory?tabs=items"
-              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-            >
-              Manage SKUs
-            </Link>
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Assets Out</p>
-          <Badge variant="outline-slate">
-            {assets.activeReservations} reservasi
-          </Badge>
-        </div>
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">
-          {assets.assetsOut}{" "}
-          <span className="text-sm font-normal text-muted-foreground">
-            assets out
-          </span>
-        </p>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Assets out</span>
-            <span className="tabular-nums">
-              {assets.assetsOut}/{assets.totalAssets}
-            </span>
-          </div>
-          <Progress
-            value={assetsOutPercent}
-            className="[&_[data-slot=progress-indicator]]:bg-sky-500 [&_[data-slot=progress-track]]:h-1.5"
-          />
-          <p className="text-xs text-muted-foreground">
-            {assets.activeReservations} reservasi active.{" "}
-            <Link
-              href="/assets?tabs=list"
-              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-            >
-              View assets
-            </Link>
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Bentrok Reservations</p>
-          <Badge
-            variant={
-              assets.conflictReservations > 0
-                ? "secondary-rose"
-                : "secondary-emerald"
-            }
-          >
-            {assets.conflictReservations} bentrok
-          </Badge>
-        </div>
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">
-          {assets.conflictReservations}{" "}
-          <span className="text-sm font-normal text-muted-foreground">
-            bentrok
-          </span>
-        </p>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Rasio bentrok</span>
-            <span className="tabular-nums">{conflictPercent}%</span>
-          </div>
-          <Progress
-            value={conflictPercent}
-            className="[&_[data-slot=progress-indicator]]:bg-rose-500 [&_[data-slot=progress-track]]:h-1.5"
-          />
-          <p className="text-xs text-muted-foreground">
-            Asset schedules overlap.{" "}
-            <Link
-              href="/assets?tabs=reservations"
-              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-            >
-              View reservations
-            </Link>
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Unreturned Rentals</p>
-          <Badge variant="outline-slate">{assets.activeRentals} in progress</Badge>
-        </div>
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">
-          {assets.activeRentals}{" "}
-          <span className="text-sm font-normal text-muted-foreground">
-            rental
-          </span>
-        </p>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Active rentals</span>
-            <span className="tabular-nums">
-              {assets.activeRentals}/{rentalOrders.length}
-            </span>
-          </div>
-          <Progress
-            value={rentalPercent}
-            className="[&_[data-slot=progress-indicator]]:bg-violet-500 [&_[data-slot=progress-track]]:h-1.5"
-          />
-          <p className="text-xs text-muted-foreground">
-            Order rental masih in progress.{" "}
-            <Link
-              href="/purchasing?tabs=rentals"
-              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-            >
-              View rentals
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function DashboardTabs() {
+  const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
+  const db = useDb()
   const [tab, setTab] = useQueryState("tabs", { defaultValue: "events" })
   const { role } = useRole()
-  const summary = getDashboardSummary()
-  const inventory = getInventorySummary()
-  const assets = getAssetSummary()
-  const receivable = getReceivableSummary("2026-08-31")
-  const payable = getPayableSummary("2026-08-31")
+  const summary = getDashboardSummary(db)
+  const assets = getAssetSummary(db)
+  const receivable = getReceivableSummary(db, "2026-08-31")
+  const payable = getPayableSummary(db, "2026-08-31")
 
   const canViewFinance = role !== "warehouse"
   const readOnly = role === "auditor"
   const openPayableTotal = payable.openBillTotal + payable.accruedTotal
   const openBalanceTotal =
     receivable.openInvoiceTotal + openPayableTotal
-  const conflictReservation = assetReservations.find(
-    (reservation) => reservation.conflict
+  const conflictReservation = assetUsages.find(
+    (usage) => usage.status === "conflict"
   )
   const activeRental = rentalOrders.find((order) => order.status === "active")
   const pageAction =
@@ -701,23 +494,13 @@ function DashboardTabs() {
       <TransactionFormSheet
         trigger={<SectionAction icon={Plus}>Record Transaction</SectionAction>}
       />
-    ) : (
-      <Button
-        variant="ghost"
-        nativeButton={false}
-        render={<Link href="/inventory?tabs=items" />}
-        className="text-muted-foreground hover:text-foreground"
-      >
-        <Package />
-        Manage Inventory
-      </Button>
-    )
+    ) : null
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Dashboard"
-        description="Operational summary of events, finance, and inventory for the decoration business."
+        description="Operational summary of events, finance, and assets for the decoration business."
         actions={pageAction}
       />
       {readOnly && (
@@ -735,7 +518,6 @@ function DashboardTabs() {
         <TabsList variant="muted">
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="finance">Finance</TabsTrigger>
-          <TabsTrigger value="inventory">Inventory</TabsTrigger>
         </TabsList>
 
         <TabsContent value="events" className="mt-2">
@@ -793,111 +575,13 @@ function DashboardTabs() {
           )}
         </TabsContent>
 
-        <TabsContent value="inventory" className="mt-2">
-          <div className="flex flex-col gap-4">
-            <DashboardInventoryStats inventory={inventory} assets={assets} />
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium">Low Stock</p>
-                  <Link
-                    href="/inventory?tabs=items"
-                    className={cn(
-                      buttonVariants({ variant: "ghost" })
-                    )}
-                  >
-                    Manage
-                    <ArrowRight className="size-3.5" />
-                  </Link>
-                </div>
-                <div className="mt-2 flex flex-col">
-                  {inventory.lowStockItems.map(({ item, qtyScaled }) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 border-b py-2.5 last:border-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium">
-                          {item.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.sku} · {item.category}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          {formatQty(qtyScaled, item.baseUnit)} / min{" "}
-                          {formatQty(item.minStockScaled, item.baseUnit)}
-                        </span>
-                        <Badge variant="secondary-amber">
-                          Below minimum
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                {conflictReservation && (
-                  <Alert variant="destructive">
-                    <TriangleAlert />
-                    <AlertTitle>Asset Reservation Conflict</AlertTitle>
-                    <AlertDescription>
-                      {conflictReservation.notes}{" "}
-                      <Link
-                        href="/assets?tabs=reservations"
-                        className="underline underline-offset-4"
-                      >
-                        View reservations
-                      </Link>
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {activeRental && (
-                  <Alert variant="warning">
-                    <Truck />
-                    <AlertTitle>Unreturned Rental</AlertTitle>
-                    <AlertDescription>
-                      {activeRental.number} -{" "}
-                      {getVendorById(activeRental.vendorId)?.name ?? "Vendor"} ·
-                      deposit{" "}
-                      {formatCompactIDR(activeRental.deposit)}.{" "}
-                      <Link
-                        href="/purchasing?tabs=rentals"
-                        className="underline underline-offset-4"
-                      >
-                        View rentals
-                      </Link>
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  <Link
-                    href="/inventory?tabs=movements"
-                    className={buttonVariants({ variant: "outline" })}
-                  >
-                    Stock Movements
-                  </Link>
-                  <Link
-                    href="/assets?tabs=list"
-                    className={buttonVariants({ variant: "outline" })}
-                  >
-                    Daftar Assets
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </TabsContent>
       </Tabs>
     </div>
   )
 }
 
 export function DashboardContent() {
+  const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
   return (
     <div className="flex flex-1 flex-col gap-4 mt-8">
       <React.Suspense fallback={null}>

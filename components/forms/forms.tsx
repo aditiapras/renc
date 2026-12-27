@@ -30,64 +30,117 @@ import {
 } from "@/components/forms/schema-form"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { assets } from "@/lib/dummy-data/assets"
-import { events } from "@/lib/dummy-data/events"
-import { accountingPeriods } from "@/lib/dummy-data/finance"
-import { consumableItems } from "@/lib/dummy-data/inventory"
-import {
-  cashAccounts,
-  costCategories,
-  customers,
-  ledgerAccounts,
-  locations,
-  vendors,
-} from "@/lib/dummy-data/master"
-import { formatLabel } from "@/lib/format"
+import type {
+  AssetRecord,
+  BudgetLine,
+  CashTransaction,
+  CostCategoryGroup,
+  DepreciationEntry,
+  EventRecord,
+  EventRequirement,
+  JournalEntry,
+  JournalLine,
+  LedgerAccount,
+  PurchaseLine,
+  ReceiptLine,
+  RentalItemLine,
+  VendorCategory,
+} from "@/lib/dummy-data/types"
+import { formatLabel, QTY_SCALE } from "@/lib/format"
+import { parseCsv } from "@/lib/csv"
+import { eventActual, markConflicts } from "@/lib/event-costing"
+import { createId, getDbSnapshot, updateCollection, useCollection } from "@/lib/store"
 
-const eventOptions = events.map((event) => ({
-  label: `${event.code} - ${event.customerName}`,
-  value: event.code,
-}))
+const today = () => new Date().toISOString().slice(0, 10)
+const num = (value?: string) => Number(value) || 0
+const text = (value?: string) => (value ?? "").trim()
+const yyyymm = () => today().slice(0, 7).replace("-", "")
 
-const customerOptions = customers.map((customer) => ({
-  label: customer.name,
-  value: customer.id,
-}))
+const nextNumber = (prefix: string, existing: string[]) => {
+  let n = existing.length + 1
+  while (existing.includes(`${prefix}${String(n).padStart(3, "0")}`)) n++
+  return `${prefix}${String(n).padStart(3, "0")}`
+}
 
-const vendorOptions = vendors.map((vendor) => ({
-  label: vendor.name,
-  value: vendor.id,
-}))
+function budgetLineOptions(
+  options: ReturnType<typeof useFormOptions>,
+  eventId?: string
+) {
+  return options.events
+    .filter((event) => !eventId || event.id === eventId)
+    .flatMap((event) =>
+      event.budgetLines.map((line) => ({
+        label: `${event.code} · ${options.costCategories.find((category) => category.id === line.categoryId)?.name ?? line.description}`,
+        value: line.id,
+      }))
+    )
+}
 
-const locationOptions = locations.map((location) => ({
-  label: location.name,
-  value: location.id,
-}))
-
-const cashAccountOptions = cashAccounts.map((account) => ({
-  label: account.name,
-  value: account.id,
-}))
-
-const categoryOptions = costCategories.map((category) => ({
-  label: category.name,
-  value: category.id,
-}))
-
-const ledgerAccountOptions = ledgerAccounts.map((account) => ({
-  label: `${account.code} - ${account.name}`,
-  value: account.id,
-}))
-
-const assetOptions = assets.map((asset) => ({
-  label: `${asset.code} - ${asset.name}`,
-  value: asset.id,
-}))
-
-const skuOptions = consumableItems.map((item) => ({
-  label: `${item.sku} - ${item.name}`,
-  value: item.id,
-}))
+function useFormOptions() {
+  const events = useCollection("events")
+  const customers = useCollection("customers")
+  const vendors = useCollection("vendors")
+  const locations = useCollection("locations")
+  const cashAccounts = useCollection("cashAccounts")
+  const costCategories = useCollection("costCategories")
+  const itemCategories = useCollection("itemCategories")
+  const units = useCollection("units")
+  const ledgerAccounts = useCollection("ledgerAccounts")
+  const assets = useCollection("assets")
+  const accountingPeriods = useCollection("accountingPeriods")
+  const customerInvoices = useCollection("customerInvoices")
+  const customerDeposits = useCollection("customerDeposits")
+  const purchaseOrders = useCollection("purchaseOrders")
+  const assetUsages = useCollection("assetUsages")
+  return {
+    purchaseOrders,
+    assetUsages,
+    events,
+    customers,
+    vendors,
+    locations,
+    cashAccounts,
+    costCategories,
+    itemCategories,
+    units,
+    itemCategoryOptions: itemCategories.map((category) => ({ label: category.name, value: category.name })),
+    unitOptions: units.map((unit) => ({ label: unit.name, value: unit.name })),
+    ledgerAccounts,
+    assets,
+    accountingPeriods,
+    customerInvoices,
+    customerDeposits,
+    eventOptions: events.map((event) => ({
+      label: `${event.code} - ${event.customerName}`,
+      value: event.id,
+    })),
+    customerOptions: customers.map((customer) => ({
+      label: customer.name,
+      value: customer.id,
+    })),
+    vendorOptions: vendors.map((vendor) => ({ label: vendor.name, value: vendor.id })),
+    locationOptions: locations.map((location) => ({
+      label: location.name,
+      value: location.id,
+    })),
+    cashAccountOptions: cashAccounts.map((account) => ({
+      label: account.name,
+      value: account.id,
+    })),
+    categoryOptions: costCategories.map((category) => ({
+      label: category.name,
+      value: category.id,
+    })),
+    ledgerAccountOptions: ledgerAccounts.map((account) => ({
+      label: `${account.code} - ${account.name}`,
+      value: account.id,
+    })),
+    assetOptions: assets.map((asset) => ({
+      label: `${asset.code} - ${asset.name}`,
+      value: asset.id,
+    })),
+  }
+}
 
 const labelOptions = (values: string[]) =>
   values.map((value) => ({ label: formatLabel(value), value }))
@@ -113,48 +166,58 @@ function FormTrigger({
 
 type TriggerProps = { trigger?: React.ReactNode }
 
+function patchEvent(eventId: string, patch: (event: EventRecord) => EventRecord) {
+  updateCollection("events", (rows) =>
+    rows.map((row) => (row.id === eventId ? patch(row) : row))
+  )
+}
+
 // ---------- Event ----------
 
-const eventFields: FormFieldDef[] = [
-  {
-    name: "customerId",
-    label: "Customers",
-    type: "select",
-    options: customerOptions,
-    defaultValue: customerOptions[0]?.value,
-  },
-  {
-    name: "type",
-    label: "Event Type",
-    type: "select",
-    options: labelOptions(["Wedding", "Engagement"]),
-    defaultValue: "Wedding",
-  },
-  { name: "eventDate", label: "Event Date", type: "date", required: true },
-  { name: "setupDate", label: "Setup Date", type: "date" },
-  { name: "teardownDate", label: "Teardown Date", type: "date" },
-  { name: "venue", label: "Venue", type: "textarea", placeholder: "Venue name", required: true, span: 2 },
-  { name: "contractValue", label: "Contract Value (Rp)", type: "number" },
-  { name: "budgetBaseline", label: "Baseline Budget (Rp)", type: "number" },
-  {
-    name: "notes",
-    label: "Notes",
-    type: "textarea",
-    placeholder: "Package, special requirements, etc.",
-    span: 2,
-  },
-]
+function EventFormFields(options: ReturnType<typeof useFormOptions>): FormFieldDef[] {
+  return [
+    {
+      name: "customerId",
+      label: "Customers",
+      type: "select",
+      options: options.customerOptions,
+    },
+    {
+      name: "type",
+      label: "Event Type",
+      type: "select",
+      options: labelOptions(["Wedding", "Engagement"]),
+      defaultValue: "Wedding",
+    },
+    { name: "eventDate", label: "Event Date", type: "date", required: true },
+    { name: "setupDate", label: "Setup Date", type: "date" },
+    { name: "teardownDate", label: "Teardown Date", type: "date" },
+    { name: "venue", label: "Venue", type: "textarea", placeholder: "Venue name", required: true, span: 2 },
+    { name: "contractValue", label: "Contract Value (Rp)", type: "number" },
+    { name: "budgetBaseline", label: "Baseline Budget (Rp)", type: "number" },
+    {
+      name: "notes",
+      label: "Notes",
+      type: "textarea",
+      placeholder: "Package, special requirements, etc.",
+      span: 2,
+    },
+  ]
+}
 
 export function EventFormSheet({
   trigger,
   initialValues,
+  recordId,
   open,
   onOpenChange,
 }: TriggerProps & {
   initialValues?: Record<string, string>
+  recordId?: string
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={
@@ -165,136 +228,118 @@ export function EventFormSheet({
       }
       title={initialValues ? "Edit Event" : "Create Event"}
       description="Fill in event details, setup and teardown schedule, venue, and estimated contract value."
-      fields={eventFields}
+      fields={EventFormFields(options)}
       initialValues={initialValues}
       columns={2}
       submitLabel="Save Event"
       open={open}
       onOpenChange={onOpenChange}
+      onSubmit={(values) => {
+        const customer = options.customers.find((item) => item.id === values.customerId)
+        const fields = {
+          customerId: values.customerId,
+          customerName: customer?.name ?? "",
+          type: values.type as EventRecord["type"],
+          eventDate: values.eventDate,
+          setupDate: values.setupDate,
+          teardownDate: values.teardownDate,
+          venue: text(values.venue),
+          contractValue: num(values.contractValue),
+          budgetBaseline: num(values.budgetBaseline),
+          notes: text(values.notes),
+        }
+        if (recordId) {
+          patchEvent(recordId, (row) => ({ ...row, ...fields }))
+          return
+        }
+        const prefix = values.type === "Engagement" ? "EN" : "WD"
+        const code = nextNumber(
+          prefix,
+          options.events.map((event) => event.code)
+        )
+        const record: EventRecord = {
+          id: code,
+          code,
+          ...fields,
+          operationalStatus: "Inquiry",
+          costReviewStatus: "Draft",
+          paymentStatus: "Unpaid",
+          postingStatus: "Draft",
+          actualHpp: 0,
+          recognizedRevenue: 0,
+          dpReceived: 0,
+          totalPaid: 0,
+          contractVersions: [],
+          paymentTerms: [],
+          budgetLines: [],
+          activities: [
+            {
+              id: createId("act"),
+              date: today(),
+              title: "Event dibuat",
+              description: "Event dibuat dari form.",
+              actor: "Event Admin",
+            },
+          ],
+        }
+        updateCollection("events", (rows) => [...rows, record])
+      }}
     />
   )
 }
 
-const contractFields: FormFieldDef[] = [
-  { name: "version", label: "Contract Version", type: "number", defaultValue: "2" },
-  { name: "date", label: "Contract Date", type: "date", required: true },
-  { name: "originalValue", label: "Original Value (Rp)", type: "number" },
-  { name: "discount", label: "Diskon (Rp)", type: "number" },
-  { name: "netValue", label: "Net Value (Rp)", type: "number" },
-  { name: "notes", label: "Revision Notes", type: "textarea", span: 2 },
-  { name: "dpAmount", label: "Nominal DP (Rp)", type: "number" },
-  { name: "dpDueDate", label: "Jatuh Tempo DP", type: "date" },
-  { name: "finalAmount", label: "Nominal Final Payment (Rp)", type: "number" },
-  { name: "finalDueDate", label: "Jatuh Tempo Final Payment", type: "date" },
-]
-
-export function ContractFormSheet({ trigger }: TriggerProps) {
+export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Pencil}>Revise Contract</FormTrigger>}
       title="Revise Contract & Terms"
       description="Save a new contract version with the payment schedule."
-      fields={contractFields}
+      fields={[
+        { name: "date", label: "Contract Date", type: "date", required: true },
+        { name: "originalValue", label: "Original Value (Rp)", type: "number" },
+        { name: "discount", label: "Diskon (Rp)", type: "number" },
+        { name: "netValue", label: "Net Value (Rp)", type: "number" },
+        { name: "notes", label: "Revision Notes", type: "textarea", span: 2 },
+        { name: "dpAmount", label: "Nominal DP (Rp)", type: "number" },
+        { name: "dpDueDate", label: "Jatuh Tempo DP", type: "date" },
+        { name: "finalAmount", label: "Nominal Final Payment (Rp)", type: "number" },
+        { name: "finalDueDate", label: "Jatuh Tempo Final Payment", type: "date" },
+      ]}
       columns={2}
       submitLabel="Save Contract"
-    />
-  )
-}
-
-export function BudgetLineFormSheet({ trigger }: TriggerProps) {
-  return (
-    <SchemaFormSheet
-      trigger={
-        trigger ?? (
-          <FormTrigger icon={Plus}>Add Budget Line</FormTrigger>
-        )
+      onSubmit={(values) =>
+        patchEvent(eventId, (event) => {
+          const originalValue = num(values.originalValue)
+          const discount = num(values.discount)
+          const netValue = num(values.netValue) || originalValue - discount
+          return {
+            ...event,
+            contractValue: netValue,
+            contractVersions: [
+              ...event.contractVersions,
+              {
+                id: createId("cv"),
+                version: event.contractVersions.length + 1,
+                date: values.date,
+                originalValue,
+                discount,
+                netValue,
+                notes: text(values.notes),
+              },
+            ],
+            paymentTerms: [
+              { id: createId("pt"), label: "DP", amount: num(values.dpAmount), dueDate: values.dpDueDate, status: "Unpaid" },
+              { id: createId("pt"), label: "Pelunasan", amount: num(values.finalAmount), dueDate: values.finalDueDate, status: "Unpaid" },
+            ],
+          }
+        })
       }
-      title="Add Budget Line"
-      description="Fill in the category, description, and budget amount for each cost category."
-      columns={2}
-      fields={[
-        {
-          name: "categoryId",
-          label: "Cost Category",
-          type: "select",
-          options: categoryOptions,
-          defaultValue: categoryOptions[0]?.value,
-        },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
-        { name: "baselineAmount", label: "Baseline (Rp)", type: "number" },
-        { name: "revisedAmount", label: "Revisi (Rp)", type: "number" },
-        { name: "actualAmount", label: "Actual (Rp)", type: "number" },
-      ]}
-      submitLabel="Save Budget"
     />
   )
 }
 
-export function RequirementFormSheet({ trigger }: TriggerProps) {
-  return (
-    <SchemaFormSheet
-      trigger={
-        trigger ?? <FormTrigger icon={Plus}>Add Requirement</FormTrigger>
-      }
-      title="Add Item & Rental Requirement"
-      description="Record asset, consumable, rental, or service requirements for the event."
-      columns={2}
-      fields={[
-        {
-          name: "type",
-          label: "Type",
-          type: "select",
-          options: labelOptions(["asset", "consumable", "rental", "service"]),
-          defaultValue: "asset",
-        },
-        { name: "name", label: "Item / Service Name", required: true },
-        { name: "plannedQty", label: "Qty Planned", type: "number" },
-        { name: "actualQty", label: "Qty Aktual", type: "number" },
-        { name: "unit", label: "Unit", placeholder: "unit / bundle / package" },
-        { name: "unitCost", label: "Unit Price (Rp)", type: "number" },
-      ]}
-      submitLabel="Save Requirement"
-    />
-  )
-}
-
-export function DirectCostFormSheet({ trigger }: TriggerProps) {
-  return (
-    <SchemaFormSheet
-      trigger={
-        trigger ?? (
-          <FormTrigger icon={Plus}>Record Direct Cost</FormTrigger>
-        )
-      }
-      title="Record Direct Cost"
-      description="Direct costs sit in WIP until the service is complete, then move to COGS."
-      columns={2}
-      fields={[
-        {
-          name: "categoryId",
-          label: "Cost Category",
-          type: "select",
-          options: categoryOptions,
-          defaultValue: categoryOptions[0]?.value,
-        },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
-        { name: "date", label: "Date", type: "date", required: true },
-        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
-        {
-          name: "status",
-          label: "Cost Status",
-          type: "select",
-          options: labelOptions(["Draft", "PDP", "HPP"]),
-          defaultValue: "PDP",
-        },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
-      ]}
-      submitLabel="Save Cost"
-    />
-  )
-}
-
-export function PaymentFormDialog({ trigger }: TriggerProps) {
+export function PaymentFormDialog({ trigger, eventId }: TriggerProps & { eventId: string }) {
+  const options = useFormOptions()
   return (
     <SchemaFormDialog
       trigger={trigger ?? <FormTrigger icon={Wallet}>Record Payment</FormTrigger>}
@@ -317,12 +362,39 @@ export function PaymentFormDialog({ trigger }: TriggerProps) {
           name: "accountId",
           label: "Destination Account",
           type: "select",
-          options: cashAccountOptions,
-          defaultValue: cashAccountOptions[0]?.value,
+          options: options.cashAccountOptions,
         },
         { name: "reference", label: "Reference", placeholder: "Transfer reference no." },
       ]}
       submitLabel="Save Payment"
+      onSubmit={(values) => {
+        const event = options.events.find((item) => item.id === eventId)
+        const amount = num(values.amount)
+        const isDp = values.type === "dp"
+        const transaction: CashTransaction = {
+          id: createId("cash"),
+          date: values.date,
+          type: "receipt",
+          accountId: values.accountId,
+          amount,
+          description: `${isDp ? "DP" : "Pelunasan"} ${event?.code ?? ""}`.trim(),
+          reference: text(values.reference),
+          eventId,
+          customerId: event?.customerId,
+          status: "posted",
+          cashFlowCategory: "operating",
+        }
+        updateCollection("cashTransactions", (rows) => [...rows, transaction])
+        patchEvent(eventId, (row) => {
+          const totalPaid = row.totalPaid + amount
+          return {
+            ...row,
+            totalPaid,
+            dpReceived: isDp ? row.dpReceived + amount : row.dpReceived,
+            paymentStatus: totalPaid >= row.contractValue ? "Paid" : "Partial",
+          }
+        })
+      }}
     />
   )
 }
@@ -335,6 +407,7 @@ function StageConfirm({
   variant = "default",
   className,
   asMenuItem = false,
+  onConfirm,
 }: {
   label: string
   title: string
@@ -343,6 +416,7 @@ function StageConfirm({
   variant?: React.ComponentProps<typeof Button>["variant"]
   className?: string
   asMenuItem?: boolean
+  onConfirm: (note: string) => void
 }) {
   const Icon = icon
   return (
@@ -370,15 +444,61 @@ function StageConfirm({
         },
       ]}
       submitLabel="Confirm"
+      onSubmit={(values) => onConfirm(text(values.note))}
     />
   )
 }
 
+export type StageKey = "confirm" | "complete" | "closeReview" | "cancel"
+
+export function runStageAction(key: StageKey, eventId: string, note: string) {
+  const logActivity = (title: string) => ({
+    id: createId("act"),
+    date: today(),
+    title,
+    description: note || title,
+    actor: "Event Admin",
+  })
+  patchEvent(eventId, (event) => {
+    if (key === "confirm") {
+      return {
+        ...event,
+        operationalStatus: "Confirmed",
+        activities: [...event.activities, logActivity("Kontrak dikonfirmasi")],
+      }
+    }
+    if (key === "complete") {
+      return {
+        ...event,
+        operationalStatus: "Completed",
+        recognizedRevenue: event.contractVersions.at(-1)?.netValue ?? event.contractValue,
+        actualHpp: eventActual(event, getDbSnapshot().assetUsages, getDbSnapshot().rentalOrders),
+        activities: [...event.activities, logActivity("Jasa selesai")],
+      }
+    }
+    if (key === "closeReview") {
+      return {
+        ...event,
+        costReviewStatus: "Closed",
+        activities: [...event.activities, logActivity("Review biaya ditutup")],
+      }
+    }
+    return {
+      ...event,
+      operationalStatus: "Cancelled",
+      cancellationRevenue: event.dpReceived,
+      activities: [...event.activities, logActivity("Event dibatalkan (DP hangus)")],
+    }
+  })
+}
+
 export function EventStageActions({
   asMenuItems = false,
+  eventId,
 }: {
   asMenuItems?: boolean
-} = {}) {
+  eventId: string
+}) {
   return (
     <>
       <StageConfirm
@@ -388,6 +508,7 @@ export function EventStageActions({
         title="Confirm Contract"
         description="Selling price and cost target will be locked as the contract version."
         variant="secondary"
+        onConfirm={(note) => runStageAction("confirm", eventId, note)}
       />
       <StageConfirm
         asMenuItem={asMenuItems}
@@ -396,6 +517,7 @@ export function EventStageActions({
         title="Complete Service"
         description="Revenue is recognized and WIP moves to COGS under policy."
         variant="secondary"
+        onConfirm={(note) => runStageAction("complete", eventId, note)}
       />
       <StageConfirm
         asMenuItem={asMenuItems}
@@ -404,6 +526,7 @@ export function EventStageActions({
         title="Close Cost Review"
         description="Event costing is locked once cost review is complete."
         variant="secondary"
+        onConfirm={(note) => runStageAction("closeReview", eventId, note)}
       />
       <StageConfirm
         asMenuItem={asMenuItems}
@@ -412,189 +535,162 @@ export function EventStageActions({
         title="Cancel Event (DP Forfeited)"
         description="Reservations are released, the deposit is recognized as cancellation revenue, and forfeited WIP costs are expensed separately."
         variant="secondary"
+        onConfirm={(note) => runStageAction("cancel", eventId, note)}
       />
     </>
   )
 }
 
-// ---------- Inventory ----------
-
-export function ItemFormSheet({
-  trigger,
-  initialValues,
-}: TriggerProps & { initialValues?: Record<string, string> }) {
+export function BudgetLineFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Add SKU</FormTrigger>}
-      title={initialValues ? "Edit Consumable SKU" : "Add Consumable SKU"}
-      description="Complete the consumable master data and opening balance per location."
-      initialValues={initialValues}
-      columns={2}
-      fields={[
-        { name: "sku", label: "SKU", placeholder: "BNG001", required: true },
-        { name: "name", label: "Item Name", required: true },
-        { name: "category", label: "Category", placeholder: "Bunga / Bahan Dasar" },
-        { name: "baseUnit", label: "Base Unit", placeholder: "bundle / piece" },
-        { name: "packageConversion", label: "Konversi Kemasan", placeholder: "1 box = 12 sticks", span: 2 },
-        { name: "minStock", label: "Minimum Stock", type: "number" },
-        { name: "averageCost", label: "Average Cost (Rp)", type: "number" },
-        {
-          name: "locationId",
-          label: "Opening Location",
-          type: "select",
-          options: locationOptions,
-          defaultValue: locationOptions[0]?.value,
-        },
-        { name: "openingStock", label: "Opening Stock", type: "number" },
-      ]}
-      submitLabel="Save SKU"
-    />
-  )
-}
-
-export function MovementFormSheet({ trigger }: TriggerProps) {
-  return (
-    <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={ArrowLeftRight}>Record Movement</FormTrigger>}
-      title="Record Stock Movement"
-      description="Choose a movement type: purchase, event issue, transfer, return, damage, or stock count adjustment."
-      columns={2}
-      fields={[
-        {
-          name: "type",
-          label: "Movement Type",
-          type: "select",
-          options: labelOptions([
-            "purchase_in",
-            "issue_event",
-            "transfer",
-            "return_event",
-            "damaged",
-            "opname_adjust",
-          ]),
-          defaultValue: "issue_event",
-        },
-        { name: "date", label: "Date", type: "date", required: true },
-        {
-          name: "skuId",
-          label: "SKU",
-          type: "select",
-          options: skuOptions,
-          defaultValue: skuOptions[0]?.value,
-        },
-        {
-          name: "locationId",
-          label: "Location",
-          type: "select",
-          options: locationOptions,
-          defaultValue: locationOptions[0]?.value,
-        },
-        {
-          name: "toLocationId",
-          label: "Destination Location (transfer)",
-          type: "select",
-          options: locationOptions,
-        },
-        { name: "qty", label: "Qty", type: "number", required: true },
-        {
-          name: "eventCode",
-          label: "Related Event",
-          type: "select",
-          options: eventOptions,
-        },
-        { name: "reference", label: "Reference", placeholder: "No. dokumen / sumber" },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
-      ]}
-      submitLabel="Save Movement"
-    />
-  )
-}
-
-export function OpnameFormSheet({ trigger }: TriggerProps) {
-  return (
-    <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={ClipboardCheck}>Start Stock Count</FormTrigger>}
-      title="Start Stock Count"
-      description="Enter the physical count to compare with system records."
-      columns={2}
-      fields={[
-        { name: "date", label: "Count Date", type: "date", required: true },
-        {
-          name: "locationId",
-          label: "Location",
-          type: "select",
-          options: locationOptions,
-          defaultValue: locationOptions[0]?.value,
-        },
-        {
-          name: "skuId",
-          label: "SKU",
-          type: "select",
-          options: skuOptions,
-          defaultValue: skuOptions[0]?.value,
-        },
-        { name: "physicalQty", label: "Qty Fisik", type: "number", required: true },
-        { name: "reason", label: "Variance Reason", type: "textarea", placeholder: "If there is a variance", span: 2 },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
-      ]}
-      submitLabel="Save Count"
-    />
-  )
-}
-
-export function OpnameApprovalDialog({ trigger }: TriggerProps) {
-  return (
-    <SchemaFormDialog
       trigger={
         trigger ?? (
-          <FormTrigger variant="outline">Setujui Koreksi</FormTrigger>
+          <FormTrigger icon={Plus}>Add Budget Line</FormTrigger>
         )
       }
-      title="Approve Stock Adjustment"
-      description="Approved adjustments create correction movements and audit trail entries."
+      title="Add Budget Line"
+      description="Fill in the category, description, and budget amount for each cost category."
+      columns={2}
       fields={[
-        { name: "approver", label: "Approver Name", required: true },
-        { name: "reason", label: "Approval Reason", type: "textarea" },
+        {
+          name: "categoryId",
+          label: "Cost Category",
+          type: "select",
+          options: options.categoryOptions,
+        },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "baselineAmount", label: "Baseline (Rp)", type: "number" },
+        { name: "revisedAmount", label: "Revisi (Rp)", type: "number" },
+        { name: "actualAmount", label: "Actual (Rp)", type: "number" },
       ]}
-      submitLabel="Approve"
+      submitLabel="Save Budget"
+      onSubmit={(values) =>
+        patchEvent(eventId, (event) => ({
+          ...event,
+          budgetLines: [
+            ...event.budgetLines,
+            {
+              id: createId("bl"),
+              categoryId: values.categoryId,
+              description: text(values.description),
+              baselineAmount: num(values.baselineAmount),
+              revisedAmount: num(values.revisedAmount),
+              actualAmount: num(values.actualAmount),
+            },
+          ],
+        }))
+      }
     />
   )
 }
 
-export function WarehouseMovementSheet({ trigger }: TriggerProps) {
+export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
+  const options = useFormOptions()
+  const event = options.events.find((item) => item.id === eventId)
+  const budgetOptions = (event?.budgetLines ?? []).map((line) => ({
+    label: options.costCategories.find((category) => category.id === line.categoryId)?.name ?? line.description,
+    value: line.id,
+  }))
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Package}>Record Item Out</FormTrigger>}
-      title="Record Item Out / Return"
-      description="Record items going out or coming back with their condition."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Add Consumable</FormTrigger>}
+      title="Add Consumable"
+      description="Catat barang consumable yang dibeli untuk event ini. Biayanya masuk ke budget line yang dipilih."
       columns={2}
       fields={[
-        {
-          name: "eventCode",
-          label: "Event",
-          type: "select",
-          options: eventOptions,
-          defaultValue: eventOptions[0]?.value,
-        },
-        { name: "item", label: "Item Name / Code", type: "textarea", required: true, span: 2 },
-        { name: "qty", label: "Qty", type: "number", required: true },
-        {
-          name: "condition",
-          label: "Condition",
-          type: "select",
-          options: labelOptions(["good", "damaged", "lost"]),
-          defaultValue: "good",
-        },
+        { name: "date", label: "Date", type: "date", required: true },
+        { name: "category", label: "Kategori barang", type: "select", options: options.itemCategoryOptions, required: true },
+        { name: "name", label: "Nama barang", required: true, span: 2 },
+        { name: "qty", label: "Qty", type: "number" },
+        { name: "unit", label: "Satuan", type: "select", options: options.unitOptions },
+        { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
+        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetOptions, required: true },
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
-      submitLabel="Save"
+      submitLabel="Save Consumable"
+      onSubmit={(values) =>
+        patchEvent(eventId, (row) => ({
+          ...row,
+          consumables: [
+            ...(row.consumables ?? []),
+            {
+              id: createId("cons"),
+              date: values.date,
+              budgetLineId: values.budgetLineId,
+              category: text(values.category),
+              name: text(values.name),
+              qty: num(values.qty),
+              unit: text(values.unit),
+              amount: num(values.amount),
+              notes: text(values.notes) || undefined,
+            },
+          ],
+        }))
+      }
     />
   )
 }
+
+export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
+  const options = useFormOptions()
+  return (
+    <SchemaFormSheet
+      trigger={
+        trigger ?? (
+          <FormTrigger icon={Plus}>Record Direct Cost</FormTrigger>
+        )
+      }
+      title="Record Direct Cost"
+      description="Direct costs sit in WIP until the service is complete, then move to COGS."
+      columns={2}
+      fields={[
+        {
+          name: "categoryId",
+          label: "Cost Category",
+          type: "select",
+          options: options.categoryOptions,
+        },
+        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "date", label: "Date", type: "date", required: true },
+        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        {
+          name: "status",
+          label: "Cost Status",
+          type: "select",
+          options: labelOptions(["Draft", "PDP", "HPP"]),
+          defaultValue: "PDP",
+        },
+        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+      ]}
+      submitLabel="Save Cost"
+      onSubmit={(values) =>
+        patchEvent(eventId, (event) => ({
+          ...event,
+          budgetLines: [
+            ...event.budgetLines,
+            {
+              id: createId("bl"),
+              categoryId: values.categoryId,
+              description: text(values.description),
+              baselineAmount: 0,
+              revisedAmount: 0,
+              actualAmount: num(values.amount),
+            } satisfies BudgetLine,
+          ],
+        }))
+      }
+    />
+  )
+}
+
+// ---------- Inventory ----------
 
 // ---------- Purchasing ----------
 
 export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Plus}>Create Order</FormTrigger>}
@@ -606,8 +702,7 @@ export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
           name: "vendorId",
           label: "Vendors",
           type: "select",
-          options: vendorOptions,
-          defaultValue: vendorOptions[0]?.value,
+          options: options.vendorOptions,
         },
         {
           name: "type",
@@ -616,7 +711,7 @@ export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
           options: labelOptions(["consumable", "asset", "service", "direct_event"]),
           defaultValue: "consumable",
         },
-        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
         { name: "date", label: "Date", type: "date", required: true },
         { name: "description", label: "Goods / Service Description", type: "textarea", required: true, span: 2 },
         { name: "qty", label: "Qty", type: "number", required: true },
@@ -625,11 +720,39 @@ export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Order"
+      onSubmit={(values) => {
+        const qty = num(values.qty)
+        const unitPrice = num(values.unitPrice)
+        const line: PurchaseLine = {
+          id: createId("pol"),
+          description: text(values.description),
+          qty,
+          unit: text(values.unit),
+          unitPrice,
+          total: qty * unitPrice,
+        }
+        const prefix = `PO${(values.date || today()).slice(0, 7).replace("-", "")}`
+        updateCollection("purchaseOrders", (rows) => [
+          ...rows,
+          {
+            id: createId("po"),
+            number: nextNumber(prefix, rows.map((row) => row.number)),
+            date: values.date,
+            vendorId: values.vendorId,
+            type: values.type as "consumable" | "asset" | "service" | "direct_event",
+            eventId: values.eventCode || undefined,
+            status: "ordered",
+            lines: [line],
+            total: line.total,
+          },
+        ])
+      }}
     />
   )
 }
 
 export function ReceiptFormSheet({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Receipt}>Record Receipt</FormTrigger>}
@@ -641,8 +764,7 @@ export function ReceiptFormSheet({ trigger }: TriggerProps) {
           name: "vendorId",
           label: "Vendors",
           type: "select",
-          options: vendorOptions,
-          defaultValue: vendorOptions[0]?.value,
+          options: options.vendorOptions,
         },
         { name: "purchaseOrder", label: "PO Number", placeholder: "PO202607001" },
         { name: "date", label: "Receipt Date", type: "date", required: true },
@@ -660,11 +782,46 @@ export function ReceiptFormSheet({ trigger }: TriggerProps) {
         },
       ]}
       submitLabel="Save Receipt"
+      onSubmit={(values) => {
+        const qty = num(values.qty)
+        const unitPrice = num(values.unitPrice)
+        const line: ReceiptLine = {
+          id: createId("rcl"),
+          description: text(values.description),
+          qty,
+          unit: text(values.unit),
+          unitPrice,
+          total: qty * unitPrice,
+        }
+        const prefix = `RC${(values.date || today()).slice(0, 7).replace("-", "")}`
+        const po = options.purchaseOrders.find((row) => row.number === text(values.purchaseOrder))
+        updateCollection("receipts", (rows) => [
+          ...rows,
+          {
+            id: createId("rc"),
+            number: nextNumber(prefix, rows.map((row) => row.number)),
+            date: values.date,
+            vendorId: values.vendorId,
+            purchaseOrderId: po?.id,
+            eventId: po?.eventId,
+            lines: [line],
+            total: line.total,
+            status: values.status as "received" | "accrued" | "billed",
+            invoiceNumber: text(values.invoiceNumber) || undefined,
+          },
+        ])
+        if (po) {
+          updateCollection("purchaseOrders", (rows) =>
+            rows.map((row) => (row.id === po.id ? { ...row, status: "received" as const } : row))
+          )
+        }
+      }}
     />
   )
 }
 
-export function RentalFormSheet({ trigger }: TriggerProps) {
+export function RentalFormSheet({ trigger, eventId }: TriggerProps & { eventId?: string }) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Truck}>Create Rental</FormTrigger>}
@@ -676,16 +833,16 @@ export function RentalFormSheet({ trigger }: TriggerProps) {
           name: "vendorId",
           label: "Vendor Rentals",
           type: "select",
-          options: vendorOptions,
-          defaultValue: vendorOptions[0]?.value,
+          options: options.vendorOptions,
         },
         {
           name: "eventCode",
           label: "Event",
           type: "select",
-          options: eventOptions,
-          defaultValue: eventOptions[0]?.value,
+          options: options.eventOptions,
+          defaultValue: eventId,
         },
+        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetLineOptions(options, eventId), required: true },
         { name: "startDate", label: "Pickup Date", type: "date", required: true },
         { name: "endDate", label: "Return Date", type: "date", required: true },
         { name: "item", label: "Item Rental", type: "textarea", required: true, span: 2 },
@@ -694,11 +851,40 @@ export function RentalFormSheet({ trigger }: TriggerProps) {
         { name: "deposit", label: "Deposit (Rp)", type: "number" },
       ]}
       submitLabel="Save Rental"
+      onSubmit={(values) => {
+        const qty = num(values.qty)
+        const unitPrice = num(values.unitPrice)
+        const line: RentalItemLine = {
+          id: createId("rl"),
+          description: text(values.item),
+          qty,
+          unit: "unit",
+          unitPrice,
+          total: qty * unitPrice,
+        }
+        updateCollection("rentalOrders", (rows) => [
+          ...rows,
+          {
+            id: createId("ro"),
+            number: nextNumber(`RO${yyyymm()}`, rows.map((row) => row.number)),
+            vendorId: values.vendorId,
+            eventId: values.eventCode,
+            startDate: values.startDate,
+            endDate: values.endDate,
+            budgetLineId: values.budgetLineId,
+            status: "reserved",
+            lines: [line],
+            total: line.total,
+            deposit: num(values.deposit),
+            depositStatus: "held",
+          },
+        ])
+      }}
     />
   )
 }
 
-export function RentalReturnSheet({ trigger }: TriggerProps) {
+export function RentalReturnSheet({ trigger, rentalId }: TriggerProps & { rentalId: string }) {
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Truck}>Record Return</FormTrigger>}
@@ -725,6 +911,21 @@ export function RentalReturnSheet({ trigger }: TriggerProps) {
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Return"
+      onSubmit={(values) =>
+        updateCollection("rentalOrders", (rows) =>
+          rows.map((row) =>
+            row.id === rentalId
+              ? {
+                  ...row,
+                  status: "returned",
+                  returnCondition: values.condition as "good" | "damaged",
+                  depositStatus: num(values.deduction) > 0 ? "deducted" : (values.depositStatus as "returned" | "deducted" | "applied"),
+                  returnNotes: text(values.notes) || undefined,
+                }
+              : row
+          )
+        )
+      }
     />
   )
 }
@@ -749,6 +950,21 @@ export function VendorFormDialog({ trigger }: TriggerProps) {
         { name: "address", label: "Address", type: "textarea" },
       ]}
       submitLabel="Save Vendor"
+      onSubmit={(values) =>
+        updateCollection("vendors", (rows) => [
+          ...rows,
+          {
+            id: createId("vend"),
+            code: nextNumber("VND", rows.map((row) => row.code)),
+            name: text(values.name),
+            category: values.category as VendorCategory,
+            contactName: text(values.contactName),
+            phone: text(values.phone),
+            address: text(values.address),
+            openingPayable: 0,
+          },
+        ])
+      }
     />
   )
 }
@@ -756,6 +972,7 @@ export function VendorFormDialog({ trigger }: TriggerProps) {
 // ---------- Finance ----------
 
 export function TransactionFormSheet({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Plus}>Record Transaction</FormTrigger>}
@@ -781,28 +998,76 @@ export function TransactionFormSheet({ trigger }: TriggerProps) {
           name: "accountId",
           label: "Source / Destination Account",
           type: "select",
-          options: cashAccountOptions,
-          defaultValue: cashAccountOptions[0]?.value,
+          options: options.cashAccountOptions,
         },
         {
           name: "toAccountId",
           label: "Destination Account (transfer)",
           type: "select",
-          options: cashAccountOptions,
+          options: options.cashAccountOptions,
         },
         { name: "amount", label: "Amount (Rp)", type: "number", required: true },
         { name: "transferFee", label: "Transfer Fee (Rp)", type: "number" },
         { name: "counterparty", label: "Counterparty", placeholder: "Customer / vendor name" },
-        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
         { name: "reference", label: "Reference", placeholder: "Receipt / transfer no." },
         { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
       ]}
       submitLabel="Save Transaction"
+      onSubmit={(values) => {
+        const type = values.type as CashTransaction["type"]
+        const base = {
+          date: values.date,
+          accountId: values.accountId,
+          description: text(values.description),
+          counterparty: text(values.counterparty) || undefined,
+          eventId: values.eventCode || undefined,
+          reference: text(values.reference) || undefined,
+          status: "posted" as const,
+        }
+        const transaction: CashTransaction = {
+          ...base,
+          id: createId("cash"),
+          type,
+          toAccountId: type === "transfer" ? values.toAccountId : undefined,
+          amount: num(values.amount),
+          cashFlowCategory:
+            type === "transfer"
+              ? "transfer"
+              : type === "capital" || type === "dividend"
+                ? "financing"
+                : "operating",
+        }
+        const fee = num(values.transferFee)
+        const transactions: CashTransaction[] = [transaction]
+        if (type === "transfer" && fee > 0) {
+          transactions.push({
+            ...base,
+            id: createId("cash"),
+            type: "payment",
+            amount: fee,
+            description: `Biaya transfer: ${base.description}`,
+            cashFlowCategory: "operating",
+          })
+        }
+        updateCollection("cashTransactions", (rows) => [...rows, ...transactions])
+      }}
     />
   )
 }
 
 export function PaymentAllocationSheet({ trigger }: TriggerProps) {
+  const options = useFormOptions()
+  const targetOptions = [
+    ...options.customerInvoices.map((invoice) => ({
+      label: `${invoice.number} - ${invoice.eventId}`,
+      value: `invoice:${invoice.id}`,
+    })),
+    ...options.customerDeposits.map((deposit) => ({
+      label: `DP ${deposit.id} - ${deposit.eventId}`,
+      value: `deposit:${deposit.id}`,
+    })),
+  ]
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Wallet}>Allocate Payment</FormTrigger>}
@@ -814,11 +1079,7 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
           name: "target",
           label: "Tagihan / DP",
           type: "select",
-          options: [
-            { label: "INVWD00101 - WD001", value: "INVWD00101" },
-            { label: "DPWD002 - WD002", value: "DPWD002" },
-          ],
-          defaultValue: "INVWD00101",
+          options: targetOptions,
         },
         { name: "date", label: "Date", type: "date", required: true },
         { name: "amount", label: "Amount (Rp)", type: "number", required: true },
@@ -826,18 +1087,56 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
           name: "accountId",
           label: "Account",
           type: "select",
-          options: cashAccountOptions,
-          defaultValue: cashAccountOptions[0]?.value,
+          options: options.cashAccountOptions,
         },
         { name: "reference", label: "Reference" },
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Allocation"
+      onSubmit={(values) => {
+        const [kind, id] = values.target.split(":")
+        const amount = num(values.amount)
+        const invoice = kind === "invoice" ? options.customerInvoices.find((row) => row.id === id) : undefined
+        const deposit = kind === "deposit" ? options.customerDeposits.find((row) => row.id === id) : undefined
+        updateCollection("cashTransactions", (rows) => [
+          ...rows,
+          {
+            id: createId("cash"),
+            date: values.date,
+            type: "receipt",
+            accountId: values.accountId,
+            amount,
+            description: `Alokasi pembayaran ${invoice?.number ?? deposit?.id ?? ""}`.trim(),
+            reference: text(values.reference) || undefined,
+            eventId: invoice?.eventId ?? deposit?.eventId,
+            customerId: invoice?.customerId ?? deposit?.customerId,
+            status: "posted",
+            cashFlowCategory: "operating",
+          },
+        ])
+        if (invoice) {
+          updateCollection("customerInvoices", (rows) =>
+            rows.map((row) => {
+              if (row.id !== invoice.id) return row
+              const paidAmount = row.paidAmount + amount
+              return { ...row, paidAmount, status: paidAmount >= row.amount ? "paid" : "partial" }
+            })
+          )
+        }
+        if (deposit) {
+          updateCollection("customerDeposits", (rows) =>
+            rows.map((row) =>
+              row.id === deposit.id ? { ...row, appliedAmount: row.appliedAmount + amount, status: "applied" } : row
+            )
+          )
+        }
+      }}
     />
   )
 }
 
 export function VendorBillFormSheet({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Plus}>Record Vendor Bill</FormTrigger>}
@@ -849,10 +1148,9 @@ export function VendorBillFormSheet({ trigger }: TriggerProps) {
           name: "vendorId",
           label: "Vendors",
           type: "select",
-          options: vendorOptions,
-          defaultValue: vendorOptions[0]?.value,
+          options: options.vendorOptions,
         },
-        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
         { name: "date", label: "Invoice Date", type: "date", required: true },
         { name: "dueDate", label: "Due Date", type: "date", required: true },
         { name: "invoiceNumber", label: "Invoice No.", required: true },
@@ -860,34 +1158,73 @@ export function VendorBillFormSheet({ trigger }: TriggerProps) {
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Bill"
+      onSubmit={(values) =>
+        updateCollection("vendorBills", (rows) => [
+          ...rows,
+          {
+            id: createId("vb"),
+            number: text(values.invoiceNumber),
+            vendorId: values.vendorId,
+            eventId: values.eventCode || undefined,
+            date: values.date,
+            dueDate: values.dueDate,
+            amount: num(values.amount),
+            paidAmount: 0,
+            status: "unpaid",
+          },
+        ])
+      }
     />
   )
 }
 
 export function BankImportDialog({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormDialog
       trigger={trigger ?? <FormTrigger icon={Upload}>Import Bank Statement (CSV)</FormTrigger>}
       title="Import Bank Statement (CSV)"
-      description="Upload a bank statement file to match system transactions."
+      description="Upload a bank statement file to match system transactions. Format per baris: tanggal (YYYY-MM-DD), keterangan, nominal (negatif untuk keluar). Baris pertama dianggap header."
       fields={[
         {
           name: "accountId",
           label: "Bank Account",
           type: "select",
-          options: cashAccountOptions,
-          defaultValue: cashAccountOptions[0]?.value,
+          options: options.cashAccountOptions,
         },
         { name: "period", label: "Periods", placeholder: "2026-07" },
         { name: "file", label: "File CSV", type: "file", required: true },
         { name: "notes", label: "Notes", type: "textarea" },
       ]}
       submitLabel="Import"
+      onSubmit={(values) => {
+        const lines = (values["file__text"] ?? "")
+          .split(/\r?\n/)
+          .slice(1)
+          .filter((line) => line.trim())
+          .map((line) => {
+            const [date, ...rest] = line.split(",")
+            const amount = Number(rest.pop()) || 0
+            return {
+              id: createId("bsl"),
+              accountId: values.accountId,
+              date: date.trim(),
+              description: rest.join(",").trim(),
+              reference: "",
+              amount: Math.abs(amount),
+              type: amount >= 0 ? ("credit" as const) : ("debit" as const),
+              matchedTransactionIds: [],
+              status: "unmatched" as const,
+            }
+          })
+        updateCollection("bankStatementLines", (rows) => [...rows, ...lines])
+      }}
     />
   )
 }
 
 export function BankFeeDialog({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormDialog
       trigger={trigger ?? <FormTrigger variant="outline" icon={Receipt}>Record Bank Fee</FormTrigger>}
@@ -899,18 +1236,33 @@ export function BankFeeDialog({ trigger }: TriggerProps) {
           name: "accountId",
           label: "Account",
           type: "select",
-          options: cashAccountOptions,
-          defaultValue: cashAccountOptions[0]?.value,
+          options: options.cashAccountOptions,
         },
         { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         { name: "amount", label: "Amount (Rp)", type: "number", required: true },
       ]}
       submitLabel="Save"
+      onSubmit={(values) =>
+        updateCollection("cashTransactions", (rows) => [
+          ...rows,
+          {
+            id: createId("cash"),
+            date: values.date,
+            type: "payment",
+            accountId: values.accountId,
+            amount: num(values.amount),
+            description: text(values.description),
+            status: "posted",
+            cashFlowCategory: "operating",
+          },
+        ])
+      }
     />
   )
 }
 
 export function ManualJournalSheet({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Plus}>Create Manual Journal</FormTrigger>}
@@ -925,25 +1277,50 @@ export function ManualJournalSheet({ trigger }: TriggerProps) {
           name: "debitAccountId",
           label: "Debit Account",
           type: "select",
-          options: ledgerAccountOptions,
-          defaultValue: ledgerAccountOptions[0]?.value,
+          options: options.ledgerAccountOptions,
         },
         {
           name: "creditAccountId",
           label: "Credit Account",
           type: "select",
-          options: ledgerAccountOptions,
-          defaultValue: ledgerAccountOptions[0]?.value,
+          options: options.ledgerAccountOptions,
         },
         { name: "amount", label: "Amount (Rp)", type: "number", required: true },
-        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
       ]}
       submitLabel="Post Journal"
+      onSubmit={(values) => {
+        const amount = num(values.amount)
+        const line = (accountId: string, debit: number, credit: number): JournalLine => {
+          const account = options.ledgerAccounts.find((item) => item.id === accountId) as LedgerAccount | undefined
+          return {
+            accountId,
+            accountCode: account?.code ?? "",
+            accountName: account?.name ?? "",
+            debit,
+            credit,
+          }
+        }
+        updateCollection("journalEntries", (rows) => {
+          const entry: JournalEntry = {
+            id: createId("je"),
+            number: nextNumber(`J${values.period.replace("-", "")}`, rows.map((row) => row.number)),
+            date: values.date,
+            period: values.period,
+            description: text(values.description),
+            sourceType: "manual",
+            eventId: values.eventCode || undefined,
+            status: "Posted",
+            lines: [line(values.debitAccountId, amount, 0), line(values.creditAccountId, 0, amount)],
+          }
+          return [...rows, entry]
+        })
+      }}
     />
   )
 }
 
-export function ReversalDialog({ trigger }: TriggerProps) {
+export function ReversalDialog({ trigger, journalId }: TriggerProps & { journalId: string }) {
   return (
     <SchemaFormDialog
       trigger={trigger ?? <FormTrigger variant="outline" icon={RotateCcw}>Reverse Journal</FormTrigger>}
@@ -954,11 +1331,34 @@ export function ReversalDialog({ trigger }: TriggerProps) {
         { name: "reason", label: "Reversal Reason", type: "textarea", required: true },
       ]}
       submitLabel="Confirm Reversal"
+      onSubmit={(values) =>
+        updateCollection("journalEntries", (rows) => {
+          const original = rows.find((row) => row.id === journalId)
+          if (!original || original.status === "Reversed") return rows
+          const reversalId = createId("je")
+          const reversal: JournalEntry = {
+            ...original,
+            id: reversalId,
+            number: nextNumber(`REV${original.period.replace("-", "")}`, rows.map((row) => row.number)),
+            date: values.date,
+            description: `Reversal: ${text(values.reason)}`,
+            sourceType: "reversal",
+            sourceId: original.id,
+            status: "Posted",
+            reversedBy: undefined,
+            lines: original.lines.map((line) => ({ ...line, debit: line.credit, credit: line.debit })),
+          }
+          return rows.map((row) =>
+            row.id === journalId ? { ...row, status: "Reversed" as const, reversedBy: reversalId } : row
+          ).concat(reversal)
+        })
+      }
     />
   )
 }
 
 export function ClosePeriodDialog({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormDialog
       trigger={trigger ?? <FormTrigger icon={Lock}>Close Period</FormTrigger>}
@@ -969,139 +1369,207 @@ export function ClosePeriodDialog({ trigger }: TriggerProps) {
           name: "period",
           label: "Periods",
           type: "select",
-          options: accountingPeriods.map((period) => ({
+          options: options.accountingPeriods.map((period) => ({
             label: period.period,
             value: period.period,
           })),
-          defaultValue: accountingPeriods[0]?.period,
         },
         { name: "reason", label: "Notes / Reason", type: "textarea" },
       ]}
       submitLabel="Lock Period"
+      onSubmit={(values) =>
+        updateCollection("accountingPeriods", (rows) =>
+          rows.map((row) =>
+            row.period === values.period ? { ...row, status: "Closed", closedAt: today() } : row
+          )
+        )
+      }
     />
   )
 }
 
 // ---------- Assets ----------
 
-const assetFields: FormFieldDef[] = [
-  { name: "code", label: "Asset Code", required: true },
-  { name: "name", label: "Asset Name", required: true },
-  {
-    name: "class",
-    label: "Class",
-    type: "select",
-    options: labelOptions(["fixed_asset", "operational"]),
-    defaultValue: "fixed_asset",
-  },
-  {
-    name: "tracking",
-    label: "Tracking",
-    type: "select",
-    options: labelOptions(["unit", "lot"]),
-    defaultValue: "unit",
-  },
-  { name: "category", label: "Category" },
-  { name: "acquisitionDate", label: "Purchase Date", type: "date" },
-  { name: "acquisitionCost", label: "Acquisition Cost (Rp)", type: "number" },
-  { name: "residualValue", label: "Residual Value (Rp)", type: "number" },
-  { name: "usefulLifeMonths", label: "Useful Life (months)", type: "number" },
-  {
-    name: "locationId",
-    label: "Location",
-    type: "select",
-    options: locationOptions,
-    defaultValue: locationOptions[0]?.value,
-  },
-  {
-    name: "condition",
-    label: "Condition",
-    type: "select",
-    options: labelOptions(["available", "in_use", "maintenance", "damaged", "lost"]),
-    defaultValue: "available",
-  },
-  { name: "quantity", label: "Qty", type: "number" },
-  { name: "unit", label: "Unit", placeholder: "unit" },
-  { name: "lot", label: "Lot / Serial", span: 2 },
-]
+function assetFields(locationOptions: { label: string; value: string }[]): FormFieldDef[] {
+  return [
+    { name: "code", label: "Asset Code", required: true },
+    { name: "name", label: "Asset Name", required: true },
+    {
+      name: "class",
+      label: "Class",
+      type: "select",
+      options: labelOptions(["fixed_asset", "operational"]),
+      defaultValue: "fixed_asset",
+    },
+    {
+      name: "tracking",
+      label: "Tracking",
+      type: "select",
+      options: labelOptions(["unit", "lot"]),
+      defaultValue: "unit",
+    },
+    { name: "category", label: "Category" },
+    { name: "acquisitionDate", label: "Purchase Date", type: "date" },
+    { name: "acquisitionCost", label: "Acquisition Cost (Rp)", type: "number" },
+    { name: "residualValue", label: "Residual Value (Rp)", type: "number" },
+    { name: "usefulLifeMonths", label: "Useful Life (months)", type: "number" },
+    {
+      name: "locationId",
+      label: "Location",
+      type: "select",
+      options: locationOptions,
+    },
+    {
+      name: "condition",
+      label: "Condition",
+      type: "select",
+      options: labelOptions(["available", "in_use", "maintenance", "damaged", "lost"]),
+      defaultValue: "available",
+    },
+    { name: "quantity", label: "Qty", type: "number" },
+    { name: "unit", label: "Unit", placeholder: "unit" },
+    { name: "lot", label: "Lot / Serial", span: 2 },
+  ]
+}
+
+function assetRecordFrom(values: Record<string, string>, base?: AssetRecord): AssetRecord {
+  const acquisitionCost = num(values.acquisitionCost)
+  const residualValue = num(values.residualValue)
+  const usefulLifeMonths = num(values.usefulLifeMonths)
+  const monthlyDepreciation =
+    usefulLifeMonths > 0 ? (acquisitionCost - residualValue) / usefulLifeMonths : 0
+  const accumulatedDepreciation = base?.accumulatedDepreciation ?? 0
+  return {
+    id: base?.id ?? createId("ast"),
+    code: text(values.code),
+    name: text(values.name),
+    class: values.class as AssetRecord["class"],
+    tracking: values.tracking as AssetRecord["tracking"],
+    category: text(values.category),
+    acquisitionDate: values.acquisitionDate,
+    acquisitionCost,
+    residualValue,
+    usefulLifeMonths,
+    accumulatedDepreciation,
+    bookValue: acquisitionCost - accumulatedDepreciation,
+    locationId: values.locationId,
+    condition: values.condition as AssetRecord["condition"],
+    quantity: num(values.quantity),
+    unit: text(values.unit),
+    monthlyDepreciation,
+    lot: text(values.lot) || undefined,
+    serialUnits: base?.serialUnits,
+  }
+}
 
 export function AssetFormSheet({
   trigger,
   initialValues,
-}: TriggerProps & { initialValues?: Record<string, string> }) {
+  recordId,
+}: TriggerProps & { initialValues?: Record<string, string>; recordId?: string }) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Plus}>Add Asset</FormTrigger>}
       title={initialValues ? "Edit Asset" : "Add Asset"}
       description="Complete hybrid asset master data (serial unit or group/lot)."
-      fields={assetFields}
+      fields={assetFields(options.locationOptions)}
       initialValues={initialValues}
       columns={2}
       submitLabel="Save Asset"
+      onSubmit={(values) => {
+        if (recordId) {
+          updateCollection("assets", (rows) =>
+            rows.map((row) => (row.id === recordId ? assetRecordFrom(values, row) : row))
+          )
+          return
+        }
+        updateCollection("assets", (rows) => [...rows, assetRecordFrom(values)])
+      }}
     />
   )
 }
 
-export function ReservationFormSheet({ trigger }: TriggerProps) {
+export function AssetImportDialog({ trigger }: TriggerProps) {
   return (
-    <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={CalendarPlus}>Create Reservation</FormTrigger>}
-      title="Create Asset Reservation"
-      description="A reservation checks the setup and teardown window for schedule conflicts."
-      columns={2}
-      fields={[
-        {
-          name: "assetId",
-          label: "Assets",
-          type: "select",
-          options: assetOptions,
-          defaultValue: assetOptions[0]?.value,
-        },
-        {
-          name: "eventCode",
-          label: "Event",
-          type: "select",
-          options: eventOptions,
-          defaultValue: eventOptions[0]?.value,
-        },
-        { name: "startDate", label: "Start Date", type: "date", required: true },
-        { name: "endDate", label: "End Date", type: "date", required: true },
-        { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
-      ]}
-      submitLabel="Save Reservation"
+    <SchemaFormDialog
+      trigger={trigger ?? <FormTrigger icon={Upload}>Import Assets (CSV)</FormTrigger>}
+      title="Import Assets (CSV)"
+      description="Kolom per baris: nama aset, kategori, Qty, Unit Price, Durasi Pakai, Nilai Beli. Baris pertama dianggap header."
+      fields={[{ name: "file", label: "File CSV", type: "file", required: true }]}
+      submitLabel="Import"
+      onSubmit={(values) => {
+        const rows = parseCsv(values["file__text"] ?? "").slice(1)
+        updateCollection("assets", (current) => {
+          const codes = current.map((asset) => asset.code)
+          const rowKey = (name: string, category: string, qty: string, unitPrice: string, durasi: string, nilai: string) =>
+            [text(name), text(category), num(qty), num(unitPrice), num(durasi), num(nilai)].join("|")
+          const seen = new Set(
+            current.map((asset) =>
+              [asset.name, asset.category, asset.quantity, asset.unitPrice ?? 0, asset.durasiPakai ?? 0, asset.acquisitionCost].join("|")
+            )
+          )
+          const unique = rows.filter(([name, category, qty, unitPrice, durasi, nilai]) => {
+            const key = rowKey(name, category, qty, unitPrice, durasi, nilai)
+            if (seen.has(key)) return false
+            seen.add(key)
+            return true
+          })
+          const imported = unique.map((row): AssetRecord => {
+            const [name, category, qty, unitPrice, durasi, nilai] = row
+            const code = nextNumber("AST", codes)
+            codes.push(code)
+            const acquisitionCost = num(nilai)
+            const quantity = num(qty)
+            return {
+              id: createId("ast"),
+              code,
+              name: text(name),
+              class: "fixed_asset",
+              tracking: quantity > 1 ? "lot" : "unit",
+              category: text(category),
+              acquisitionDate: "",
+              acquisitionCost,
+              residualValue: 0,
+              usefulLifeMonths: 0,
+              accumulatedDepreciation: 0,
+              bookValue: acquisitionCost,
+              locationId: "",
+              condition: "available",
+              quantity,
+              unit: "unit",
+              monthlyDepreciation: 0,
+              durasiPakai: num(durasi),
+              unitPrice: num(unitPrice),
+            }
+          })
+          return [...current, ...imported]
+        })
+      }}
     />
   )
 }
 
-export function AssetMovementSheet({ trigger }: TriggerProps) {
+export function AssetUsageFormSheet({ trigger, eventId }: TriggerProps & { eventId?: string }) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Record Usage</FormTrigger>}
-      title="Out → Return → Asset Inspection"
-      description="Record assets issued to an event, their return date, and inspection condition."
+      trigger={trigger ?? <FormTrigger icon={Plus}>Add Asset Usage</FormTrigger>}
+      title="Asset Reservation & Usage"
+      description="Rencana pemakaian aset untuk event. Isi tanggal keluar dan kembali saat aset benar-benar digunakan."
       columns={2}
       fields={[
-        {
-          name: "assetId",
-          label: "Assets",
-          type: "select",
-          options: assetOptions,
-          defaultValue: assetOptions[0]?.value,
-        },
-        {
-          name: "eventCode",
-          label: "Event",
-          type: "select",
-          options: eventOptions,
-          defaultValue: eventOptions[0]?.value,
-        },
-        { name: "outDate", label: "Out Date", type: "date", required: true },
-        { name: "returnDate", label: "Return Date", type: "date" },
+        { name: "assetId", label: "Asset", type: "select", options: options.assetOptions },
+        { name: "eventCode", label: "Event", type: "select", options: options.eventOptions, defaultValue: eventId },
         { name: "qty", label: "Qty", type: "number", required: true },
+        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetLineOptions(options, eventId), required: true },
+        { name: "startDate", label: "Rencana mulai", type: "date", required: true },
+        { name: "endDate", label: "Rencana selesai", type: "date", required: true },
+        { name: "outDate", label: "Tanggal keluar (aktual)", type: "date" },
+        { name: "returnDate", label: "Tanggal kembali (aktual)", type: "date" },
         {
           name: "conditionOnReturn",
-          label: "Return Condition",
+          label: "Kondisi saat kembali",
           type: "select",
           options: labelOptions(["good", "damaged", "lost"]),
           defaultValue: "good",
@@ -1109,6 +1577,37 @@ export function AssetMovementSheet({ trigger }: TriggerProps) {
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save"
+      onSubmit={(values) => {
+        const asset = options.assets.find((item) => item.id === values.assetId)
+        const usesBefore = options.assetUsages.filter(
+          (usage) => usage.assetId === values.assetId && usage.outDate
+        ).length
+        const durasi = asset?.durasiPakai ?? 0
+        const outDate = values.outDate || undefined
+        const returnDate = values.returnDate || undefined
+        const allocatedCost =
+          outDate && asset && durasi > 0 && usesBefore < durasi ? asset.acquisitionCost / durasi : 0
+        updateCollection("assetUsages", (rows) => markConflicts([
+          ...rows,
+          {
+            id: createId("use"),
+            assetId: values.assetId,
+            eventId: values.eventCode,
+            startDate: values.startDate,
+            endDate: values.endDate,
+            budgetLineId: values.budgetLineId,
+            status: returnDate ? "returned" : outDate ? "out" : "reserved",
+            outDate,
+            returnDate,
+            qty: num(values.qty),
+            conditionOnReturn: returnDate
+              ? (values.conditionOnReturn as "good" | "damaged" | "lost")
+              : undefined,
+            notes: text(values.notes) || undefined,
+            allocatedCost,
+          },
+        ], options.assets))
+      }}
     />
   )
 }
@@ -1117,6 +1616,7 @@ export function MaintenanceFormSheet({
   trigger,
   defaultLabel = "Schedule Maintenance",
 }: TriggerProps & { defaultLabel?: string }) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Wrench}>{defaultLabel}</FormTrigger>}
@@ -1128,8 +1628,7 @@ export function MaintenanceFormSheet({
           name: "assetId",
           label: "Assets",
           type: "select",
-          options: assetOptions,
-          defaultValue: assetOptions[0]?.value,
+          options: options.assetOptions,
         },
         { name: "date", label: "Date", type: "date", required: true },
         {
@@ -1141,7 +1640,7 @@ export function MaintenanceFormSheet({
         },
         { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         { name: "cost", label: "Cost (Rp)", type: "number" },
-        { name: "eventCode", label: "Related Event", type: "select", options: eventOptions },
+        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
         {
           name: "status",
           label: "Status",
@@ -1151,6 +1650,21 @@ export function MaintenanceFormSheet({
         },
       ]}
       submitLabel="Save Maintenance"
+      onSubmit={(values) =>
+        updateCollection("maintenanceJobs", (rows) => [
+          ...rows,
+          {
+            id: createId("mnt"),
+            assetId: values.assetId,
+            date: values.date,
+            type: values.type as "routine" | "repair",
+            description: text(values.description),
+            cost: num(values.cost),
+            eventId: values.eventCode || undefined,
+            status: values.status as "planned" | "done",
+          },
+        ])
+      }
     />
   )
 }
@@ -1162,15 +1676,42 @@ export function DepreciationDialog({ trigger }: TriggerProps) {
       title="Run Depreciation Posting"
       description="Monthly straight-line depreciation is recorded as a business period expense."
       fields={[
-        { name: "period", label: "Periods", defaultValue: "2026-07", required: true },
+        { name: "period", label: "Periods", defaultValue: today().slice(0, 7), required: true },
         { name: "notes", label: "Notes", type: "textarea" },
       ]}
       submitLabel="Run"
+      onSubmit={(values) => {
+        const entries: DepreciationEntry[] = []
+        updateCollection("assets", (rows) =>
+          rows.map((asset) => {
+            if (asset.monthlyDepreciation <= 0) return asset
+            const accumulatedDepreciation = Math.min(
+              asset.accumulatedDepreciation + asset.monthlyDepreciation,
+              asset.acquisitionCost - asset.residualValue
+            )
+            entries.push({
+              id: createId("dep"),
+              assetId: asset.id,
+              period: values.period,
+              amount: accumulatedDepreciation - asset.accumulatedDepreciation,
+              accumulatedAfter: accumulatedDepreciation,
+              bookValueAfter: asset.acquisitionCost - accumulatedDepreciation,
+            })
+            return {
+              ...asset,
+              accumulatedDepreciation,
+              bookValue: asset.acquisitionCost - accumulatedDepreciation,
+            }
+          })
+        )
+        updateCollection("depreciationEntries", (rows) => [...rows, ...entries])
+      }}
     />
   )
 }
 
 export function RecoveryTargetSheet({ trigger }: TriggerProps) {
+  const options = useFormOptions()
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Target}>Set Recovery Target</FormTrigger>}
@@ -1182,8 +1723,7 @@ export function RecoveryTargetSheet({ trigger }: TriggerProps) {
           name: "assetId",
           label: "Assets",
           type: "select",
-          options: assetOptions,
-          defaultValue: assetOptions[0]?.value,
+          options: options.assetOptions,
         },
         { name: "targetAmount", label: "Target Amount (Rp)", type: "number", required: true },
         { name: "targetUses", label: "Target Usage Count", type: "number", required: true },
@@ -1191,6 +1731,27 @@ export function RecoveryTargetSheet({ trigger }: TriggerProps) {
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Target"
+      onSubmit={(values) => {
+        const targetAmount = num(values.targetAmount)
+        const tariffPerUse = num(values.tariffPerUse)
+        const actualUses = options.assetUsages.filter((usage) => usage.assetId === values.assetId).length
+        const accumulatedRecovery = actualUses * tariffPerUse
+        updateCollection("recoveryTargets", (rows) => [
+          ...rows.filter((row) => row.assetId !== values.assetId),
+          {
+            assetId: values.assetId,
+            targetAmount,
+            targetUses: num(values.targetUses),
+            tariffPerUse,
+            actualUses,
+            accumulatedRecovery,
+            remaining: Math.max(0, targetAmount - accumulatedRecovery),
+            progressPercent:
+              targetAmount > 0 ? Math.min(100, Math.round((accumulatedRecovery / targetAmount) * 100)) : 0,
+            status: accumulatedRecovery >= targetAmount ? "achieved" : "in_progress",
+          },
+        ])
+      }}
     />
   )
 }
@@ -1242,6 +1803,13 @@ export function BusinessSettingsSheet({ trigger }: TriggerProps) {
         },
       ]}
       submitLabel="Save Policies"
+      onSubmit={(values) =>
+        updateCollection("policy", (policy) => ({
+          ...policy,
+          timezone: values.timezone,
+          capitalizationThreshold: num(values.capitalizationThreshold),
+        }))
+      }
     />
   )
 }
@@ -1280,6 +1848,18 @@ export function UserFormDialog({ trigger }: TriggerProps) {
         },
       ]}
       submitLabel="Save User"
+      onSubmit={(values) =>
+        updateCollection("users", (rows) => [
+          ...rows,
+          {
+            id: createId("usr"),
+            name: text(values.name),
+            email: text(values.email),
+            role: values.role as "owner" | "event_admin" | "warehouse" | "finance" | "auditor",
+            active: values.active === "true",
+          },
+        ])
+      }
     />
   )
 }
@@ -1303,6 +1883,18 @@ export function AccountFormDialog({ trigger }: TriggerProps) {
         { name: "openingBalance", label: "Opening Balance (Rp)", type: "number" },
       ]}
       submitLabel="Save Account"
+      onSubmit={(values) =>
+        updateCollection("cashAccounts", (rows) => [
+          ...rows,
+          {
+            id: createId("acc"),
+            code: text(values.code),
+            name: text(values.name),
+            type: values.type as "bank" | "cash",
+            openingBalance: num(values.openingBalance),
+          },
+        ])
+      }
     />
   )
 }
@@ -1323,6 +1915,7 @@ export function MasterDataSheet({ trigger }: TriggerProps) {
             { label: "Location", value: "location" },
             { label: "Units & Conversion", value: "unit" },
             { label: "Cost / Item Category", value: "category" },
+            { label: "Item Category (kategori barang)", value: "item-category" },
           ],
           defaultValue: "location",
         },
@@ -1333,6 +1926,36 @@ export function MasterDataSheet({ trigger }: TriggerProps) {
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Master"
+      onSubmit={(values) => {
+        const code = text(values.code)
+        const name = text(values.name)
+        if (values.jenis === "location") {
+          updateCollection("locations", (rows) => [
+            ...rows,
+            { id: createId("loc"), code, name, type: values.group === "event" ? "event" : "warehouse" },
+          ])
+        } else if (values.jenis === "unit") {
+          updateCollection("units", (rows) => [
+            ...rows,
+            { id: createId("unit"), code, name, conversionFactor: num(values.conversion) || undefined },
+          ])
+        } else if (values.jenis === "item-category") {
+          updateCollection("itemCategories", (rows) => [
+            ...rows,
+            { id: createId("icat"), code, name },
+          ])
+        } else {
+          updateCollection("costCategories", (rows) => [
+            ...rows,
+            {
+              id: createId("cc"),
+              code,
+              name,
+              group: (text(values.group) || "consumable") as CostCategoryGroup,
+            },
+          ])
+        }
+      }}
     />
   )
 }

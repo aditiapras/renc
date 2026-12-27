@@ -54,6 +54,7 @@ export type EditableTableProps<T> = {
   className?: string
   emptyMessage?: string
   title?: string
+  action?: React.ReactNode
 }
 
 const cellInputClass =
@@ -298,6 +299,7 @@ export function EditableTable<T>({
   className,
   emptyMessage = "No items yet.",
   title,
+  action,
 }: EditableTableProps<T>) {
   const [items, setItems] = React.useState<T[]>(() => rows)
 
@@ -328,8 +330,15 @@ export function EditableTable<T>({
 
   return (
     <div className={cn("overflow-hidden border-b", className)}>
-      {title && (
-        <p className="py-2 text-base font-medium tracking-tight">{title}</p>
+      {(title || action) && (
+        <div className="flex items-center justify-between gap-2 py-2">
+          {title ? (
+            <p className="text-base font-medium tracking-tight">{title}</p>
+          ) : (
+            <span />
+          )}
+          {action}
+        </div>
       )}
       <div className="overflow-x-auto border-t">
         <Table

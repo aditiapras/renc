@@ -15,6 +15,7 @@ import {
   UserFormDialog,
 } from "@/components/forms/forms"
 import { TabbedPage } from "@/components/common/tabbed-page"
+import { ResetDataButton } from "@/components/settings/reset-data-button"
 
 export default function Page() {
   return (
@@ -28,11 +29,14 @@ export default function Page() {
           label: "General & Policies",
           content: <SettingsGeneralSection />,
           action: (
-            <BusinessSettingsSheet
-              trigger={
-                <SectionAction icon={Save}>Save Policies</SectionAction>
-              }
-            />
+            <div className="flex items-center gap-2">
+              <ResetDataButton />
+              <BusinessSettingsSheet
+                trigger={
+                  <SectionAction icon={Save}>Save Policies</SectionAction>
+                }
+              />
+            </div>
           ),
         },
         {

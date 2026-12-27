@@ -33,7 +33,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Planned Dekorasi",
   description:
-    "Operations and finance app for a wedding decoration business. Manage events, inventory, assets, purchasing, and financial reports in one place.",
+    "Operations and finance app for a wedding decoration business. Manage events, assets, purchasing, and financial reports in one place.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,5 +1,6 @@
 "use client"
 
+import { useDb, type Db } from "@/lib/store"
 import * as React from "react"
 import Link from "next/link"
 import {
@@ -14,8 +15,6 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
-import { events } from "@/lib/dummy-data/events"
-import { getCustomerById } from "@/lib/dummy-data/master"
 import type { OperationalStatus } from "@/lib/dummy-data/types"
 import { formatLabel, formatCompactIDR, formatDate } from "@/lib/format"
 import { StatusBadge } from "@/components/common/status-badge"
@@ -29,6 +28,12 @@ const statusStyles: Record<OperationalStatus, string> = {
   Cancelled: "bg-red-500",
 }
 
+function useEventListData() {
+  const db = useDb()
+  const getCustomerById = (id: string) => db.customers.find((customer) => customer.id === id)
+  return { ...db, getCustomerById }
+}
+
 function getInitials(name: string) {
   return name
     .split("&")
@@ -37,7 +42,7 @@ function getInitials(name: string) {
     .toUpperCase()
 }
 
-function getMarginLabel(event: (typeof events)[number]) {
+function getMarginLabel(event: Db["events"][number]) {
   if (event.operationalStatus === "Cancelled") return "-"
   if (event.recognizedRevenue > 0) {
     return formatCompactIDR(event.recognizedRevenue - event.actualHpp)
@@ -54,6 +59,7 @@ export function EventList({
   hideFinancials = false,
   readOnly = false,
 }: EventListProps) {
+  const { events, getCustomerById } = useEventListData()
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
 
   return (

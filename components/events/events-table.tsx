@@ -15,7 +15,7 @@ import {
 import { StatusBadge } from "@/components/common/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
-import { events } from "@/lib/dummy-data/events"
+import { useCollection } from "@/lib/store"
 import { useCustomers } from "@/components/events/customers-provider"
 import type { Customer, EventRecord } from "@/lib/dummy-data/types"
 import { formatCompactIDR, formatDate } from "@/lib/format"
@@ -123,6 +123,7 @@ const eventFilters: DataTableFilter[] = [
 ]
 
 export function EventsTable() {
+  const events = useCollection("events")
   return (
     <DataTable
       queryKey="events"
@@ -179,6 +180,7 @@ const customerColumns = customerHelper.columns([
 
 export function CustomersTable() {
   const { customers } = useCustomers()
+  const events = useCollection("events")
   const customerRows = React.useMemo<CustomerRow[]>(
     () =>
       customers.map((customer) => {
@@ -194,7 +196,7 @@ export function CustomersTable() {
           ),
         }
       }),
-    [customers]
+    [customers, events]
   )
 
   return (

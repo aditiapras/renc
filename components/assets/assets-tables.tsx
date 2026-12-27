@@ -12,20 +12,15 @@ import {
   type DataTableFilter,
 } from "@/components/common/data-table"
 import { Badge } from "@/components/ui/badge"
-import { assets } from "@/lib/dummy-data/assets"
-import { getLocationById } from "@/lib/dummy-data/master"
+import * as React from "react"
 import type { AssetRecord } from "@/lib/dummy-data/types"
 import { formatIDR } from "@/lib/format"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import { formatLabel } from "@/lib/format"
 import { StatusBadge } from "@/components/common/status-badge"
+import { useCollection } from "@/lib/store"
 
 type AssetRow = AssetRecord & { locationName: string }
-
-const assetRows: AssetRow[] = assets.map((asset) => ({
-  ...asset,
-  locationName: getLocationById(asset.locationId)?.name ?? asset.locationId,
-}))
 
 const assetHelper = createColumnHelper<DataTableFeatures, AssetRow>()
 
@@ -81,7 +76,7 @@ const assetColumns = assetHelper.columns([
   }),
 ])
 
-const assetFilters: DataTableFilter[] = [
+const staticAssetFilters: DataTableFilter[] = [
   {
     columnId: "class",
     label: "Class",
@@ -98,20 +93,36 @@ const assetFilters: DataTableFilter[] = [
       { label: "Group/Lot", value: "lot" },
     ],
   },
-  {
-    columnId: "condition",
-    label: "Condition",
-    options: Array.from(new Set(assets.map((asset) => asset.condition))).map(
-      (value) => ({ label: value, value })
-    ),
-  },
 ]
 
 export function AssetsTable() {
+  const assets = useCollection("assets")
+  const locations = useCollection("locations")
+  const rows = React.useMemo<AssetRow[]>(
+    () =>
+      assets.map((asset) => ({
+        ...asset,
+        locationName: locations.find((location) => location.id === asset.locationId)?.name ?? asset.locationId,
+      })),
+    [assets, locations]
+  )
+  const filters = React.useMemo<DataTableFilter[]>(
+    () => [
+      ...staticAssetFilters,
+      {
+        columnId: "condition",
+        label: "Condition",
+        options: Array.from(new Set(assets.map((asset) => asset.condition))).map(
+          (value) => ({ label: value, value })
+        ),
+      },
+    ],
+    [assets]
+  )
   return (
     <DataTable
       queryKey="assets"
-      data={assetRows}
+      data={rows}
       columns={
         assetColumns as Array<ColumnDef<DataTableFeatures, AssetRow, unknown>>
       }
@@ -119,7 +130,7 @@ export function AssetsTable() {
       enableGlobalSearch
       searchPlaceholder="Search assets, codes, categories..."
       enableFilter
-      filters={assetFilters}
+      filters={filters}
       enablePagination
       pageSize={10}
       classNames={{

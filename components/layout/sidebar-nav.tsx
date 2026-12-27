@@ -41,11 +41,6 @@ const navItems: NavItem[] = [
     icon: <CalendarDaysIcon />,
   },
   {
-    title: "Inventory",
-    url: "/inventory",
-    icon: <PackageIcon />,
-  },
-  {
     title: "Purchasing & Vendors",
     url: "/purchasing",
     icon: <ShoppingBag />,

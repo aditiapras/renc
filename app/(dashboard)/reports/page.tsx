@@ -6,7 +6,6 @@ import {
   ReportBalancesSection,
   ReportCashFlowSection,
   ReportEventsSection,
-  ReportInventorySection,
   ReportProfitLossSection,
 } from "@/components/reports/reports-sections"
 import { SectionAction } from "@/components/common/section-header"
@@ -16,7 +15,7 @@ export default function Page() {
   return (
     <TabbedPage
       title="Reports"
-      description="Operational reports, event COGS, inventory position, and business financial statements."
+      description="Operational reports, event COGS, and business financial statements."
       defaultTab="events"
       tabs={[
         {
@@ -26,16 +25,6 @@ export default function Page() {
           action: (
             <SectionAction icon={Download}>
               Export Event Report
-            </SectionAction>
-          ),
-        },
-        {
-          value: "inventory",
-          label: "Inventory",
-          content: <ReportInventorySection />,
-          action: (
-            <SectionAction icon={Download}>
-              Export Inventory Position
             </SectionAction>
           ),
         },

@@ -1,6 +1,4 @@
-import { PurchaseOrderDetail } from "@/components/purchasing/purchasing-sections"
-import { PlaceholderPage } from "@/components/common/placeholder-page"
-import { getPurchaseOrderById } from "@/lib/dummy-data/purchasing"
+import { PurchaseOrderPage } from "@/components/common/detail-pages"
 
 export const instant = false
 
@@ -10,16 +8,5 @@ export default async function Page({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const order = getPurchaseOrderById(id)
-
-  if (!order) {
-    return (
-      <PlaceholderPage
-        title={`Order ${id.toUpperCase()} not found`}
-        description="Purchase order data is not available in the dummy data."
-      />
-    )
-  }
-
-  return <PurchaseOrderDetail order={order} />
+  return <PurchaseOrderPage id={id} />
 }

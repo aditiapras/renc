@@ -49,7 +49,7 @@ export function SimpleTable<T>({
       <div className={cn("rounded-lg border", className)}>
         <Table className="border-separate border-spacing-0">
           <TableHeader>
-            <TableRow className="bg-muted/30 hover:bg-muted/30">
+            <TableRow className="bg-muted hover:bg-muted">
               {enableRowSelection && (
                 <TableHead className="w-10 border-b border-border px-3">
                   <TableSelectAllCheckbox keys={rowKeys} />

@@ -1,5 +1,6 @@
 "use client"
 
+import { useDb } from "@/lib/store"
 import * as React from "react"
 import Link from "next/link"
 import {
@@ -14,9 +15,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "cn"
-import { cashTransactions } from "@/lib/dummy-data/finance"
-import { events } from "@/lib/dummy-data/events"
-import { getCashAccountById } from "@/lib/dummy-data/master"
 import type { CashTransaction } from "@/lib/dummy-data/types"
 import { formatCompactIDR, formatDate } from "@/lib/format"
 import { StatusBadge } from "@/components/common/status-badge"
@@ -41,6 +39,12 @@ const typeLabels: Record<CashTransaction["type"], string> = {
   dividend: "Dividend",
 }
 
+function useFinanceListData() {
+  const db = useDb()
+  const getCashAccountById = (id: string) => db.cashAccounts.find((account) => account.id === id)
+  return { ...db, getCashAccountById }
+}
+
 function isIncomeTransaction(type: CashTransaction["type"]) {
   return type === "receipt" || type === "capital"
 }
@@ -50,6 +54,7 @@ export type FinanceListProps = {
 }
 
 export function FinanceList({ readOnly = false }: FinanceListProps) {
+  const { cashTransactions, events, getCashAccountById } = useFinanceListData()
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
   const items = cashTransactions
     .filter((transaction) => transaction.status === "posted")

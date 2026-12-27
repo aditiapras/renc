@@ -1,25 +1,12 @@
+"use client"
+
+import { useDb } from "@/lib/store"
 import { SimpleTable } from "@/components/common/simple-table"
 import { StatusBadge } from "@/components/common/status-badge"
 import { Timeline } from "@/components/common/timeline"
 import { StatCard } from "@/components/common/stat-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { events } from "@/lib/dummy-data/events"
-import {
-  accountingPeriods,
-  journalEntries,
-} from "@/lib/dummy-data/finance"
-import {
-  cashAccounts,
-  costCategories,
-  customers,
-  ledgerAccounts,
-  locations,
-  policy,
-  units,
-  users,
-  vendors,
-} from "@/lib/dummy-data/master"
 import type { UserRole } from "@/lib/dummy-data/types"
 import { formatLabel, formatDate, formatIDR, formatPeriod } from "@/lib/format"
 import {
@@ -40,11 +27,18 @@ const roleLabels: Record<UserRole, string> = {
   auditor: "Viewer / Auditor",
 }
 
+function useSettingsData() {
+  const db = useDb()
+  return { ...db }
+}
+
 function SectionTitle({ children }: { children: React.ReactNode }) {
+  const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   return <p className="text-sm font-medium">{children}</p>
 }
 
 export function SettingsGeneralSection() {
+  const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   const rows = [
     {
       key: "currency",
@@ -75,11 +69,6 @@ export function SettingsGeneralSection() {
       key: "revenue",
       label: "Revenue recognition",
       value: "When service is complete and the right to invoice is unconditional",
-    },
-    {
-      key: "inventory",
-      label: "Inventory valuation",
-      value: "Moving average per SKU",
     },
     {
       key: "audit",
@@ -139,6 +128,7 @@ export function SettingsGeneralSection() {
 }
 
 export function SettingsUsersSection() {
+  const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   return (
     <div className="flex flex-col gap-4">
       <SimpleTable
@@ -168,6 +158,7 @@ export function SettingsUsersSection() {
 }
 
 export function SettingsAccountsSection() {
+  const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
@@ -221,6 +212,7 @@ export function SettingsAccountsSection() {
 }
 
 export function SettingsMasterSection() {
+  const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
@@ -292,6 +284,7 @@ export function SettingsMasterSection() {
 }
 
 export function SettingsAuditSection() {
+  const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   const auditRows = [
     ...events.flatMap((event) =>
       event.activities.map((activity) => ({

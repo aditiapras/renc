@@ -422,6 +422,7 @@ export function DataTable<TData extends RowData>({
     enableColumnFilters: enableFilter,
     enableGlobalFilter: enableGlobalSearch,
     globalFilterFn: "includesString",
+    autoResetPageIndex: false,
   })
 
   const rows = table.getRowModel().rows

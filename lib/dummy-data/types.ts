@@ -154,11 +154,31 @@ export interface EventRequirement {
   id: string
   type: "asset" | "consumable" | "rental" | "service"
   itemId?: string
+  budgetLineId?: string
+  category?: string
   name: string
   plannedQty: number
   actualQty: number
   unit: string
   unitCost?: number
+}
+
+export interface ItemCategory {
+  id: string
+  code: string
+  name: string
+}
+
+export interface EventConsumable {
+  id: string
+  date: string
+  budgetLineId: string
+  category: string
+  name: string
+  qty: number
+  unit: string
+  amount: number
+  notes?: string
 }
 
 export interface EventActivity {
@@ -193,7 +213,8 @@ export interface EventRecord {
   contractVersions: ContractVersion[]
   paymentTerms: PaymentTerm[]
   budgetLines: BudgetLine[]
-  requirements: EventRequirement[]
+  requirements?: EventRequirement[]
+  consumables?: EventConsumable[]
   activities: EventActivity[]
   notes?: string
 }
@@ -285,6 +306,8 @@ export interface AssetRecord {
   monthlyDepreciation: number
   lot?: string
   serialUnits?: AssetSerialUnit[]
+  durasiPakai?: number
+  unitPrice?: number
 }
 
 export interface AssetReservation {
@@ -303,11 +326,16 @@ export interface AssetUsage {
   id: string
   assetId: string
   eventId: string
-  outDate: string
+  startDate?: string
+  endDate?: string
+  status?: "reserved" | "out" | "returned" | "conflict"
+  outDate?: string
   returnDate?: string
   qty: number
   conditionOnReturn?: "good" | "damaged" | "lost"
   notes?: string
+  allocatedCost?: number
+  budgetLineId?: string
 }
 
 export interface MaintenanceJob {
@@ -410,6 +438,7 @@ export interface RentalOrder {
   depositStatus: "held" | "returned" | "deducted" | "applied"
   returnCondition?: "good" | "damaged"
   returnNotes?: string
+  budgetLineId?: string
 }
 
 export type CashTransactionType =
