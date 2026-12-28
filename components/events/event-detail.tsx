@@ -36,7 +36,13 @@ import {
   RentalFormSheet,
 } from "@/components/forms/forms"
 import { SectionAction, SectionHeader } from "@/components/common/section-header"
-import { budgetLineActual, eventActual, markConflicts } from "@/lib/event-costing"
+import {
+  applyAssetUsageCosts,
+  budgetLineActual,
+  eventActual,
+  eventAssetCost,
+  markConflicts,
+} from "@/lib/event-costing"
 import { EventAssetTable } from "@/components/events/event-asset-table"
 import { EventConsumableTable } from "@/components/events/event-item-tables"
 import { EventV2ActionMenu } from "@/components/events/event-v2-action-menu"
@@ -141,10 +147,13 @@ export function EventDetailView({
   const saveUsages = (rows: AssetUsage[]) =>
     updateCollection("assetUsages", (all) =>
       markConflicts(
-        [
-          ...all.filter((row) => row.eventId !== event.id),
-          ...rows.map((row) => ({ ...row, eventId: row.eventId || event.id })),
-        ],
+        applyAssetUsageCosts(
+          [
+            ...all.filter((row) => row.eventId !== event.id),
+            ...rows.map((row) => ({ ...row, eventId: row.eventId || event.id })),
+          ],
+          assets
+        ),
         assets
       )
     )
@@ -162,12 +171,27 @@ export function EventDetailView({
     (total, line) => total + line.revisedAmount,
     0
   )
+  const eventUsages = assetUsages.filter((usage) => usage.eventId === event.id)
+  const assetCost = eventAssetCost(event, assetUsages)
+  const assetCostLineId = "__asset_usage__"
+  const assetCostLine: EventRecord["budgetLines"][number] = {
+    id: assetCostLineId,
+    categoryId: "",
+    description: "Biaya pemakaian aset sendiri",
+    baselineAmount: 0,
+    revisedAmount: 0,
+    actualAmount: 0,
+  }
+  const budgetRows = eventUsages.length
+    ? [...event.budgetLines, assetCostLine]
+    : event.budgetLines
   const actualTotal = eventActual(event, assetUsages, rentalOrders)
   const actualOf = (line: EventRecord["budgetLines"][number]) =>
-    budgetLineActual(line, event, assetUsages, rentalOrders)
+    line.id === assetCostLineId
+      ? assetCost
+      : budgetLineActual(line, event, rentalOrders)
   const totalActual = actualTotal
 
-  const eventUsages = assetUsages.filter((usage) => usage.eventId === event.id)
   const eventRentals = rentalOrders.filter((order) => order.eventId === event.id)
   const deleteRental = (id: string) => {
     if (!window.confirm("Hapus rental ini? Tindakan ini tidak bisa dibatalkan.")) return
@@ -345,13 +369,16 @@ export function EventDetailView({
           }
         />
         <SimpleTable
-          rows={event.budgetLines}
+          rows={budgetRows}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "category",
               header: "Category",
-              cell: (row) => categoryName(row.categoryId),
+              cell: (row) =>
+                row.id === assetCostLineId
+                  ? "Pemakaian Aset"
+                  : categoryName(row.categoryId),
             },
             {
               key: "description",
@@ -361,13 +388,15 @@ export function EventDetailView({
             {
               key: "baseline",
               header: "Baseline",
-              cell: (row) => formatIDR(row.baselineAmount),
+              cell: (row) =>
+                row.id === assetCostLineId ? "-" : formatIDR(row.baselineAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "revised",
               header: "Revised",
-              cell: (row) => formatIDR(row.revisedAmount),
+              cell: (row) =>
+                row.id === assetCostLineId ? "-" : formatIDR(row.revisedAmount),
               className: "text-right tabular-nums",
             },
             {
@@ -380,6 +409,7 @@ export function EventDetailView({
               key: "variance",
               header: "Variance",
               cell: (row) => {
+                if (row.id === assetCostLineId) return "-"
                 const variance = actualOf(row) - row.baselineAmount
                 return (
                   <span
@@ -404,11 +434,7 @@ export function EventDetailView({
   const itemsTab = (
     <div className="flex flex-col gap-4">
 
-      <EventAssetTable
-        rows={eventUsages}
-        onRowsChange={saveUsages}
-        budgetOptions={event.budgetLines.map((line) => ({ label: categoryName(line.categoryId), value: line.id }))}
-      />
+      <EventAssetTable rows={eventUsages} onRowsChange={saveUsages} />
 
       <EventConsumableTable
         rows={event.consumables ?? []}
@@ -529,13 +555,16 @@ export function EventDetailView({
           }
         />
         <SimpleTable
-          rows={event.budgetLines}
+          rows={budgetRows}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "category",
               header: "Category",
-              cell: (row) => categoryName(row.categoryId),
+              cell: (row) =>
+                row.id === assetCostLineId
+                  ? "Pemakaian Aset"
+                  : categoryName(row.categoryId),
             },
             {
               key: "description",
@@ -545,7 +574,8 @@ export function EventDetailView({
             {
               key: "baseline",
               header: "Budget",
-              cell: (row) => formatIDR(row.baselineAmount),
+              cell: (row) =>
+                row.id === assetCostLineId ? "-" : formatIDR(row.baselineAmount),
               className: "text-right tabular-nums",
             },
             {

@@ -32,7 +32,6 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import type {
   AssetRecord,
-  BudgetLine,
   CashTransaction,
   CostCategoryGroup,
   DepreciationEntry,
@@ -48,7 +47,7 @@ import type {
 } from "@/lib/dummy-data/types"
 import { formatLabel, QTY_SCALE } from "@/lib/format"
 import { parseCsv } from "@/lib/csv"
-import { eventActual, markConflicts } from "@/lib/event-costing"
+import { applyAssetUsageCosts, eventActual, markConflicts } from "@/lib/event-costing"
 import { createId, getDbSnapshot, updateCollection, useCollection } from "@/lib/store"
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -559,6 +558,7 @@ export function BudgetLineFormSheet({ trigger, eventId }: TriggerProps & { event
           label: "Cost Category",
           type: "select",
           options: options.categoryOptions,
+          required: true,
         },
         { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         { name: "baselineAmount", label: "Baseline (Rp)", type: "number" },
@@ -635,6 +635,14 @@ export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { event
 
 export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
   const options = useFormOptions()
+  const event = options.events.find((item) => item.id === eventId)
+  const budgetOptions = (event?.budgetLines ?? []).map((line) => {
+    const category = options.costCategories.find((item) => item.id === line.categoryId)?.name
+    return {
+      label: [category, line.description].filter(Boolean).join(" — ") || line.id,
+      value: line.id,
+    }
+  })
   return (
     <SchemaFormSheet
       trigger={
@@ -643,41 +651,29 @@ export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { event
         )
       }
       title="Record Direct Cost"
-      description="Direct costs sit in WIP until the service is complete, then move to COGS."
+      description="Catat biaya langsung ke budget line yang sudah ada di tab Budget."
       columns={2}
       fields={[
-        {
-          name: "categoryId",
-          label: "Cost Category",
-          type: "select",
-          options: options.categoryOptions,
-        },
+        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetOptions, required: true },
         { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         { name: "date", label: "Date", type: "date", required: true },
         { name: "amount", label: "Amount (Rp)", type: "number", required: true },
-        {
-          name: "status",
-          label: "Cost Status",
-          type: "select",
-          options: labelOptions(["Draft", "PDP", "HPP"]),
-          defaultValue: "PDP",
-        },
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Cost"
       onSubmit={(values) =>
         patchEvent(eventId, (event) => ({
           ...event,
-          budgetLines: [
-            ...event.budgetLines,
+          directCosts: [
+            ...(event.directCosts ?? []),
             {
-              id: createId("bl"),
-              categoryId: values.categoryId,
+              id: createId("dc"),
+              date: values.date,
+              budgetLineId: values.budgetLineId,
               description: text(values.description),
-              baselineAmount: 0,
-              revisedAmount: 0,
-              actualAmount: num(values.amount),
-            } satisfies BudgetLine,
+              amount: num(values.amount),
+              notes: text(values.notes) || undefined,
+            },
           ],
         }))
       }
@@ -1562,7 +1558,6 @@ export function AssetUsageFormSheet({ trigger, eventId }: TriggerProps & { event
         { name: "assetId", label: "Asset", type: "select", options: options.assetOptions },
         { name: "eventCode", label: "Event", type: "select", options: options.eventOptions, defaultValue: eventId },
         { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetLineOptions(options, eventId), required: true },
         { name: "startDate", label: "Rencana mulai", type: "date", required: true },
         { name: "endDate", label: "Rencana selesai", type: "date", required: true },
         { name: "outDate", label: "Tanggal keluar (aktual)", type: "date" },
@@ -1578,35 +1573,32 @@ export function AssetUsageFormSheet({ trigger, eventId }: TriggerProps & { event
       ]}
       submitLabel="Save"
       onSubmit={(values) => {
-        const asset = options.assets.find((item) => item.id === values.assetId)
-        const usesBefore = options.assetUsages.filter(
-          (usage) => usage.assetId === values.assetId && usage.outDate
-        ).length
-        const durasi = asset?.durasiPakai ?? 0
         const outDate = values.outDate || undefined
         const returnDate = values.returnDate || undefined
-        const allocatedCost =
-          outDate && asset && durasi > 0 && usesBefore < durasi ? asset.acquisitionCost / durasi : 0
-        updateCollection("assetUsages", (rows) => markConflicts([
-          ...rows,
-          {
-            id: createId("use"),
-            assetId: values.assetId,
-            eventId: values.eventCode,
-            startDate: values.startDate,
-            endDate: values.endDate,
-            budgetLineId: values.budgetLineId,
-            status: returnDate ? "returned" : outDate ? "out" : "reserved",
-            outDate,
-            returnDate,
-            qty: num(values.qty),
-            conditionOnReturn: returnDate
-              ? (values.conditionOnReturn as "good" | "damaged" | "lost")
-              : undefined,
-            notes: text(values.notes) || undefined,
-            allocatedCost,
-          },
-        ], options.assets))
+        updateCollection("assetUsages", (rows) => markConflicts(
+          applyAssetUsageCosts(
+            [
+              ...rows,
+              {
+                id: createId("use"),
+                assetId: values.assetId,
+                eventId: values.eventCode,
+                startDate: values.startDate,
+                endDate: values.endDate,
+                status: returnDate ? "returned" : outDate ? "out" : "reserved",
+                outDate,
+                returnDate,
+                qty: num(values.qty),
+                conditionOnReturn: returnDate
+                  ? (values.conditionOnReturn as "good" | "damaged" | "lost")
+                  : undefined,
+                notes: text(values.notes) || undefined,
+              },
+            ],
+            options.assets
+          ),
+          options.assets
+        ))
       }}
     />
   )

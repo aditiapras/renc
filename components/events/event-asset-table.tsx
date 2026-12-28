@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CircleDot,
+  Coins,
   Package,
   Tag,
   Type,
@@ -18,12 +19,12 @@ import {
   type EditableTableColumn,
 } from "@/components/common/editable-table"
 import type { AssetUsage } from "@/lib/dummy-data/types"
+import { formatIDR } from "@/lib/format"
 import { useCollection } from "@/lib/store"
 
 type AssetTableProps = {
   rows: AssetUsage[]
   onRowsChange?: (rows: AssetUsage[]) => void
-  budgetOptions: { label: string; value: string }[]
 }
 
 const conditionOptions = [
@@ -40,8 +41,7 @@ const statusOptions = [
 ]
 
 function usageColumns(
-  assetOptions: { label: string; value: string }[],
-  budgetOptions: { label: string; value: string }[]
+  assetOptions: { label: string; value: string }[]
 ): EditableTableColumn<AssetUsage>[] {
   return [
     {
@@ -59,20 +59,6 @@ function usageColumns(
       ),
     },
     {
-      id: "budgetLine",
-      header: "Budget Line",
-      icon: Tag,
-      width: "w-56",
-      cell: (row, update) => (
-        <EditableSelectCell
-          value={row.budgetLineId ?? ""}
-          onValueChange={(value) => update({ budgetLineId: value })}
-          options={budgetOptions}
-          placeholder="Pilih budget line"
-        />
-      ),
-    },
-    {
       id: "qty",
       header: "Qty",
       icon: Package,
@@ -83,6 +69,18 @@ function usageColumns(
           value={row.qty}
           onChange={(value) => update({ qty: value })}
         />
+      ),
+    },
+    {
+      id: "allocatedCost",
+      header: "Biaya (HPP)",
+      icon: Coins,
+      width: "w-40",
+      align: "right",
+      cell: (row) => (
+        <div className="flex h-7 items-center justify-end px-2 text-sm tabular-nums">
+          {formatIDR(row.allocatedCost ?? 0)}
+        </div>
       ),
     },
     {
@@ -148,7 +146,7 @@ function usageColumns(
   ]
 }
 
-export function EventAssetTable({ rows, onRowsChange, budgetOptions }: AssetTableProps) {
+export function EventAssetTable({ rows, onRowsChange }: AssetTableProps) {
   const assets = useCollection("assets")
   const assetOptions = assets.map((asset) => ({
     label: `${asset.code} — ${asset.name}`,
@@ -159,7 +157,7 @@ export function EventAssetTable({ rows, onRowsChange, budgetOptions }: AssetTabl
     <EditableTable
       rows={rows}
       getRowId={(row) => row.id}
-      columns={usageColumns(assetOptions, budgetOptions)}
+      columns={usageColumns(assetOptions)}
       onRowsChange={onRowsChange}
       title="Asset Reservation & Usage"
       minWidth="1200px"

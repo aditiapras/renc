@@ -181,6 +181,15 @@ export interface EventConsumable {
   notes?: string
 }
 
+export interface EventDirectCost {
+  id: string
+  date: string
+  budgetLineId: string
+  description: string
+  amount: number
+  notes?: string
+}
+
 export interface EventActivity {
   id: string
   date: string
@@ -215,6 +224,7 @@ export interface EventRecord {
   budgetLines: BudgetLine[]
   requirements?: EventRequirement[]
   consumables?: EventConsumable[]
+  directCosts?: EventDirectCost[]
   activities: EventActivity[]
   notes?: string
 }
@@ -335,7 +345,6 @@ export interface AssetUsage {
   conditionOnReturn?: "good" | "damaged" | "lost"
   notes?: string
   allocatedCost?: number
-  budgetLineId?: string
 }
 
 export interface MaintenanceJob {

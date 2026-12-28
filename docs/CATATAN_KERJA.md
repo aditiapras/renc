@@ -1,6 +1,6 @@
 # Catatan Kerja — Rencana Dekorasi
 
-Tanggal catatan: 27 Desember 2026.
+Tanggal catatan: 28 Desember 2026.
 Dokumen ini ditujukan untuk agent atau developer yang melanjutkan pekerjaan. Baca juga `docs/DOKUMENTASI_FITUR.md` (fitur) dan `docs/ALUR_EVENT_DARI_CUSTOMER_SAMPAI_CLOSING.md` (alur akuntansi), tapi perlu dicatat bahwa beberapa bagian di kedua dokumen itu sudah tidak sesuai dengan kondisi terbaru (lihat bagian "Perbedaan dengan dokumen lama").
 
 ---
@@ -60,26 +60,30 @@ Koleksi yang sudah dihapus: `assetReservations`, `consumableItems`, `inventoryMo
 - Form Requirement dan Requirements & Actuals **dihapus** seluruhnya.
 - Form Stok (Mutasi, Stok Opname, Setujui Koreksi, Gudang/Input barang keluar, Item SKU) **dihapus**.
 - Form baru: `ConsumableFormSheet` (kategori barang dari master, satuan dari master, budget line wajib), `AssetUsageFormSheet` (menggantikan Reservation dan Record Usage), `AssetImportDialog` (impor CSV aset).
-- `RentalFormSheet` dan `AssetUsageFormSheet` punya field Budget line.
+- `RentalFormSheet` punya field Budget line. `AssetUsageFormSheet` tidak lagi punya field Budget line (28 Des).
 - `OpnameApprovalDialog` sudah dihapus bersama modul stok. Form yang tersisa (misalnya `RentalReturnSheet`, `ReversalDialog`) menerima ID lewat prop.
 - `RentalReturnSheet`, `ReversalDialog`, `OpnameApprovalDialog` (dihapus), dan lainnya menerima ID lewat prop.
 
 ### 4.3 Tab Items & Rentals di event (`components/events/event-detail.tsx`)
 Tiga bagian saja:
 1. **Consumable Item** — `EventConsumableTable` (`components/events/event-item-tables.tsx`), tabel editable. Kolom: tanggal, kategori (select dari master kategori barang), nama barang (bebas), qty, satuan (select dari master satuan), budget line (select), nominal. Tombol tambah ada di bagian bawah tabel.
-2. **Asset Reservation & Usage** — `EventAssetTable` (`components/events/event-asset-table.tsx`), tabel editable, satu koleksi `assetUsages`. Kolom: asset, budget line, qty, status, keluar (aktual), kembali (aktual), kondisi. Rencana mulai/selesai disimpan tapi disembunyikan dari tabel. Statusnya: `reserved` → `out` → `returned`, atau `conflict`.
+2. **Asset Reservation & Usage** — `EventAssetTable` (`components/events/event-asset-table.tsx`), tabel editable, satu koleksi `assetUsages`. Kolom: asset, qty, biaya (HPP), status, keluar (aktual), kembali (aktual), kondisi. Tidak ada budget line; biaya pemakaian aset langsung masuk HPP. Rencana mulai/selesai disimpan tapi disembunyikan dari tabel. Statusnya: `reserved` → `out` → `returned`, atau `conflict`.
 3. **Vendor Rentals** — `SimpleTable` dengan tombol Create Rental di header dan tombol hapus per baris (dengan konfirmasi).
 
 ### 4.4 Biaya dan HPP (`lib/event-costing.ts`)
-- `budgetLineActual(line, event, assetUsages, rentalOrders)` = `line.actualAmount` (biaya langsung manual) + total consumable dengan `budgetLineId` itu + total `allocatedCost` pemakaian aset dengan `budgetLineId` itu + total rental dengan `budgetLineId` itu.
-- `eventActual(...)` = jumlah dari semua budget line. Dipakai sebagai HPP.
+- `budgetLineActual(line, event, rentalOrders)` = `line.actualAmount` + total `event.directCosts` dengan `budgetLineId` itu + total consumable dengan `budgetLineId` itu + total rental dengan `budgetLineId` itu.
+- `eventAssetCost(event, assetUsages)` = total `allocatedCost` semua pemakaian aset event, tanpa budget line.
+- `eventActual(...)` = jumlah `budgetLineActual` semua budget line + `eventAssetCost`. Dipakai sebagai HPP.
+- `applyAssetUsageCosts(usages, assets)` menghitung ulang `allocatedCost` untuk semua usage (urut `outDate`), dipanggil di form dan `saveUsages` event-detail.
+- Record Direct Cost memilih budget line yang sudah ada (dibuat manual di tab Budget) dan menyimpan entri di `event.directCosts`. Budget line tidak dibuat otomatis.
+- Tab Budget dan Actuals & COGS menampilkan baris sintetis "Pemakaian Aset" (Budget "-") bila event punya usage aset.
 - `actualHpp` di event diisi ulang saat tombol Complete Service ditekan (laporan membacanya).
 - Tab Budget dan Actuals & COGS sudah memakai angka turunan ini.
 - Tab Budget dan Actuals & COGS memakai `SimpleTable` (layout default) di kedua varian, termasuk v2.
 
 ### 4.5 Aset (`components/assets/`, `lib/dummy-data/types.ts`)
 - `AssetRecord` punya `durasiPakai` (jumlah pemakaian) dan `unitPrice` (opsional).
-- Biaya per pemakaian = `acquisitionCost / durasiPakai`, hanya selama jumlah pemakaian sebelumnya belum mencapai durasi. Dihitung saat `outDate` diisi, disimpan di `allocatedCost`.
+- Biaya per pemakaian = `acquisitionCost / durasiPakai`, hanya selama jumlah pemakaian sebelumnya belum mencapai durasi. Dihitung ulang setiap kali usage disimpan (form maupun tabel inline event), disimpan di `allocatedCost`.
 - Penyusutan (depresiasi) **ditunda**; tidak diubah. Itu akan dibahas lanjutan.
 - Impor CSV: tombol "Import Assets (CSV)" di tab Asset List. Kolom: nama aset, kategori, Qty, Unit Price, Durasi Pakai, Nilai Beli. Baris identik di dalam file, dan baris yang sudah ada di daftar, dilewati. Kode aset otomatis `AST001`, dst.
 - Cek stok: `markConflicts(usages, assets)` di `lib/event-costing.ts`. Jika total qty yang tumpang-tindih (berdasarkan rencana mulai–selesai) melebihi `asset.quantity`, status jadi `conflict`. Dipanggil dari form dan dari `saveUsages` di event-detail.
@@ -95,6 +99,17 @@ Tiga bagian saja:
 - Perbaikan bug: nilai kosong dari localStorage menimpa default CoA dan kategori (`restore()` di store).
 - Dummy: `assets.ts`, `events.ts`, `finance.ts`, `inventory.ts`, `purchasing.ts` masih ada di `lib/dummy-data/`, tapi tidak dipakai UI. `types.ts` tetap dipakai. Penghapusan file dummy **menunggu konfirmasi user**.
 
+### 4.8 Perubahan 28 Desember 2026 — budget line dan HPP aset
+Keputusan user: semua pengeluaran per event harus menempel ke budget line agar terlihat anggaran vs realisasi; budget line dibuat manual dulu (mungkin otomatis nanti); biaya aset sendiri langsung HPP tanpa budget line.
+
+- **Record Direct Cost** (`DirectCostFormSheet`) tidak lagi membuat budget line baru. Field Budget line wajib memilih budget line event yang sudah ada (dibuat lewat Add Budget Line di tab Budget). Entri disimpan di `event.directCosts` (`EventDirectCost`: id, date, budgetLineId, description, amount, notes). Field Cost Status dihapus; Date/Description/Notes sekarang tersimpan.
+- **Add Budget Line** (`BudgetLineFormSheet`): Cost Category sekarang wajib.
+- **Biaya pemakaian aset** tidak lagi memakai budget line. `AssetUsage.budgetLineId` dihapus dari tipe. `eventAssetCost(event, assetUsages)` menjumlahkan `allocatedCost` semua usage event dan ditambahkan di `eventActual` setelah total budget line.
+- **Tabel Asset Reservation & Usage**: kolom Budget Line dihapus, diganti kolom read-only **Biaya (HPP)** (`allocatedCost`). Prop `budgetOptions` dihapus.
+- **`applyAssetUsageCosts(usages, assets)`** di `lib/event-costing.ts` menghitung ulang `allocatedCost` untuk semua usage (diurutkan `outDate` lalu `id`; biaya `acquisitionCost / durasiPakai` untuk `durasiPakai` pemakaian pertama yang punya `outDate`). Dipanggil di `AssetUsageFormSheet` dan `saveUsages` di event-detail, sehingga edit inline (tanggal keluar, hapus baris, qty) ikut memperbarui biaya.
+- **Tab Budget & Actuals & COGS**: bila event punya usage aset, ditambahkan baris sintetis **"Pemakaian Aset"** (Budget/Revised/Variance "-", Actual = `eventAssetCost`) agar total Actual COGS sama dengan jumlah baris tabel.
+- **Kategori biaya**: Jasa Florist = C02 (group service), bukan Rental. Rental Barang = C06 untuk sewa barang (tenda, kursi) dengan Pickup/Return Date.
+
 ---
 
 ## 5. Aturan bisnis yang disepakati
@@ -102,7 +117,8 @@ Tiga bagian saja:
 - **Pendapatan diakui saat jasa selesai** (`Complete Service`). DP dicatat sebagai liabilitas sampai itu.
 - **PDP → HPP** saat jasa selesai. Biaya langsung event masuk PDP saat terjadi.
 - **Consumable**: semua barang yang dibeli untuk event dicatat sebagai consumable (tidak ada pemisahan "habis pakai"). Sisa stok consumable belum dihitung sistem. Pilihan "B": biaya langsung dibebankan ke event saat dibeli, tanpa nilai sisa. Modul stok dihapus.
-- **Aset**: ada di daftar aset (dari file CSV user). Biaya per pemakaian sampai durasi tercapai, lalu tidak masuk HPP lagi.
+- **Budget line**: dibuat manual per event di tab Budget. Semua pengeluaran per event (direct cost, consumable, rental) wajib menempel ke budget line event. Budget line tidak dibuat otomatis (keputusan 28 Des; mungkin otomatis nanti).
+- **Aset**: ada di daftar aset (dari file CSV user). Biaya per pemakaian sampai durasi tercapai, lalu tidak masuk HPP lagi. Biaya pemakaian aset sendiri langsung masuk HPP tanpa budget line.
 - **Rental**: biaya masuk HPP sesuai periode sewa. Deposit bukan beban.
 - **Diskon influencer**: dicatat di versi kontrak (`discount`), mengurangi pendapatan. Margin dihitung dari pendapatan neto.
 - **Biaya operasional umum** (overhead, pemasaran, kantor): level bisnis, bukan event.
@@ -121,7 +137,7 @@ Tiga bagian saja:
 5. **Jurnal otomatis**: transaksi kas, pembelian, pemakaian, dan penyusutan belum membuat jurnal. Jurnal hanya manual. CoA sudah ada (`lib/coa.ts`).
 6. **Direct purchase**: rename `direct_event` → `direct`, dan opsi event opsional. Menunggu keputusan user (sudah dibahas, belum diputuskan final).
 7. **Penyusutan**: model "per pemakaian" sudah dipakai untuk biaya aset; penyusutan bulanan (`monthlyDepreciation`) masih ada dan ditunda.
-8. **Data lama**: pemakaian aset dan rental yang dibuat sebelum budget line wajib tidak punya `budgetLineId`, sehingga tidak masuk biaya. Perlu diisi ulang lewat tabel.
+8. **Data lama**: rental yang dibuat sebelum budget line wajib tidak punya `budgetLineId`, sehingga tidak masuk biaya; perlu diisi ulang. Pemakaian aset tidak lagi butuh `budgetLineId` (langsung masuk HPP).
 9. **Layout v2** masih berbeda (sidebar kiri, tombol aksi di menu titik tiga). Fitur dan tab sudah sama dengan default.
 10. **Verifikasi di browser** untuk perubahan hari ini belum dilakukan oleh agent. User sedang menguji sendiri.
 11. **Baris identik di CSV** aset: duplikat sudah dibuang saat impor; user menyebut 3 baris identik (Delphinium Smoke Blue, Meja Angpao, Standing Pedestal). Aset dengan nilai 0 ("Delfinum Ungu") dan durasi tidak wajar ("Payung Bali 1.25m" = 120) belum dikonfirmasi.
