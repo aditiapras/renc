@@ -16,7 +16,7 @@ import {
   Wallet,
 } from "lucide-react"
 
-import { RentalReturnSheet } from "@/components/forms/forms"
+import { RentalReturnSheet, VendorDepositDialog, VendorPaymentDialog } from "@/components/forms/forms"
 import { HeaderMeta } from "@/components/common/header-meta"
 import { SimpleTable } from "@/components/common/simple-table"
 import { StatCard } from "@/components/common/stat-card"
@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { useCollection } from "@/lib/store"
+import { prepareDb } from "@/lib/derive"
 import type {
   PurchaseOrder,
   RentalOrder,
@@ -32,6 +33,7 @@ import type {
 } from "@/lib/dummy-data/types"
 import { formatLabel, formatCompactIDR, formatDate, formatIDR } from "@/lib/format"
 import { getBadgeVariant } from "@/components/common/badge-variants"
+import { SectionAction } from "@/components/common/section-header"
 import { StatusBadge } from "@/components/common/status-badge"
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -226,9 +228,13 @@ export function PurchasingOverviewSection() {
   const purchaseOrders = useCollection("purchaseOrders")
   const receipts = useCollection("receipts")
   const rentalOrders = useCollection("rentalOrders")
+  const vendorBills = useCollection("vendorBills")
   const vendorDeposits = useCollection("vendorDeposits")
+  const events = useCollection("events")
   const vendors = useCollection("vendors")
   const getVendorById = (id: string) => vendors.find((vendor) => vendor.id === id)
+  const eventCode = (eventId?: string) =>
+    eventId ? events.find((event) => event.id === eventId)?.code ?? eventId : "-"
   const openOrders = purchaseOrders.filter(
     (order) => order.status === "partial" || order.status === "ordered"
   )
@@ -301,6 +307,99 @@ export function PurchasingOverviewSection() {
               cell: (row) => <StatusBadge status={row.status} />,
             },
           ]}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionTitle>Vendor Bills (Utang Vendor)</SectionTitle>
+        <SimpleTable
+          rows={vendorBills}
+          getRowKey={(row) => row.id}
+          emptyMessage="Belum ada tagihan vendor."
+          columns={[
+            { key: "number", header: "Bill No.", cell: (row) => row.number },
+            {
+              key: "vendor",
+              header: "Vendor",
+              cell: (row) => {
+                const name = getVendorById(row.vendorId)?.name
+                return name ? name : <span className="text-muted-foreground">-</span>
+              },
+            },
+            {
+              key: "event",
+              header: "Event",
+              cell: (row) => eventCode(row.eventId),
+            },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            {
+              key: "due",
+              header: "Due Date",
+              cell: (row) => formatDate(row.dueDate),
+            },
+            {
+              key: "amount",
+              header: "Amount",
+              cell: (row) => formatIDR(row.amount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "paid",
+              header: "Paid",
+              cell: (row) => formatIDR(row.paidAmount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (row) => <StatusBadge status={row.status} />,
+            },
+          ]}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionTitle>Vendor Deposits</SectionTitle>
+        <SimpleTable
+          rows={vendorDeposits}
+          getRowKey={(row) => row.id}
+          emptyMessage="Belum ada deposit vendor."
+          columns={[
+            {
+              key: "vendor",
+              header: "Vendor",
+              cell: (row) => {
+                const name = getVendorById(row.vendorId)?.name
+                return name ? name : <span className="text-muted-foreground">-</span>
+              },
+            },
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            {
+              key: "amount",
+              header: "Amount",
+              cell: (row) => formatIDR(row.amount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "rental",
+              header: "Rental Order",
+              cell: (row) => row.rentalOrderId ?? "-",
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (row) => <StatusBadge status={row.status} />,
+            },
+          ]}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <VendorPaymentDialog
+          trigger={<SectionAction icon={Wallet}>Catat Pembayaran Vendor</SectionAction>}
+        />
+        <VendorDepositDialog
+          trigger={<SectionAction icon={Wallet}>Catat Deposit Vendor</SectionAction>}
         />
       </div>
 
@@ -599,7 +698,7 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
         <AlertTitle>Return Condition</AlertTitle>
         <AlertDescription>
           {order.returnCondition
-            ? `Return condition: ${order.returnCondition}. ${order.returnNotes ?? ""}`
+            ? `Return condition: ${order.returnCondition}${order.returnDate ? ` pada ${formatDate(order.returnDate)}` : ""}${order.depositDeduction ? ` · potongan deposit ${formatIDR(order.depositDeduction)}` : ""}. ${order.returnNotes ?? ""}`
             : "Items have not been returned yet. Record the return, condition, and deposit settlement when they come back."}
         </AlertDescription>
       </Alert>

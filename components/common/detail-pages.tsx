@@ -4,7 +4,8 @@ import { PlaceholderPage } from "@/components/common/placeholder-page"
 import { AssetDetailView } from "@/components/assets/assets-sections"
 import { JournalDetail } from "@/components/finance/finance-sections"
 import { PurchaseOrderDetail, RentalDetail, VendorDetail } from "@/components/purchasing/purchasing-sections"
-import { useCollection } from "@/lib/store"
+import { prepareDb } from "@/lib/derive"
+import { useCollection, useDb } from "@/lib/store"
 
 function notFound(label: string, id: string) {
   return (
@@ -37,8 +38,11 @@ export function VendorPage({ id }: { id: string }) {
 }
 
 export function JournalPage({ id }: { id: string }) {
-  const journals = useCollection("journalEntries")
-  const journal = journals.find((item) => item.id === id || item.number === id)
+  const db = useDb()
+  const journals = prepareDb(db).journalEntries
+  const journal = journals.find(
+    (item) => item.id === id || item.number.toLowerCase() === id.toLowerCase()
+  )
   return journal ? <JournalDetail journal={journal} /> : notFound("Journal", id)
 }
 

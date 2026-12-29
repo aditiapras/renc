@@ -97,6 +97,15 @@ const eventColumns = eventHelper.columns([
     cell: (info) => formatCompactIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
+  eventHelper.accessor("cancellationRevenue", {
+    header: "DP Hangus",
+    cell: (info) => {
+      const event = info.row.original
+      if (event.operationalStatus !== "Cancelled") return "-"
+      return formatCompactIDR(event.cancellationRevenue ?? 0)
+    },
+    meta: { cellClassName: "text-right tabular-nums" },
+  }),
 ])
 
 const eventFilters: DataTableFilter[] = [

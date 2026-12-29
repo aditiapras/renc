@@ -26,6 +26,7 @@ import {
   MaintenanceFormSheet,
 } from "@/components/forms/forms"
 import { HeaderMeta } from "@/components/common/header-meta"
+import { useReportPeriod } from "@/components/common/period-select"
 import { SimpleTable } from "@/components/common/simple-table"
 import { StatCard } from "@/components/common/stat-card"
 import { TabbedPage } from "@/components/common/tabbed-page"
@@ -222,7 +223,9 @@ export function AssetMaintenanceSection() {
 
 export function AssetDepreciationSection() {
   const { depreciationEntries, assetName } = useAssetData()
-  const total = depreciationEntries.reduce((sum, entry) => sum + entry.amount, 0)
+  const { period } = useReportPeriod()
+  const periodEntries = depreciationEntries.filter((entry) => entry.period === period)
+  const total = periodEntries.reduce((sum, entry) => sum + entry.amount, 0)
 
   return (
     <div className="flex flex-col gap-4">
@@ -239,31 +242,32 @@ export function AssetDepreciationSection() {
         <StatCard
           title="Total Period Depreciation"
           value={formatIDR(total)}
-          description={formatPeriod("2026-07")}
+          description={formatPeriod(period)}
           icon={Coins}
         />
         <StatCard
           title="Depreciated Assets"
-          value={depreciationEntries.length}
-          description="Active fixed assets"
+          value={periodEntries.length}
+          description={`Aktif · ${formatPeriod(period)}`}
           icon={Boxes}
         />
         <StatCard
           title="Ending Book Value"
           value={formatIDR(
-            depreciationEntries.reduce(
+            periodEntries.reduce(
               (sum, entry) => sum + entry.bookValueAfter,
               0
             )
           )}
-          description="After July depreciation"
+          description={`Setelah penyusutan ${formatPeriod(period)}`}
           icon={Wallet}
         />
       </div>
 
       <SimpleTable
-        rows={depreciationEntries}
+        rows={periodEntries}
         getRowKey={(row) => row.id}
+        emptyMessage={`Belum ada entri penyusutan untuk ${formatPeriod(period)}.`}
         columns={[
           { key: "asset", header: "Assets", cell: (row) => assetName(row.assetId) },
           { key: "period", header: "Period", cell: (row) => formatPeriod(row.period) },
@@ -658,6 +662,8 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
                 category: asset.category,
                 acquisitionDate: asset.acquisitionDate,
                 acquisitionCost: String(asset.acquisitionCost),
+                durasiPakai: String(asset.durasiPakai ?? 0),
+                unitPrice: String(asset.unitPrice ?? 0),
                 residualValue: String(asset.residualValue),
                 usefulLifeMonths: String(asset.usefulLifeMonths),
                 locationId: asset.locationId,

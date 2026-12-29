@@ -23,30 +23,53 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { uiAvatarUrl } from "@/lib/avatar"
 
+function normalizeCustomerKey(value: string) {
+  return value.trim().toLowerCase().replace(/[\s-]+/g, "")
+}
+
 export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactNode }) {
-  const { addCustomer } = useCustomers()
+  const { customers, addCustomer } = useCustomers()
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState("")
   const [phone, setPhone] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [address, setAddress] = React.useState("")
+  const [duplicateOf, setDuplicateOf] = React.useState<string | null>(null)
 
   const resetForm = () => {
     setName("")
     setPhone("")
     setEmail("")
     setAddress("")
+    setDuplicateOf(null)
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const trimmedName = name.trim()
+    const trimmedPhone = phone.trim()
     if (!trimmedName) return
+
+    // Nama + telepon sama dianggap customer yang sama (BETA-008).
+    const keyName = normalizeCustomerKey(trimmedName)
+    const keyPhone = normalizeCustomerKey(trimmedPhone)
+    const duplicate = keyPhone
+      ? customers.find(
+          (customer) =>
+            normalizeCustomerKey(customer.name) === keyName &&
+            normalizeCustomerKey(customer.phone ?? "") === keyPhone
+        )
+      : undefined
+    if (duplicate) {
+      setDuplicateOf(duplicate.name)
+      return
+    }
+    setDuplicateOf(null)
 
     addCustomer({
       id: `cust${Date.now()}`,
       name: trimmedName,
-      phone: phone.trim(),
+      phone: trimmedPhone,
       email: email.trim(),
       address: address.trim(),
       avatarUrl: uiAvatarUrl(trimmedName),
@@ -86,12 +109,25 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
             </DialogHeader>
 
             <FieldGroup className="mt-4">
+              {duplicateOf && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+                >
+                  Customer duplikat: nama dan telepon sudah terdaftar sebagai{" "}
+                  <span className="font-medium">{duplicateOf}</span>. Ubah nama
+                  atau telepon untuk melanjutkan.
+                </p>
+              )}
               <Field>
                 <FieldLabel htmlFor="customer-name">Customer Name</FieldLabel>
                 <Input
                   id="customer-name"
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    if (duplicateOf) setDuplicateOf(null)
+                  }}
                   placeholder="Contoh: Andi & Sari"
                   required
                 />
@@ -101,7 +137,10 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
                 <Input
                   id="customer-phone"
                   value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  onChange={(event) => {
+                    setPhone(event.target.value)
+                    if (duplicateOf) setDuplicateOf(null)
+                  }}
                   placeholder="0812-0000-0000"
                 />
               </Field>

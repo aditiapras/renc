@@ -9,6 +9,7 @@ import {
   ReportProfitLossSection,
 } from "@/components/reports/reports-sections"
 import { SectionAction } from "@/components/common/section-header"
+import { PeriodSelectBar } from "@/components/common/period-select"
 import { TabbedPage } from "@/components/common/tabbed-page"
 
 export default function Page() {
@@ -17,6 +18,7 @@ export default function Page() {
       title="Reports"
       description="Operational reports, event COGS, and business financial statements."
       defaultTab="events"
+      headerExtra={<PeriodSelectBar />}
       tabs={[
         {
           value: "events",

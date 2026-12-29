@@ -174,11 +174,11 @@ export function EventCostingTable({
       title="Direct Cost Details"
       minWidth="1000px"
       addLabel="Add Item"
-      deleteLabel={(row) => row.description}
+      deleteLabel={(row) => row.description || "direct cost"}
       createRow={() => ({
         id: `bl${Date.now()}`,
         categoryId: costCategories[0]?.id ?? "",
-        description: "New direct cost",
+        description: "",
         baselineAmount: 0,
         revisedAmount: 0,
         actualAmount: 0,

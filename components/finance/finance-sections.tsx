@@ -22,6 +22,7 @@ import {
 
 import { BankFeeDialog, ReversalDialog } from "@/components/forms/forms"
 import { HeaderMeta } from "@/components/common/header-meta"
+import { useReportPeriod } from "@/components/common/period-select"
 import { SimpleTable } from "@/components/common/simple-table"
 import { StatCard } from "@/components/common/stat-card"
 import { StatusBadge } from "@/components/common/status-badge"
@@ -44,13 +45,16 @@ import {
   formatLabel,
   formatPeriod,
 } from "@/lib/format"
+import { lastDayOfMonth } from "@/lib/period"
 
 function useFinanceData() {
   const db = useDb()
   const getCashAccountById = (id: string) => db.cashAccounts.find((account) => account.id === id)
   const getVendorById = (id: string) => db.vendors.find((vendor) => vendor.id === id)
   const eventCode = (eventId: string) => db.events.find((event) => event.id === eventId)?.code ?? eventId
-  return { ...db, getCashAccountById, getVendorById, eventCode }
+  const rentalNumber = (id?: string) =>
+    id ? (db.rentalOrders.find((order) => order.id === id)?.number ?? id) : "-"
+  return { ...db, getCashAccountById, getVendorById, eventCode, rentalNumber }
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -61,11 +65,13 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export function FinanceOverviewSection() {
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const db = useDb()
-  const summary = getDashboardSummary(db)
-  const receivable = getReceivableSummary(db, "2026-08-31")
-  const payable = getPayableSummary(db, "2026-08-31")
+  const { period: requestedPeriod } = useReportPeriod()
+  const asOf = lastDayOfMonth(requestedPeriod)
+  const summary = getDashboardSummary(db, requestedPeriod, asOf)
+  const receivable = getReceivableSummary(db, asOf)
+  const payable = getPayableSummary(db, asOf)
   const reconciliation = getReconciliationSummary(db)
-  const period = accountingPeriods.find((item) => item.period === "2026-07")
+  const period = accountingPeriods.find((item) => item.period === requestedPeriod)
   const recentTransactions = [...cashTransactions]
     .filter((transaction) => transaction.status === "posted")
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -77,13 +83,13 @@ export function FinanceOverviewSection() {
         <StatCard
           title="Total Cash Position"
           value={formatCompactIDR(summary.finance.cashBalance)}
-          description="Balance as of Jul 31, 2026"
+          description={`Balance as of ${formatDate(asOf)}`}
           icon={Banknote}
         />
         <StatCard
           title="Recognized Revenue"
           value={formatCompactIDR(summary.finance.profitLoss.revenue)}
-          description="July 2026 period"
+          description={`${formatPeriod(requestedPeriod)} period`}
           icon={Wallet}
         />
         <StatCard
@@ -111,7 +117,7 @@ export function FinanceOverviewSection() {
         <StatCard
           title="Open Customer Deposits"
           value={formatCompactIDR(receivable.openDepositTotal)}
-          description={`${receivable.openDeposits.length} DP not applied yet`}
+          description={`${receivable.openDeposits.length} DP belum diterapkan`}
           icon={Wallet}
         />
       </div>
@@ -138,7 +144,7 @@ export function FinanceOverviewSection() {
         <div className="flex flex-col gap-2">
           <SectionTitle>Balance by Account</SectionTitle>
           <SimpleTable
-            rows={getCashBalanceByAccount(db, "2026-07-31")}
+            rows={getCashBalanceByAccount(db, asOf)}
             getRowKey={(row) => row.account.id}
             columns={[
               { key: "name", header: "Account", cell: (row) => row.account.name },
@@ -223,7 +229,11 @@ export function FinanceOverviewSection() {
 export function ReceivablesSection() {
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const db = useDb()
-  const receivable = getReceivableSummary(db, "2026-08-31")
+  const { period } = useReportPeriod()
+  const asOf = lastDayOfMonth(period)
+  const receivable = getReceivableSummary(db, asOf)
+  const periodInvoices = customerInvoices.filter((invoice) => invoice.date <= asOf)
+  const periodDeposits = customerDeposits.filter((deposit) => deposit.date <= asOf)
 
   return (
     <div className="flex flex-col gap-4">
@@ -235,9 +245,9 @@ export function ReceivablesSection() {
           icon={Scale}
         />
         <StatCard
-          title="Customer Deposits (DP)"
+          title="Customer Deposits — belum diterapkan"
           value={formatCompactIDR(receivable.openDepositTotal)}
-          description={`${receivable.openDeposits.length} DP not applied yet`}
+          description={`${receivable.openDeposits.length} DP belum diterapkan (semua status DP ada di tabel)`}
           icon={Wallet}
         />
       </div>
@@ -245,8 +255,9 @@ export function ReceivablesSection() {
       <div className="flex flex-col gap-2">
         <SectionTitle>Customer Invoices</SectionTitle>
         <SimpleTable
-          rows={customerInvoices}
+          rows={periodInvoices}
           getRowKey={(row) => row.id}
+          emptyMessage={`Belum ada invoice customer sampai ${formatDate(asOf)}.`}
           columns={[
             { key: "number", header: "Invoice No.", cell: (row) => row.number },
             {
@@ -299,8 +310,9 @@ export function ReceivablesSection() {
       <div className="flex flex-col gap-2">
         <SectionTitle>Customer Deposits (DP)</SectionTitle>
         <SimpleTable
-          rows={customerDeposits}
+          rows={periodDeposits}
           getRowKey={(row) => row.id}
+          emptyMessage={`Belum ada deposit / DP customer sampai ${formatDate(asOf)}.`}
           columns={[
             {
               key: "event",
@@ -347,9 +359,21 @@ export function ReceivablesSection() {
 }
 
 export function PayablesSection() {
-  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
+  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode, rentalNumber } = useFinanceData()
   const db = useDb()
-  const payable = getPayableSummary(db, "2026-08-31")
+  const { period } = useReportPeriod()
+  const asOf = lastDayOfMonth(period)
+  const payable = getPayableSummary(db, asOf)
+  const periodBills = vendorBills.filter((bill) => bill.date <= asOf)
+  const periodDeposits = vendorDeposits.filter((deposit) => deposit.date <= asOf)
+  const cashOutTransactions = cashTransactions
+    .filter(
+      (transaction) =>
+        transaction.status === "posted" &&
+        transaction.type === "payment" &&
+        transaction.date <= asOf
+    )
+    .sort((a, b) => b.date.localeCompare(a.date))
 
   return (
     <div className="flex flex-col gap-4">
@@ -377,21 +401,18 @@ export function PayablesSection() {
       <div className="flex flex-col gap-2">
         <SectionTitle>Vendor Bills</SectionTitle>
         <SimpleTable
-          rows={vendorBills}
+          rows={periodBills}
           getRowKey={(row) => row.id}
+          emptyMessage={`Belum ada tagihan vendor sampai ${formatDate(asOf)}.`}
           columns={[
             { key: "number", header: "Bill No.", cell: (row) => row.number },
             {
               key: "vendor",
               header: "Vendor",
-              cell: (row) => (
-                <Link
-                  href={`/purchasing/vendors/${row.vendorId}`}
-                  className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-                >
-                  {getVendorById(row.vendorId)?.name ?? row.vendorId}
-                </Link>
-              ),
+              cell: (row) => {
+                const name = row.vendorId ? getVendorById(row.vendorId)?.name : undefined
+                return name ? name : <span className="text-muted-foreground">-</span>
+              },
             },
             {
               key: "event",
@@ -455,14 +476,17 @@ export function PayablesSection() {
       <div className="flex flex-col gap-2">
         <SectionTitle>Vendor Deposits</SectionTitle>
         <SimpleTable
-          rows={vendorDeposits}
+          rows={periodDeposits}
           getRowKey={(row) => row.id}
-          emptyMessage="No vendor deposits."
+          emptyMessage={`Belum ada deposit vendor sampai ${formatDate(asOf)}.`}
           columns={[
             {
               key: "vendor",
               header: "Vendor",
-              cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
+              cell: (row) => {
+                const name = getVendorById(row.vendorId)?.name
+                return name ? name : <span className="text-muted-foreground">-</span>
+              },
             },
             { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
             {
@@ -471,13 +495,53 @@ export function PayablesSection() {
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
-            { key: "rental", header: "Rental Order", cell: (row) => row.rentalOrderId ?? "-" },
+            { key: "rental", header: "Rental Order", cell: (row) => rentalNumber(row.rentalOrderId) },
             {
               key: "status",
               header: "Status",
               cell: (row) => (
                 <StatusBadge status={row.status} />
               ),
+            },
+          ]}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionTitle>Transaksi Kas Keluar</SectionTitle>
+        <SimpleTable
+          rows={cashOutTransactions}
+          getRowKey={(row) => row.id}
+          emptyMessage={`Belum ada transaksi kas keluar sampai ${formatDate(asOf)}.`}
+          columns={[
+            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "desc", header: "Description", cell: (row) => row.description },
+            {
+              key: "vendor",
+              header: "Vendor",
+              cell: (row) => {
+                const name =
+                  (row.vendorId ? getVendorById(row.vendorId)?.name : undefined) ??
+                  row.counterparty
+                return name ? name : <span className="text-muted-foreground">-</span>
+              },
+            },
+            {
+              key: "account",
+              header: "Account",
+              cell: (row) =>
+                getCashAccountById(row.accountId)?.name ?? row.accountId,
+            },
+            {
+              key: "amount",
+              header: "Amount",
+              cell: (row) => formatIDR(row.amount),
+              className: "text-right tabular-nums",
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (row) => <StatusBadge status={row.status} />,
             },
           ]}
         />
@@ -489,8 +553,9 @@ export function PayablesSection() {
 export function ReconciliationSection() {
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const db = useDb()
+  const { period } = useReportPeriod()
   const summary = getReconciliationSummary(db)
-  const projection = getCashProjection(db, "2026-07-31")
+  const projection = getCashProjection(db, lastDayOfMonth(period))
 
   return (
     <div className="flex flex-col gap-4">

@@ -19,11 +19,15 @@ import {
   type EditableTableColumn,
 } from "@/components/common/editable-table"
 import type { AssetUsage } from "@/lib/dummy-data/types"
+import { Button } from "@/components/ui/button"
 import { formatIDR } from "@/lib/format"
 import { useCollection } from "@/lib/store"
 
 type AssetTableProps = {
   rows: AssetUsage[]
+  eventDate?: string
+  setupDate?: string
+  teardownDate?: string
   onRowsChange?: (rows: AssetUsage[]) => void
 }
 
@@ -34,10 +38,10 @@ const conditionOptions = [
 ]
 
 const statusOptions = [
-  { value: "reserved" },
-  { value: "out" },
-  { value: "returned" },
-  { value: "conflict" },
+  { value: "reserved", label: "Reserved" },
+  { value: "out", label: "Out" },
+  { value: "returned", label: "Returned" },
+  { value: "conflict", label: "Conflict", variant: "secondary-rose" as const },
 ]
 
 function usageColumns(
@@ -100,6 +104,30 @@ function usageColumns(
       ),
     },
     {
+      id: "startDate",
+      header: "Rencana mulai",
+      icon: CalendarDays,
+      width: "w-40",
+      cell: (row, update) => (
+        <EditableDateCell
+          value={row.startDate ?? ""}
+          onChange={(value) => update({ startDate: value || undefined })}
+        />
+      ),
+    },
+    {
+      id: "endDate",
+      header: "Rencana selesai",
+      icon: CalendarDays,
+      width: "w-40",
+      cell: (row, update) => (
+        <EditableDateCell
+          value={row.endDate ?? ""}
+          onChange={(value) => update({ endDate: value || undefined })}
+        />
+      ),
+    },
+    {
       id: "outDate",
       header: "Keluar (aktual)",
       icon: CalendarDays,
@@ -107,7 +135,17 @@ function usageColumns(
       cell: (row, update) => (
         <EditableDateCell
           value={row.outDate ?? ""}
-          onChange={(value) => update({ outDate: value || undefined })}
+          onChange={(value) =>
+            update({
+              outDate: value || undefined,
+              // Tanggal keluar aktual tanpa tanggal kembali: aset sedang keluar.
+              status: value
+                ? row.status === "returned"
+                  ? "returned"
+                  : "out"
+                : row.status,
+            })
+          }
         />
       ),
     },
@@ -119,7 +157,13 @@ function usageColumns(
       cell: (row, update) => (
         <EditableDateCell
           value={row.returnDate ?? ""}
-          onChange={(value) => update({ returnDate: value || undefined })}
+          onChange={(value) =>
+            update({
+              returnDate: value || undefined,
+              // BETA-013: isi tanggal kembali aktual -> status otomatis returned.
+              status: value ? "returned" : row.status === "returned" ? "out" : row.status,
+            })
+          }
         />
       ),
     },
@@ -146,12 +190,44 @@ function usageColumns(
   ]
 }
 
-export function EventAssetTable({ rows, onRowsChange }: AssetTableProps) {
+export function EventAssetTable({
+  rows,
+  eventDate,
+  setupDate,
+  teardownDate,
+  onRowsChange,
+}: AssetTableProps) {
   const assets = useCollection("assets")
   const assetOptions = assets.map((asset) => ({
     label: `${asset.code} — ${asset.name}`,
     value: asset.id,
   }))
+  // BETA-004: tanggal rencana default mengikuti tanggal event, bukan hari ini.
+  const fallbackStart = eventDate || new Date().toISOString().slice(0, 10)
+  const fallbackEnd = eventDate || new Date().toISOString().slice(0, 10)
+  const planStart = setupDate || fallbackStart
+  const planEnd = teardownDate || fallbackEnd
+
+  const markAllReturned = () => {
+    if (!onRowsChange) return
+    const today = new Date().toISOString().slice(0, 10)
+    onRowsChange(
+      rows.map((row) =>
+        row.status === "returned"
+          ? row
+          : {
+              ...row,
+              returnDate: row.returnDate ?? today,
+              status: "returned" as const,
+            }
+      )
+    )
+  }
+
+  const totalAllocatedCost = rows.reduce(
+    (total, row) => total + (row.allocatedCost ?? 0),
+    0
+  )
 
   return (
     <EditableTable
@@ -160,15 +236,40 @@ export function EventAssetTable({ rows, onRowsChange }: AssetTableProps) {
       columns={usageColumns(assetOptions)}
       onRowsChange={onRowsChange}
       title="Asset Reservation & Usage"
-      minWidth="1200px"
+      action={
+        <div className="flex flex-wrap items-center gap-3">
+          {rows.length > 0 && (
+            <span className="text-sm text-muted-foreground">
+              Total HPP aset:{" "}
+              <span className="font-medium text-foreground tabular-nums">
+                {formatIDR(totalAllocatedCost)}
+              </span>{" "}
+              ({rows.length} baris)
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={markAllReturned}
+            disabled={!onRowsChange || rows.length === 0 || rows.every((row) => row.status === "returned")}
+          >
+            Tandai semua kembali
+          </Button>
+        </div>
+      }
+      minWidth="1400px"
       addLabel="Add Asset"
       emptyMessage="No asset reservations or usage for this event yet."
+      deleteLabel={(row) =>
+        assets.find((asset) => asset.id === row.assetId)?.name ?? "aset"
+      }
       createRow={() => ({
         id: `use${Date.now()}`,
         assetId: assets[0]?.id ?? "",
         eventId: "",
-        startDate: new Date().toISOString().slice(0, 10),
-        endDate: new Date().toISOString().slice(0, 10),
+        startDate: planStart,
+        endDate: planEnd,
         status: "reserved" as const,
         qty: 1,
       })}

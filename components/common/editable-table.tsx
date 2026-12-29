@@ -69,15 +69,18 @@ export function EditableTextCell({
   value,
   onChange,
   className,
+  placeholder,
 }: {
   value: string
   onChange: (value: string) => void
   className?: string
+  placeholder?: string
 }) {
   return (
     <Input
       value={value}
       onChange={(event) => onChange(event.target.value)}
+      placeholder={placeholder}
       className={cn(cellInputClass, "truncate", className)}
     />
   )
@@ -306,10 +309,20 @@ export function EditableTable<T>({
   action,
 }: EditableTableProps<T>) {
   const [items, setItems] = React.useState<T[]>(() => rows)
+  // Baris baru belum disimpan sampai ada perubahan pertama, agar nilai
+  // default/placeholder tidak langsung tersimpan permanen.
+  const [pendingIds, setPendingIds] = React.useState<Set<string>>(() => new Set())
 
+  // Bandingkan isi baris (bukan referensi array) agar parent yang membuat
+  // array baru tiap render (mis. turunan prepareDb) tidak memicu reset loop.
+  const rowsKey = React.useMemo(() => JSON.stringify(rows), [rows])
+  const lastKeyRef = React.useRef(rowsKey)
   React.useEffect(() => {
+    if (lastKeyRef.current === rowsKey) return
+    lastKeyRef.current = rowsKey
     setItems(rows)
-  }, [rows])
+    setPendingIds(new Set())
+  }, [rowsKey, rows])
 
   const commit = (next: T[]) => {
     setItems(next)
@@ -320,18 +333,33 @@ export function EditableTable<T>({
     const next = items.map((row) =>
       getRowId(row) === id ? { ...row, ...patch } : row
     )
+    if (pendingIds.has(id)) {
+      const remaining = new Set(pendingIds)
+      remaining.delete(id)
+      setPendingIds(remaining)
+    }
     commit(next)
   }
 
   const deleteRow = (id: string) => {
     const row = items.find((item) => getRowId(item) === id)
     if (row && deleteBlockedBy?.(row)) return
+    if (pendingIds.has(id)) {
+      setItems(items.filter((item) => getRowId(item) !== id))
+      const remaining = new Set(pendingIds)
+      remaining.delete(id)
+      setPendingIds(remaining)
+      return
+    }
     commit(items.filter((item) => getRowId(item) !== id))
   }
 
   const addRow = () => {
     if (!createRow) return
-    commit([...items, createRow()])
+    const row = createRow()
+    const id = getRowId(row)
+    setItems([...items, row])
+    setPendingIds(new Set(pendingIds).add(id))
   }
 
   return (

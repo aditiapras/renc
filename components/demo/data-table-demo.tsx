@@ -27,7 +27,7 @@ type EventRow = {
 }
 
 const events: EventRow[] = [
-  { id: "1", code: "WD001", customer: "Andi & Sari", venue: "Gedung Serbaguna Bandung", date: "2026-07-20", status: "Completed", value: 75_000_000 },
+  { id: "1", code: "WD001", customer: "Andi & Sari", venue: "Gedung Serbaguna Bandung", date: "2026-05-20", status: "Completed", value: 75_000_000 },
   { id: "2", code: "WD002", customer: "Budi & Rina", venue: "Villa Lembang", date: "2026-08-02", status: "Confirmed", value: 120_000_000 },
   { id: "3", code: "WD003", customer: "Dewi & Rizky", venue: "Hotel Grand Preanger", date: "2026-08-15", status: "Preparation", value: 95_000_000 },
   { id: "4", code: "WD004", customer: "Eko & Maya", venue: "Masjid Al-Ikhlas", date: "2026-09-05", status: "Inquiry", value: 40_000_000 },

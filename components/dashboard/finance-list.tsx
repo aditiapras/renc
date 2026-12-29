@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "cn"
 import type { CashTransaction } from "@/lib/dummy-data/types"
-import { formatCompactIDR, formatDate } from "@/lib/format"
+import { formatCompactIDR, formatDate, formatPeriod } from "@/lib/format"
 import { StatusBadge } from "@/components/common/status-badge"
 
 const statusLabels: Record<CashTransaction["status"], string> = {
@@ -51,14 +51,26 @@ function isIncomeTransaction(type: CashTransaction["type"]) {
 
 export type FinanceListProps = {
   readOnly?: boolean
+  /** Filter bulan aktif "YYYY-MM". Kosong = semua transaksi. */
+  period?: string
 }
 
-export function FinanceList({ readOnly = false }: FinanceListProps) {
+export function FinanceList({ readOnly = false, period }: FinanceListProps) {
   const { cashTransactions, events, getCashAccountById } = useFinanceListData()
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
   const items = cashTransactions
     .filter((transaction) => transaction.status === "posted")
+    .filter((transaction) => !period || transaction.date.slice(0, 7) === period)
+    .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 6)
+
+  if (items.length === 0) {
+    return (
+      <p className="rounded-lg border px-3 py-6 text-center text-sm text-muted-foreground">
+        Belum ada transaksi kas pada {period ? formatPeriod(period) : "periode ini"}.
+      </p>
+    )
+  }
 
   return (
     <div className="flex flex-col">

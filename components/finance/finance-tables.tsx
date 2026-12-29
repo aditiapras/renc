@@ -16,7 +16,8 @@ import { StatusBadge } from "@/components/common/status-badge"
 import { Badge } from "@/components/ui/badge"
 import type { CashTransaction, JournalEntry } from "@/lib/dummy-data/types"
 import { formatDate, formatIDR } from "@/lib/format"
-import { useCollection } from "@/lib/store"
+import { useCollection, useDb } from "@/lib/store"
+import { prepareDb } from "@/lib/derive"
 import { cn } from "cn"
 import { formatLabel } from "@/lib/format"
 
@@ -150,6 +151,7 @@ type JournalRow = JournalEntry & {
   totalDebit: number
   totalCredit: number
   eventCode: string
+  lineCount: number
 }
 
 const journalHelper = createColumnHelper<DataTableFeatures, JournalRow>()
@@ -182,6 +184,16 @@ const journalColumns = journalHelper.columns([
     cell: (info) => formatIDR(info.getValue()),
     meta: { cellClassName: "text-right tabular-nums" },
   }),
+  journalHelper.accessor("totalCredit", {
+    header: "Total Kredit",
+    cell: (info) => formatIDR(info.getValue()),
+    meta: { cellClassName: "text-right tabular-nums" },
+  }),
+  journalHelper.accessor("lineCount", {
+    header: "Baris",
+    cell: (info) => info.getValue(),
+    meta: { cellClassName: "text-right tabular-nums" },
+  }),
   journalHelper.accessor("status", {
     header: "Status",
     cell: (info) => (
@@ -192,22 +204,43 @@ const journalColumns = journalHelper.columns([
 
 export function JournalsTable() {
   const journalEntries = useCollection("journalEntries")
+  const events = useCollection("events")
+  const db = useDb()
+  // Satu sumber: prepareDb(db) = jurnal manual + jurnal otomatis turunan transaksi.
+  const effectiveEntries = React.useMemo(() => prepareDb(db).journalEntries, [db])
   const rows = React.useMemo<JournalRow[]>(
     () =>
-      journalEntries.map((journal) => ({
-        ...journal,
-        totalDebit: journal.lines.reduce((total, line) => total + line.debit, 0),
-        totalCredit: journal.lines.reduce((total, line) => total + line.credit, 0),
-        eventCode: journal.eventId ?? "-",
-      })),
-    [journalEntries]
+      [...effectiveEntries]
+        .sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number))
+        .map((journal) => ({
+          ...journal,
+          totalDebit: journal.lines.reduce((total, line) => total + line.debit, 0),
+          totalCredit: journal.lines.reduce((total, line) => total + line.credit, 0),
+          lineCount: journal.lines.length,
+          eventCode:
+            events.find((event) => event.id === journal.eventId)?.code ??
+            journal.eventId ??
+            "-",
+        })),
+    [effectiveEntries, events]
+  )
+  const totals = React.useMemo(
+    () =>
+      rows.reduce(
+        (acc, row) => ({
+          debit: acc.debit + row.totalDebit,
+          credit: acc.credit + row.totalCredit,
+        }),
+        { debit: 0, credit: 0 }
+      ),
+    [rows]
   )
   const filters = React.useMemo<DataTableFilter[]>(
     () => [
       {
         columnId: "period",
         label: "Periods",
-        options: Array.from(new Set(journalEntries.map((journal) => journal.period))).map(
+        options: Array.from(new Set(effectiveEntries.map((journal) => journal.period))).map(
           (value) => ({ label: value, value })
         ),
       },
@@ -220,29 +253,39 @@ export function JournalsTable() {
         })),
       },
     ],
-    [journalEntries]
+    [effectiveEntries]
   )
 
   return (
-    <DataTable
-      queryKey="finance-journals"
-      data={rows}
-      columns={
-        journalColumns as Array<
-          ColumnDef<DataTableFeatures, JournalRow, unknown>
-        >
-      }
-      getRowId={(row) => row.id}
-      enableGlobalSearch
-      searchPlaceholder="Search journals, descriptions, events..."
-      enableFilter
-      filters={filters}
-      enablePagination
-      pageSize={10}
-      classNames={{
-        table: "rounded-lg border",
-        headerRow: "bg-muted/30",
-      }}
-    />
+    <div className="flex flex-col gap-2">
+      {rows.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {rows.length} entri jurnal · Total debit {formatIDR(totals.debit)} · Total kredit{" "}
+          {formatIDR(totals.credit)}{" "}
+          {totals.debit === totals.credit ? "(seimbang)" : "(tidak seimbang)"}
+        </p>
+      )}
+      <DataTable
+        queryKey="finance-journals"
+        data={rows}
+        emptyMessage="Belum ada entri jurnal. Transaksi kas, pembayaran, dan penyelesaian jasa akan membuat jurnal otomatis."
+        columns={
+          journalColumns as Array<
+            ColumnDef<DataTableFeatures, JournalRow, unknown>
+          >
+        }
+        getRowId={(row) => row.id}
+        enableGlobalSearch
+        searchPlaceholder="Search journals, descriptions, events..."
+        enableFilter
+        filters={filters}
+        enablePagination
+        pageSize={10}
+        classNames={{
+          table: "rounded-lg border",
+          headerRow: "bg-muted/30",
+        }}
+      />
+    </div>
   )
 }

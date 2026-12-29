@@ -31,6 +31,7 @@ import { FinanceList } from "@/components/dashboard/finance-list"
 import { EventFormSheet, TransactionFormSheet } from "@/components/forms/forms"
 import { SectionAction } from "@/components/common/section-header"
 import { PageHeader } from "@/components/common/page-header"
+import { PeriodSelect, useReportPeriod } from "@/components/common/period-select"
 import { useRole } from "@/components/layout/role-provider"
 import { StatCard } from "@/components/common/stat-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -41,10 +42,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   getAssetSummary,
   getDashboardSummary,
+  getEventSummary,
   getPayableSummary,
   getReceivableSummary,
 } from "@/lib/dummy-data/reports"
-import { formatCompactIDR, formatQty } from "@/lib/format"
+import { formatCompactIDR, formatDate, formatPeriod, formatQty } from "@/lib/format"
+import { lastDayOfMonth } from "@/lib/period"
 
 function useDashboardData() {
   const db = useDb()
@@ -60,12 +63,14 @@ function DashboardEventStats({
   showFinancials: boolean
 }) {
   const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
+  const { period } = useReportPeriod()
   const activeStatuses = new Set([
     "Confirmed",
     "Preparation",
     "In Progress",
   ])
   const activeContractValue = events
+    .filter((event) => event.eventDate.slice(0, 7) === period)
     .filter((event) => activeStatuses.has(event.operationalStatus))
     .reduce((total, event) => total + event.contractValue, 0)
   const activePercent = summary.events.totalEvents
@@ -249,6 +254,8 @@ function DashboardFinanceStats({
   openBalanceTotal: number
 }) {
   const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
+  const { period: activePeriod } = useReportPeriod()
+  const asOf = lastDayOfMonth(activePeriod)
   const finance = summary.finance
   const revenue = finance.profitLoss.revenue
   const cogs = finance.profitLoss.cogs
@@ -285,7 +292,7 @@ function DashboardFinanceStats({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-medium">Posisi Cash Total</p>
-          <Badge variant="outline-slate">31 Jul 2026</Badge>
+          <Badge variant="outline-slate">{formatDate(asOf)}</Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {formatCompactIDR(cash)}
@@ -314,7 +321,7 @@ function DashboardFinanceStats({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-medium">Recognized Revenue</p>
-          <Badge variant="outline-slate">Juli 2026</Badge>
+          <Badge variant="outline-slate">{formatPeriod(activePeriod)}</Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {formatCompactIDR(revenue)}
@@ -329,7 +336,7 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-emerald-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            Recognized for July 2026.{" "}
+            Recognized for {formatPeriod(activePeriod)}.{" "}
             <Link
               href="/reports?tabs=profit-loss"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
@@ -360,7 +367,7 @@ function DashboardFinanceStats({
           <p className="text-xs text-muted-foreground">
             {cogsRatio}% of pendapatan diakui.{" "}
             <Link
-              href="/events/WD001?tabs=costing"
+              href="/reports?tabs=events"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
               View costing
@@ -450,7 +457,7 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-violet-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {receivable.openDeposits.length} DP not applied yet.{" "}
+            {receivable.openDeposits.length} DP belum diterapkan.{" "}
             <Link
               href="/finance?tabs=receivables"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
@@ -468,11 +475,16 @@ function DashboardTabs() {
   const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
   const db = useDb()
   const [tab, setTab] = useQueryState("tabs", { defaultValue: "events" })
+  const { period, options, setPeriod } = useReportPeriod()
+  const asOf = lastDayOfMonth(period)
   const { role } = useRole()
-  const summary = getDashboardSummary(db)
+  const summary = {
+    ...getDashboardSummary(db, period, asOf),
+    events: getEventSummary(db, period),
+  }
   const assets = getAssetSummary(db)
-  const receivable = getReceivableSummary(db, "2026-08-31")
-  const payable = getPayableSummary(db, "2026-08-31")
+  const receivable = getReceivableSummary(db, asOf)
+  const payable = getPayableSummary(db, asOf)
 
   const canViewFinance = role !== "warehouse"
   const readOnly = role === "auditor"
@@ -501,7 +513,12 @@ function DashboardTabs() {
       <PageHeader
         title="Dashboard"
         description="Operational summary of events, finance, and assets for the decoration business."
-        actions={pageAction}
+        actions={
+          <>
+            <PeriodSelect period={period} options={options} onChange={setPeriod} />
+            {pageAction}
+          </>
+        }
       />
       {readOnly && (
         <Alert variant="info">
@@ -539,6 +556,7 @@ function DashboardTabs() {
             <EventList
               hideFinancials={!canViewFinance}
               readOnly={readOnly}
+              period={period}
             />
           </div>
         </TabsContent>
@@ -570,7 +588,7 @@ function DashboardTabs() {
                 </p>
                 <ChevronRight className="size-4 group-hover:ml-1" />
               </Link>
-              <FinanceList readOnly={readOnly} />
+              <FinanceList readOnly={readOnly} period={period} />
             </div>
           )}
         </TabsContent>

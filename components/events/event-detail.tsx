@@ -34,11 +34,13 @@ import {
   RentalFormSheet,
 } from "@/components/forms/forms"
 import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog"
+import { syncEventHpp } from "@/lib/event-hpp"
 import { SectionAction, SectionHeader } from "@/components/common/section-header"
 import {
   applyAssetUsageCosts,
   budgetLineActual,
   eventActual,
+  liveEventHpp,
   eventAssetCost,
   markConflicts,
 } from "@/lib/event-costing"
@@ -144,7 +146,7 @@ export function EventDetailView({
     updateCollection("events", (rows) =>
       rows.map((row) => (row.id === event.id ? { ...row, ...patch } : row))
     )
-  const saveUsages = (rows: AssetUsage[]) =>
+  const saveUsages = (rows: AssetUsage[]) => {
     updateCollection("assetUsages", (all) =>
       markConflicts(
         applyAssetUsageCosts(
@@ -157,6 +159,8 @@ export function EventDetailView({
         assets
       )
     )
+    syncEventHpp(event.id)
+  }
   const latestContract =
     event.contractVersions[event.contractVersions.length - 1]
   const totalDiscount = event.contractVersions.reduce(
@@ -190,11 +194,14 @@ export function EventDetailView({
     line.id === assetCostLineId
       ? assetCost
       : budgetLineActual(line, event, rentalOrders)
-  const totalActual = actualTotal
+  const liveHpp = liveEventHpp(event, assetUsages, rentalOrders)
+  const totalActual = event.recognizedRevenue > 0 ? liveHpp : actualTotal
 
   const eventRentals = rentalOrders.filter((order) => order.eventId === event.id)
-  const deleteRental = (id: string) =>
+  const deleteRental = (id: string) => {
     updateCollection("rentalOrders", (rows) => rows.filter((row) => row.id !== id))
+    syncEventHpp(event.id)
+  }
   const deleteBlockedBy = (line: EventRecord["budgetLines"][number]) => {
     const consumables = (event.consumables ?? []).filter((item) => item.budgetLineId === line.id).length
     const directCosts = (event.directCosts ?? []).filter((item) => item.budgetLineId === line.id).length
@@ -270,6 +277,11 @@ export function EventDetailView({
           getRowKey={(row) => row.id}
           columns={[
             { key: "version", header: "Version", cell: (row) => `v${row.version}` },
+            {
+              key: "number",
+              header: "No. Kontrak",
+              cell: (row) => row.number || <span className="text-muted-foreground">-</span>,
+            },
             {
               key: "date",
               header: "Date",
@@ -377,11 +389,18 @@ export function EventDetailView({
   const itemsTab = (
     <div className="flex flex-col gap-4">
 
-      <EventAssetTable rows={eventUsages} onRowsChange={saveUsages} />
+      <EventAssetTable
+        rows={eventUsages}
+        eventDate={event.eventDate}
+        setupDate={event.setupDate}
+        teardownDate={event.teardownDate}
+        onRowsChange={saveUsages}
+      />
 
       <EventConsumableTable
         rows={event.consumables ?? []}
         budgetLines={event.budgetLines}
+        defaultDate={event.eventDate}
         onRowsChange={(consumables) => patchEvent({ consumables })}
       />
 
@@ -492,6 +511,38 @@ export function EventDetailView({
       </Alert>
       <div className="flex flex-col gap-2">
         <SectionHeader title="COGS per Budget Line" />
+        {event.recognizedRevenue > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
+            <span className="text-muted-foreground">
+              HPP live (dari biaya aktual) — dipakai laporan & margin
+            </span>
+            <span className="font-medium tabular-nums">{formatIDR(totalActual)}</span>
+          </div>
+        )}
+        {event.recognizedRevenue > 0 &&
+          Math.abs(totalActual - event.actualHpp) > 0.5 && (
+            <Alert variant="warning">
+              <Info />
+              <AlertTitle>HPP tersimpan vs aktual: selisih {formatIDR(totalActual - event.actualHpp)}</AlertTitle>
+              <AlertDescription className="flex flex-col gap-2">
+                <span>
+                  HPP tersimpan {formatIDR(event.actualHpp)}, HPP aktual sekarang{" "}
+                  {formatIDR(totalActual)} (selisih {formatIDR(totalActual - event.actualHpp)}).
+                  Laporan memakai HPP aktual. Klik Sinkronkan HPP untuk memperbarui snapshot tersimpan.
+                </span>
+                <span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => syncEventHpp(event.id)}
+                  >
+                    Sinkronkan HPP
+                  </Button>
+                </span>
+              </AlertDescription>
+            </Alert>
+          )}
         <SimpleTable
           rows={budgetRows}
           getRowKey={(row) => row.id}
@@ -534,6 +585,7 @@ export function EventDetailView({
       <EventDirectCostTable
         rows={event.directCosts ?? []}
         budgetLines={event.budgetLines}
+        defaultDate={event.eventDate}
         onRowsChange={(directCosts) => patchEvent({ directCosts })}
       />
     </div>
@@ -544,8 +596,16 @@ export function EventDetailView({
       <div className="grid gap-4 sm:grid-cols-5">
         <InfoStat label="Contract Value" value={formatCompactIDR(event.contractValue)} />
         <InfoStat
-          label="DP Received (Liability)"
-          value={formatCompactIDR(depositReceived)}
+          label={
+            event.operationalStatus === "Cancelled"
+              ? "DP Hangus (Pendapatan Pembatalan)"
+              : "DP Received (Liability)"
+          }
+          value={formatCompactIDR(
+            event.operationalStatus === "Cancelled"
+              ? event.cancellationRevenue ?? 0
+              : depositReceived
+          )}
         />
         <InfoStat
           label="Recognized Revenue"
@@ -554,6 +614,19 @@ export function EventDetailView({
         <InfoStat label="Accounts Receivable" value={formatCompactIDR(outstandingInvoice)} />
         <InfoStat label="Cash In" value={formatCompactIDR(cashIn)} />
       </div>
+
+      {event.operationalStatus === "Cancelled" && (
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>Event dibatalkan — DP hangus</AlertTitle>
+          <AlertDescription>
+            DP yang sudah diterima sebesar {formatIDR(event.cancellationRevenue ?? 0)}{" "}
+            diakui sebagai pendapatan pembatalan (bukan pendapatan event dan bukan HPP).
+            Piutang dan liabilitas DP untuk event ini ditutup; biaya WIP yang terlanjur keluar
+            dibebankan terpisah.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {eventInvoices.length > 0 && (
         <div className="flex flex-col gap-2">

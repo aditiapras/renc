@@ -6,6 +6,7 @@ import {
   AssetReservationsSection,
 } from "@/components/assets/assets-sections"
 import { TabbedPage } from "@/components/common/tabbed-page"
+import { PeriodSelectBar } from "@/components/common/period-select"
 import { CalendarPlus, Coins, Plus, Target, Wrench } from "lucide-react"
 
 import {
@@ -24,6 +25,7 @@ export default function Page() {
       title="Assets"
       description="Manage reusable assets (hybrid serial units and lots), reservations, maintenance, depreciation, and cost recovery."
       defaultTab="list"
+      headerExtra={<PeriodSelectBar />}
       tabs={[
         {
           value: "list",

@@ -56,7 +56,7 @@ const notifications: NotificationItem[] = [
   {
     id: "notif-3",
     title: "Rental not returned",
-    description: "RO202607001 is still active past the return date.",
+    description: "RO-001 is still active past the return date.",
     time: "1 hour ago",
     icon: Truck,
     tone: "warning",
@@ -74,7 +74,7 @@ const notifications: NotificationItem[] = [
   {
     id: "notif-5",
     title: "Invoice due soon",
-    description: "INVWD00201 is due on Aug 15, 2026.",
+    description: "INV-WD-002 is due on Aug 15, 2026.",
     time: "4 hours ago",
     icon: Clock,
     tone: "info",
@@ -83,7 +83,7 @@ const notifications: NotificationItem[] = [
   {
     id: "notif-6",
     title: "Journal posted",
-    description: "J2026070018 was posted successfully.",
+    description: "J-001 was posted successfully.",
     time: "Yesterday",
     icon: CheckCircle2,
     tone: "success",
@@ -92,7 +92,7 @@ const notifications: NotificationItem[] = [
   {
     id: "notif-7",
     title: "Balance sheet balanced",
-    description: "Assets equal liabilities plus equity for July 2026.",
+    description: "Assets equal liabilities plus equity for the current period.",
     time: "Yesterday",
     icon: Scale,
     tone: "success",

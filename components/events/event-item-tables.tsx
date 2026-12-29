@@ -30,6 +30,8 @@ import { useCollection } from "@/lib/store"
 type ConsumableTableProps = {
   rows: EventConsumable[]
   budgetLines: BudgetLine[]
+  /** Tanggal default baris baru; pakai tanggal event, bukan hari ini. */
+  defaultDate?: string
   onRowsChange?: (rows: EventConsumable[]) => void
   action?: ReactNode
 }
@@ -77,6 +79,7 @@ function consumableColumns(
         <EditableTextCell
           value={row.name}
           onChange={(value) => update({ name: value })}
+          placeholder="Nama barang"
         />
       ),
     },
@@ -137,7 +140,7 @@ function consumableColumns(
   ]
 }
 
-export function EventConsumableTable({ rows, budgetLines, onRowsChange, action }: ConsumableTableProps) {
+export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsChange, action }: ConsumableTableProps) {
   const costCategories = useCollection("costCategories")
   const itemCategories = useCollection("itemCategories")
   const units = useCollection("units")
@@ -159,13 +162,13 @@ export function EventConsumableTable({ rows, budgetLines, onRowsChange, action }
       title="Consumable Item"
       minWidth="1100px"
       addLabel="Add Consumable"
-      deleteLabel={(row) => row.name}
+      deleteLabel={(row) => row.name || "barang baru"}
       createRow={() => ({
         id: `cons${Date.now()}`,
-        date: new Date().toISOString().slice(0, 10),
+        date: defaultDate || new Date().toISOString().slice(0, 10),
         budgetLineId: budgetLines[0]?.id ?? "",
         category: "",
-        name: "Barang baru",
+        name: "",
         qty: 0,
         unit: "",
         amount: 0,
@@ -177,11 +180,13 @@ export function EventConsumableTable({ rows, budgetLines, onRowsChange, action }
 type DirectCostTableProps = {
   rows: EventDirectCost[]
   budgetLines: BudgetLine[]
+  /** Tanggal default baris baru; pakai tanggal event, bukan hari ini. */
+  defaultDate?: string
   onRowsChange?: (rows: EventDirectCost[]) => void
   action?: ReactNode
 }
 
-export function EventDirectCostTable({ rows, budgetLines, onRowsChange, action }: DirectCostTableProps) {
+export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsChange, action }: DirectCostTableProps) {
   const costCategories = useCollection("costCategories")
   const budgetOptions: Option[] = budgetLines.map((line) => ({
     label: [costCategories.find((category) => category.id === line.categoryId)?.name, line.description]
@@ -219,7 +224,11 @@ export function EventDirectCostTable({ rows, budgetLines, onRowsChange, action }
       icon: Type,
       width: "w-56",
       cell: (row, update) => (
-        <EditableTextCell value={row.description} onChange={(value) => update({ description: value })} />
+        <EditableTextCell
+          value={row.description}
+          onChange={(value) => update({ description: value })}
+          placeholder="Deskripsi biaya"
+        />
       ),
     },
     {
@@ -244,12 +253,12 @@ export function EventDirectCostTable({ rows, budgetLines, onRowsChange, action }
       title="Direct Cost"
       minWidth="860px"
       addLabel="Add Direct Cost"
-      deleteLabel={(row) => row.description}
+      deleteLabel={(row) => row.description || "biaya baru"}
       createRow={() => ({
         id: `dc${Date.now()}`,
-        date: new Date().toISOString().slice(0, 10),
+        date: defaultDate || new Date().toISOString().slice(0, 10),
         budgetLineId: budgetLines[0]?.id ?? "",
-        description: "Biaya baru",
+        description: "",
         amount: 0,
       })}
     />

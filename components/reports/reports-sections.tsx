@@ -19,6 +19,7 @@ import {
 import { SimpleTable } from "@/components/common/simple-table"
 import { StatCard } from "@/components/common/stat-card"
 import { StatusBadge } from "@/components/common/status-badge"
+import { useReportPeriod } from "@/components/common/period-select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
@@ -35,8 +36,12 @@ import {
   getReceivableSummary,
   getReconciliationSummary,
 } from "@/lib/dummy-data/reports"
-import { formatLabel, formatCompactIDR, formatDate, formatIDR, formatMargin, formatQty } from "@/lib/format"
+import { formatLabel, formatCompactIDR, formatDate, formatIDR, formatMargin, formatPeriod, formatQty } from "@/lib/format"
+import { lastDayOfMonth } from "@/lib/period"
+import { liveEventHpp } from "@/lib/event-costing"
+import { syncEventHpp } from "@/lib/event-hpp"
 import { getBadgeVariant } from "@/components/common/badge-variants"
+import { Button } from "@/components/ui/button"
 
 function useReportsData() {
   const db = useDb()
@@ -53,15 +58,20 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export function ReportEventsSection() {
   const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   const db = useDb()
-  const summary = getEventSummary(db)
+  const { period } = useReportPeriod()
+  const summary = getEventSummary(db, period)
+  const periodEvents = db.events.filter((event) => event.eventDate.slice(0, 7) === period)
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <p className="text-sm text-muted-foreground">
+        Event dengan tanggal acara di {formatPeriod(period)}.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           title="Contract Value"
           value={formatCompactIDR(summary.totalContractValue)}
-          description={`${summary.totalEvents} event`}
+          description={`${summary.totalEvents} event · ${formatPeriod(period)}`}
           icon={Wallet}
         />
         <StatCard
@@ -82,11 +92,18 @@ export function ReportEventsSection() {
           description={`Margin ${summary.margin}`}
           icon={TrendingUp}
         />
+        <StatCard
+          title="Pendapatan Pembatalan"
+          value={formatCompactIDR(summary.cancellationRevenue)}
+          description="DP hangus event batal"
+          icon={TriangleAlert}
+        />
       </div>
 
       <SimpleTable
-        rows={events}
+        rows={periodEvents}
         getRowKey={(row) => row.id}
+        emptyMessage={`Tidak ada event di ${formatPeriod(period)}.`}
         columns={[
           {
             key: "code",
@@ -124,13 +141,48 @@ export function ReportEventsSection() {
           {
             key: "hpp",
             header: "HPP",
-            cell: (row) => formatIDR(row.actualHpp),
+            cell: (row) => {
+              if (row.operationalStatus === "Cancelled") return "-"
+              const liveHpp = liveEventHpp(row, db.assetUsages, db.rentalOrders)
+              const stale = row.recognizedRevenue > 0 && Math.abs(liveHpp - row.actualHpp) > 0.5
+              return (
+                <span className="inline-flex flex-col items-end gap-0.5">
+                  <span>{formatIDR(liveHpp)}</span>
+                  {stale && (
+                    <>
+                      <span className="text-xs text-amber-600 dark:text-amber-400">
+                        HPP tersimpan vs aktual: selisih {formatIDR(liveHpp - row.actualHpp)}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => syncEventHpp(row.id)}
+                      >
+                        Sinkronkan HPP
+                      </Button>
+                    </>
+                  )}
+                </span>
+              )
+            },
             className: "text-right tabular-nums",
           },
           {
             key: "margin",
             header: "Margin",
-            cell: (row) => getEventMargin(row),
+            cell: (row) =>
+              getEventMargin(row, liveEventHpp(row, db.assetUsages, db.rentalOrders)),
+            className: "text-right tabular-nums",
+          },
+          {
+            key: "cancel",
+            header: "DP Hangus",
+            cell: (row) =>
+              row.operationalStatus === "Cancelled"
+                ? formatIDR(row.cancellationRevenue ?? 0)
+                : "-",
             className: "text-right tabular-nums",
           },
         ]}
@@ -142,12 +194,17 @@ export function ReportEventsSection() {
 export function ReportBalancesSection() {
   const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   const db = useDb()
-  const receivable = getReceivableSummary(db, "2026-08-31")
-  const payable = getPayableSummary(db, "2026-08-31")
+  const { period } = useReportPeriod()
+  const asOf = lastDayOfMonth(period)
+  const receivable = getReceivableSummary(db, asOf)
+  const payable = getPayableSummary(db, asOf)
   const reconciliation = getReconciliationSummary(db)
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        Saldo terbuka per {formatDate(asOf)}.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Open Receivables"
@@ -247,10 +304,14 @@ export function ReportBalancesSection() {
 export function ReportProfitLossSection() {
   const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   const db = useDb()
-  const pl = getProfitLoss(db, "2026-07")
+  const { period } = useReportPeriod()
+  const pl = getProfitLoss(db, period)
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        Laba rugi periode {formatPeriod(period)}.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           title="Revenue"
@@ -285,14 +346,14 @@ export function ReportProfitLossSection() {
         <Info />
         <AlertTitle>Depreciation Reconciliation</AlertTitle>
         <AlertDescription>
-          July depreciation of Rp1,000,000 is recorded as a business period expense and
-          is not allocated to event COGS in the initial release.
+          Depreciation of {formatIDR(pl.depreciation)} in {formatPeriod(period)} is recorded as a business
+          period expense and is not allocated to event COGS in the initial release.
         </AlertDescription>
       </Alert>
 
       <SimpleTable
         rows={[
-          { label: "Revenue", amount: pl.revenue },
+          { label: `Revenue (${formatPeriod(period)})`, amount: pl.revenue },
           { label: "HPP", amount: -pl.cogs },
           { label: "Gross Profit", amount: pl.grossProfit, bold: true },
           { label: "Overhead Operasional", amount: -pl.overhead },
@@ -329,7 +390,9 @@ export function ReportProfitLossSection() {
 export function ReportBalanceSheetSection() {
   const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   const db = useDb()
-  const bs = getBalanceSheet(db, "2026-07-31")
+  const { period } = useReportPeriod()
+  const asOf = lastDayOfMonth(period)
+  const bs = getBalanceSheet(db, asOf)
 
   return (
     <div className="flex flex-col gap-4">
@@ -337,7 +400,7 @@ export function ReportBalanceSheetSection() {
         <StatCard
           title="Total Assets"
           value={formatIDR(bs.assets.total)}
-          description="As of Jul 31, 2026"
+          description={`Per ${formatDate(asOf)}`}
           icon={Boxes}
         />
         <StatCard
@@ -361,6 +424,11 @@ export function ReportBalanceSheetSection() {
         <AlertDescription>
           {formatIDR(bs.assets.total)} = {formatIDR(bs.liabilities.total)} +{" "}
           {formatIDR(bs.equity.total)}
+          {!bs.isBalanced && (
+            <>
+              {" "}· Selisih {formatIDR(bs.assets.total - (bs.liabilities.total + bs.equity.total))}
+            </>
+          )}
         </AlertDescription>
       </Alert>
 
@@ -422,11 +490,16 @@ export function ReportBalanceSheetSection() {
 export function ReportCashFlowSection() {
   const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   const db = useDb()
-  const cashFlow = getCashFlow(db, "2026-07")
-  const projection = getCashProjection(db, "2026-07-31")
+  const { period } = useReportPeriod()
+  const asOf = lastDayOfMonth(period)
+  const cashFlow = getCashFlow(db, period)
+  const projection = getCashProjection(db, asOf)
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        Arus kas periode {formatPeriod(period)}, saldo per {formatDate(asOf)}.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           title="Operating Cash Flow"
@@ -464,7 +537,7 @@ export function ReportCashFlowSection() {
         <div className="flex flex-col gap-2">
           <SectionTitle>Balance by Account</SectionTitle>
           <SimpleTable
-            rows={getCashBalanceByAccount(db, "2026-07-31")}
+            rows={getCashBalanceByAccount(db, asOf)}
             getRowKey={(row) => row.account.id}
             columns={[
               { key: "name", header: "Account", cell: (row) => row.account.name },
@@ -503,6 +576,8 @@ export function ReportCashFlowSection() {
 export function ReportAssetsSection() {
   const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   const db = useDb()
+  const { period } = useReportPeriod()
+  const periodDepreciation = depreciationEntries.filter((entry) => entry.period === period)
   const assetSummary = getAssetSummary(db)
 
   return (
@@ -535,8 +610,9 @@ export function ReportAssetsSection() {
       <div className="flex flex-col gap-2">
         <SectionTitle>Depreciation Schedule</SectionTitle>
         <SimpleTable
-          rows={depreciationEntries}
+          rows={periodDepreciation}
           getRowKey={(row) => row.id}
+          emptyMessage={`Belum ada penyusutan untuk ${formatPeriod(period)}.`}
           columns={[
             {
               key: "asset",

@@ -1,8 +1,13 @@
 import { formatMargin } from "@/lib/format"
+import { liveEventHpp } from "@/lib/event-costing"
+import { prepareDb } from "@/lib/derive"
+import { lastDayOfMonth, resolvePeriod } from "@/lib/period"
 import type { Db } from "@/lib/store"
 import type { JournalEntry, LedgerAccount } from "./types"
 
 const ACTIVE_JOURNAL_STATUSES = new Set(["Posted", "Reversed"])
+
+const roundMoney = (value: number) => Math.round(value * 100) / 100
 
 function isPosted(journal: JournalEntry) {
   return ACTIVE_JOURNAL_STATUSES.has(journal.status)
@@ -12,14 +17,18 @@ function accountById(db: Db, id: string) {
   return db.ledgerAccounts.find((account) => account.id === id)
 }
 
+function effectiveJournals(db: Db): JournalEntry[] {
+  return prepareDb(db).journalEntries
+}
+
 function journalLinesUpTo(db: Db, asOf: string) {
-  return db.journalEntries
+  return effectiveJournals(db)
     .filter((journal) => isPosted(journal) && journal.date <= asOf)
     .flatMap((journal) => journal.lines)
 }
 
 function journalLinesForPeriod(db: Db, period: string) {
-  return db.journalEntries
+  return effectiveJournals(db)
     .filter((journal) => isPosted(journal) && journal.period === period)
     .flatMap((journal) => journal.lines)
 }
@@ -31,9 +40,9 @@ function accountBalance(db: Db, accountId: string, asOf: string) {
   const debit = lines.reduce((total, line) => total + line.debit, 0)
   const credit = lines.reduce((total, line) => total + line.credit, 0)
   if (account.type === "asset" || account.type === "expense") {
-    return debit - credit
+    return roundMoney(debit - credit)
   }
-  return credit - debit
+  return roundMoney(credit - debit)
 }
 
 function periodAmount(db: Db, accountId: string, period: string) {
@@ -42,10 +51,12 @@ function periodAmount(db: Db, accountId: string, period: string) {
   const lines = journalLinesForPeriod(db, period).filter((line) => line.accountId === accountId)
   const debit = lines.reduce((total, line) => total + line.debit, 0)
   const credit = lines.reduce((total, line) => total + line.credit, 0)
-  return account.normalBalance === "debit" ? debit - credit : credit - debit
+  return roundMoney(account.normalBalance === "debit" ? debit - credit : credit - debit)
 }
 
-export function getProfitLoss(db: Db, period = "2026-07") {
+export function getProfitLoss(db: Db, requestedPeriod?: string) {
+  db = prepareDb(db)
+  const period = resolvePeriod(db, requestedPeriod)
   const revenue = db.ledgerAccounts
     .filter((account) => account.type === "revenue")
     .reduce((total, account) => total + periodAmount(db, account.id, period), 0)
@@ -62,22 +73,24 @@ export function getProfitLoss(db: Db, period = "2026-07") {
     .reduce((total, account) => total + periodAmount(db, account.id, period), 0)
 
   const depreciation = periodAmount(db, "accpenyusutan", period)
-  const grossProfit = revenue - cogs
-  const netProfit = grossProfit - overhead - depreciation
+  const grossProfit = roundMoney(revenue - cogs)
+  const netProfit = roundMoney(grossProfit - overhead - depreciation)
 
   return {
     period,
-    revenue,
-    cogs,
+    revenue: roundMoney(revenue),
+    cogs: roundMoney(cogs),
     grossProfit,
-    overhead,
-    depreciation,
+    overhead: roundMoney(overhead),
+    depreciation: roundMoney(depreciation),
     netProfit,
     margin: formatMargin(revenue, cogs),
   }
 }
 
-export function getBalanceSheet(db: Db, asOf = "2026-07-31") {
+export function getBalanceSheet(db: Db, requestedAsOf?: string) {
+  db = prepareDb(db)
+  const asOf = requestedAsOf ?? lastDayOfMonth(resolvePeriod(db))
   const linesOf = (type: LedgerAccount["type"]) =>
     db.ledgerAccounts
       .filter((account) => account.type === type)
@@ -99,29 +112,30 @@ export function getBalanceSheet(db: Db, asOf = "2026-07-31") {
   const expenseToDate = db.ledgerAccounts
     .filter((account) => account.type === "expense")
     .reduce((total, account) => total + accountBalance(db, account.id, asOf), 0)
-  const earningsToDate = revenueToDate - expenseToDate
+  const earningsToDate = roundMoney(revenueToDate - expenseToDate)
 
-  const totalAssets = assetLines.reduce((total, line) => total + line.balance, 0)
-  const totalLiabilities = liabilityLines.reduce((total, line) => total + line.balance, 0)
-  const totalEquity =
-    equityAccountLines.reduce((total, line) => total + line.balance, 0) + earningsToDate
+  const totalAssets = roundMoney(assetLines.reduce((total, line) => total + line.balance, 0))
+  const totalLiabilities = roundMoney(liabilityLines.reduce((total, line) => total + line.balance, 0))
+  const totalEquity = roundMoney(equityAccountLines.reduce((total, line) => total + line.balance, 0) + earningsToDate)
 
   const equityLines = [
     ...equityAccountLines,
     {
       accountId: "accearnings",
       code: "39999",
-      name: "Laba Periode Berjalan",
-      balance: earningsToDate,
+      name: "Laba Kumulatif (s.d. periode)",
+      balance: roundMoney(earningsToDate),
     },
   ]
+  const difference = roundMoney(totalAssets - (totalLiabilities + totalEquity))
 
   return {
     asOf,
     assets: { total: totalAssets, lines: assetLines },
     liabilities: { total: totalLiabilities, lines: liabilityLines },
     equity: { total: totalEquity, lines: equityLines },
-    isBalanced: totalAssets === totalLiabilities + totalEquity,
+    isBalanced: Math.abs(difference) < 0.01,
+    difference,
   }
 }
 
@@ -131,29 +145,38 @@ function signedCashFlow(tx: Db["cashTransactions"][number]) {
   return tx.type === "receipt" || tx.type === "capital" ? tx.amount : -tx.amount
 }
 
-export function getCashBalanceByAccount(db: Db, asOf = "2026-07-31") {
+function effectiveCashAccountId(db: Db, accountId: string | undefined) {
+  if (accountId && db.cashAccounts.some((account) => account.id === accountId)) {
+    return accountId
+  }
+  return db.cashAccounts[0]?.id ?? ""
+}
+
+export function getCashBalanceByAccount(db: Db, requestedAsOf?: string) {
+  const asOf = requestedAsOf ?? lastDayOfMonth(resolvePeriod(db))
   return db.cashAccounts.map((account) => {
     const transactions = db.cashTransactions.filter(
       (tx) => tx.status === "posted" && tx.date <= asOf
     )
     const delta = transactions.reduce((total, tx) => {
       if (tx.type === "transfer") {
-        if (tx.accountId === account.id) return total - tx.amount
+        if (effectiveCashAccountId(db, tx.accountId) === account.id) return total - tx.amount
         if (tx.toAccountId === account.id) return total + tx.amount
         return total
       }
-      if (tx.accountId !== account.id) return total
+      if (effectiveCashAccountId(db, tx.accountId) !== account.id) return total
       return total + signedCashFlow(tx)
     }, 0)
-    return { account, balance: account.openingBalance + delta }
+    return { account, balance: roundMoney(account.openingBalance + delta) }
   })
 }
 
-export function getCashBalance(db: Db, asOf = "2026-07-31") {
+export function getCashBalance(db: Db, asOf?: string) {
   return getCashBalanceByAccount(db, asOf).reduce((total, item) => total + item.balance, 0)
 }
 
-export function getCashFlow(db: Db, period = "2026-07") {
+export function getCashFlow(db: Db, requestedPeriod?: string) {
+  const period = resolvePeriod(db, requestedPeriod)
   const startOfPeriod = `${period}-01`
   const posted = db.cashTransactions.filter((tx) => tx.status === "posted")
 
@@ -170,35 +193,51 @@ export function getCashFlow(db: Db, period = "2026-07") {
     periodTransactions
       .filter((tx) => tx.cashFlowCategory === category)
       .reduce((total, tx) => total + signedCashFlow(tx), 0)
+  // transfer antar rekening bukan arus kas keluar/masuk
+
 
   const operating = sumByCategory("operating")
   const investing = sumByCategory("investing")
   const financing = sumByCategory("financing")
-  const netChange = operating + investing + financing
+  const netChange = roundMoney(operating + investing + financing)
 
   return {
     period,
-    openingCash,
-    operating,
-    investing,
-    financing,
+    openingCash: roundMoney(openingCash),
+    operating: roundMoney(operating),
+    investing: roundMoney(investing),
+    financing: roundMoney(financing),
     netChange,
-    closingCash: openingCash + netChange,
+    closingCash: roundMoney(openingCash + netChange),
   }
 }
 
-export function getCashProjection(db: Db, asOf = "2026-07-31") {
+function paidTermsTotal(event: Db["events"][number]) {
+  return event.paymentTerms
+    .filter((term) => term.status === "Paid")
+    .reduce((total, term) => total + term.amount, 0)
+}
+
+export function getCashProjection(db: Db, requestedAsOf?: string) {
+  db = prepareDb(db)
+  const asOf = requestedAsOf ?? lastDayOfMonth(resolvePeriod(db))
   const currentCash = getCashBalance(db, asOf)
-  const inflows = db.events.flatMap((event) =>
-    event.paymentTerms
-      .filter((term) => term.status !== "Paid" && term.dueDate > asOf)
-      .map((term) => ({
-        date: term.dueDate,
-        label: `${event.code} — ${term.label}`,
-        amount: term.amount,
-        type: "inflow" as const,
-      }))
-  )
+  const inflows = db.events
+    .filter((event) => event.operationalStatus !== "Cancelled")
+    .flatMap((event) =>
+      event.paymentTerms
+        .filter((term) => term.status !== "Paid" && term.dueDate > asOf)
+        .map((term) => ({
+          date: term.dueDate,
+          label: `${event.code} — ${term.label}`,
+          amount:
+            term.status === "Partial"
+              ? Math.max(0, term.amount - (event.totalPaid - paidTermsTotal(event)))
+              : term.amount,
+          type: "inflow" as const,
+        }))
+        .filter((item) => item.amount > 0)
+    )
   const outflows = db.vendorBills
     .filter((bill) => bill.status !== "paid" && bill.dueDate > asOf)
     .map((bill) => ({
@@ -207,6 +246,7 @@ export function getCashProjection(db: Db, asOf = "2026-07-31") {
       amount: bill.amount - bill.paidAmount,
       type: "outflow" as const,
     }))
+    .filter((item) => item.amount > 0)
 
   const projectedInflows = inflows.reduce((total, item) => total + item.amount, 0)
   const projectedOutflows = outflows.reduce((total, item) => total + item.amount, 0)
@@ -221,44 +261,55 @@ export function getCashProjection(db: Db, asOf = "2026-07-31") {
   }
 }
 
-export function getEventSummary(db: Db) {
-  const events = db.events
+export function getEventSummary(db: Db, requestedPeriod?: string) {
+  db = prepareDb(db)
+  const period = requestedPeriod
+  const events = period
+    ? db.events.filter((event) => event.eventDate.slice(0, 7) === period)
+    : db.events
   const activeEvents = events.filter(
     (event) => event.operationalStatus !== "Completed" && event.operationalStatus !== "Cancelled"
   )
   const totalContractValue = events.reduce((total, event) => total + event.contractValue, 0)
-  const recognizedRevenue = events.reduce((total, event) => total + event.recognizedRevenue, 0)
-  const recognizedHpp = events.reduce(
-    (total, event) => total + (event.recognizedRevenue > 0 ? event.actualHpp : 0),
-    0
-  )
-  const cancellationRevenue = events.reduce(
-    (total, event) => total + (event.cancellationRevenue ?? 0),
-    0
-  )
+  const hasJournals = effectiveJournals(db).length > 0
+  const useJournals = hasJournals && !!period
+  const periodEvents = events.filter((event) => event.recognizedRevenue > 0)
+  const recognizedRevenue = useJournals && period
+    ? periodAmount(db, "accpendapatan", period)
+    : periodEvents.reduce((total, event) => total + event.recognizedRevenue, 0)
+  const recognizedHpp = useJournals && period
+    ? periodAmount(db, "acchpp", period)
+    : periodEvents.reduce(
+        (total, event) => total + liveEventHpp(event, db.assetUsages, db.rentalOrders),
+        0
+      )
+  const cancellationRevenue = useJournals && period
+    ? periodAmount(db, "accpembatalan", period)
+    : events.reduce((total, event) => total + (event.cancellationRevenue ?? 0), 0)
 
   return {
     totalEvents: events.length,
     activeEvents: activeEvents.length,
     totalContractValue,
-    recognizedRevenue,
-    recognizedHpp,
-    grossProfit: recognizedRevenue - recognizedHpp,
-    cancellationRevenue,
+    recognizedRevenue: roundMoney(recognizedRevenue),
+    recognizedHpp: roundMoney(recognizedHpp),
+    grossProfit: roundMoney(recognizedRevenue - recognizedHpp),
+    cancellationRevenue: roundMoney(cancellationRevenue),
     margin: formatMargin(recognizedRevenue, recognizedHpp),
   }
 }
 
-export function getEventMargin(event: Db["events"][number]) {
+export function getEventMargin(event: Db["events"][number], liveHpp?: number) {
   if (event.operationalStatus === "Cancelled") return "—"
   if (event.recognizedRevenue > 0) {
-    return formatMargin(event.recognizedRevenue, event.actualHpp)
+    return formatMargin(event.recognizedRevenue, liveHpp ?? event.actualHpp)
   }
   const plannedHpp = event.budgetBaseline
   return formatMargin(event.contractValue, plannedHpp)
 }
 
 export function getAssetSummary(db: Db) {
+  db = prepareDb(db)
   const assets = db.assets
   const fixedAssets = assets.filter((asset) => asset.class === "fixed_asset")
   const grossValue = fixedAssets.reduce((total, asset) => total + asset.acquisitionCost, 0)
@@ -290,14 +341,16 @@ export function getAssetSummary(db: Db) {
   }
 }
 
-export function getReceivableSummary(db: Db, asOf = "2026-07-31") {
-  const openInvoices = db.customerInvoices
+export function getReceivableSummary(db: Db, requestedAsOf?: string) {
+  db = prepareDb(db)
+  const asOf = requestedAsOf ?? lastDayOfMonth(resolvePeriod(db))
+  const openInvoices = prepareDb(db).customerInvoices
     .filter((invoice) => invoice.date <= asOf && invoice.status !== "paid")
     .map((invoice) => ({
       ...invoice,
       outstanding: invoice.amount - invoice.paidAmount,
     }))
-  const openDeposits = db.customerDeposits.filter(
+  const openDeposits = prepareDb(db).customerDeposits.filter(
     (deposit) => deposit.date <= asOf && deposit.status === "open"
   )
 
@@ -312,14 +365,17 @@ export function getReceivableSummary(db: Db, asOf = "2026-07-31") {
   }
 }
 
-export function getPayableSummary(db: Db, asOf = "2026-07-31") {
-  const openBills = db.vendorBills
+export function getPayableSummary(db: Db, requestedAsOf?: string) {
+  db = prepareDb(db)
+  const asOf = requestedAsOf ?? lastDayOfMonth(resolvePeriod(db))
+  const prepared = prepareDb(db)
+  const openBills = prepared.vendorBills
     .filter((bill) => bill.date <= asOf && bill.status !== "paid")
     .map((bill) => ({
       ...bill,
       outstanding: bill.amount - bill.paidAmount,
     }))
-  const openDeposits = db.vendorDeposits.filter(
+  const openDeposits = prepared.vendorDeposits.filter(
     (deposit) => deposit.date <= asOf && deposit.status === "held"
   )
   const accrued = db.receipts
@@ -348,11 +404,16 @@ export function getReconciliationSummary(db: Db) {
   }
 }
 
-export function getPeriodStatus(db: Db, period = "2026-07") {
+export function getPeriodStatus(db: Db, requestedPeriod?: string) {
+  db = prepareDb(db)
+  const period = resolvePeriod(db, requestedPeriod)
   return db.accountingPeriods.find((item) => item.period === period)
 }
 
-export function getDashboardSummary(db: Db, period = "2026-07", asOf = "2026-07-31") {
+export function getDashboardSummary(db: Db, requestedPeriod?: string, requestedAsOf?: string) {
+  db = prepareDb(db)
+  const period = resolvePeriod(db, requestedPeriod)
+  const asOf = requestedAsOf ?? lastDayOfMonth(period)
   const profitLoss = getProfitLoss(db, period)
   const cashFlow = getCashFlow(db, period)
   const balanceSheet = getBalanceSheet(db, asOf)
@@ -362,7 +423,7 @@ export function getDashboardSummary(db: Db, period = "2026-07", asOf = "2026-07-
   return {
     period,
     asOf,
-    events: getEventSummary(db),
+    events: getEventSummary(db, period),
     finance: {
       profitLoss,
       cashFlow,

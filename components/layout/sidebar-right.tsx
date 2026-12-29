@@ -94,7 +94,7 @@ const chatMessages: MessageChatProps[] = [
         align: "start",
         variant: "transparent",
         content:
-            "Two lines are unmatched on BCA: a transfer from Andi & Sari and an admin fee from July 31.",
+            "Two lines are unmatched on BCA: a transfer from Andi & Sari and an admin fee from the bank.",
         time: "09:44",
     },
     {
@@ -109,7 +109,7 @@ const chatMessages: MessageChatProps[] = [
         align: "start",
         variant: "transparent",
         content:
-            "RO202607001 from Vendor Rental Jaya is still active. The return date was Jul 21, 2026.",
+            "RO-001 from Vendor Rental Jaya is still active. The return date was Jul 21, 2026.",
         time: "09:45",
     },
     {
@@ -154,7 +154,7 @@ const chatMessages: MessageChatProps[] = [
         align: "start",
         variant: "transparent",
         content:
-            "July depreciation is Rp1,000,000 across fixed assets. It is recorded as a business period expense.",
+            "Depreciation for the period is Rp1,000,000 across fixed assets. It is recorded as a business period expense.",
         time: "09:48",
     },
     {
@@ -169,14 +169,14 @@ const chatMessages: MessageChatProps[] = [
         align: "start",
         variant: "transparent",
         content:
-            "INVWD00201 is overdue. INVWD00102 is due on Aug 15, 2026 with Rp15,000,000 outstanding.",
+            "INV-WD-002 is overdue. INV-WD-001 is due on Aug 15, 2026 with Rp15,000,000 outstanding.",
         time: "09:49",
     },
     {
         id: "msg-19",
         align: "end",
         variant: "outline",
-        content: "Summarize what I should review before closing July.",
+        content: "Summarize what I should review before closing the period.",
         time: "09:50",
     },
     {

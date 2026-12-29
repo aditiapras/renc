@@ -16,7 +16,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import type { OperationalStatus } from "@/lib/dummy-data/types"
-import { formatLabel, formatCompactIDR, formatDate } from "@/lib/format"
+import { formatLabel, formatCompactIDR, formatDate, formatPeriod } from "@/lib/format"
+import { liveEventHpp } from "@/lib/event-costing"
 import { StatusBadge } from "@/components/common/status-badge"
 
 const statusStyles: Record<OperationalStatus, string> = {
@@ -42,10 +43,11 @@ function getInitials(name: string) {
     .toUpperCase()
 }
 
-function getMarginLabel(event: Db["events"][number]) {
+function getMarginLabel(event: Db["events"][number], db: Db) {
   if (event.operationalStatus === "Cancelled") return "-"
   if (event.recognizedRevenue > 0) {
-    return formatCompactIDR(event.recognizedRevenue - event.actualHpp)
+    const liveHpp = liveEventHpp(event, db.assetUsages, db.rentalOrders)
+    return formatCompactIDR(event.recognizedRevenue - liveHpp)
   }
   return formatCompactIDR(event.contractValue - event.budgetBaseline)
 }
@@ -53,14 +55,29 @@ function getMarginLabel(event: Db["events"][number]) {
 export type EventListProps = {
   hideFinancials?: boolean
   readOnly?: boolean
+  /** Filter bulan aktif "YYYY-MM". Kosong = semua event. */
+  period?: string
 }
 
 export function EventList({
   hideFinancials = false,
   readOnly = false,
+  period,
 }: EventListProps) {
-  const { events, getCustomerById } = useEventListData()
+  const db = useEventListData()
+  const { getCustomerById } = db
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
+  const events = period
+    ? db.events.filter((event) => event.eventDate.slice(0, 7) === period)
+    : db.events
+
+  if (events.length === 0) {
+    return (
+      <p className="rounded-lg border px-3 py-6 text-center text-sm text-muted-foreground">
+        Tidak ada event pada {period ? formatPeriod(period) : "periode ini"}.
+      </p>
+    )
+  }
 
   return (
     <div className="flex flex-col">
@@ -144,7 +161,7 @@ export function EventList({
 
                 <div className="hidden w-28 shrink-0 items-center gap-1.5 px-2 py-2.5 text-sm text-muted-foreground xl:flex">
                   <TrendingUp className="size-4 shrink-0" />
-                  <span >{getMarginLabel(event)}</span>
+                  <span >{getMarginLabel(event, db)}</span>
                 </div>
               </>
             )}

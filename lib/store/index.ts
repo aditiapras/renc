@@ -32,6 +32,7 @@ import type {
 import { policy } from "@/lib/dummy-data/master"
 import { defaultCostCategories, defaultLedgerAccounts } from "@/lib/coa"
 import { defaultItemCategories, defaultLocations, defaultUnits } from "@/lib/defaults"
+import { prepareDb } from "@/lib/derive"
 
 const seed = {
   users: [] as User[],
@@ -88,7 +89,13 @@ function read(): Db {
   if (cache) return cache
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    cache = raw ? restore(JSON.parse(raw) as Partial<Db>) : seed
+    const stored = raw ? restore(JSON.parse(raw) as Partial<Db>) : seed
+    const prepared = prepareDb(stored)
+    cache = prepared
+    if (raw) {
+      const serialized = JSON.stringify(prepared)
+      if (serialized !== raw) window.localStorage.setItem(STORAGE_KEY, serialized)
+    }
   } catch {
     cache = seed
   }
@@ -111,8 +118,20 @@ export function updateCollection<K extends CollectionKey>(
   updater: (rows: Db[K]) => Db[K]
 ) {
   const current = read()
-  cache = { ...current, [key]: updater(current[key]) }
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cache))
+  const next = prepareDb({ ...current, [key]: updater(current[key]) })
+  cache = next
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  emit()
+}
+
+/** Hitung ulang data turunan (jurnal otomatis, utang, deposit, invoice) dari data mentah. */
+export function syncDerived() {
+  if (!cache) return
+  const before = JSON.stringify(cache)
+  const next = prepareDb(cache)
+  if (JSON.stringify(next) === before) return
+  cache = next
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   emit()
 }
 
@@ -126,6 +145,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key !== STORAGE_KEY) return
     cache = null
+    read()
     emit()
   })
 }

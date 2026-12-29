@@ -1,5 +1,15 @@
 # IMPROVE PLAN — Rencana Dekorasi
 
+## Update 30 Des 2026 — hasil test 3
+
+- **Status pekerjaan:** perbaikan BE dan FE sudah ada di working tree dan **belum di-commit/di-push**. Test 3 dijalankan BETA dari data kosong (Reset Data) dengan dataset baru setara WD004; data uji ditinggalkan utuh di localStorage dan tidak mengubah data owner.
+- **20 temuan lama (BETA-001..BETA-020):** **5 sudah benar**, **12 sebagian** (BETA-010/017 dihitung satu kelompok seperti `TEST_LOG_3` §3; mencakup 13 ID), **2 ditunda owner**, **0 masih penuh**. Rincian per ID di bagian 8.1.
+- **19 temuan baru (BETA-021..BETA-039):** **1 Critical** (BETA-024), **5 High** (BETA-021, BETA-022, BETA-023, BETA-025, BETA-026), **9 Medium** (BETA-027..BETA-035), **4 Low** (BETA-036..BETA-039). Rincian di bagian 8.2.
+- **Angka utama laporan test 3 (Desember 2026):** Revenue **Rp 368.000.000** (Rp 360 jt event + Rp 8 jt pembatalan), HPP **Rp 167.261.667**, Gross Profit **Rp 200.738.333**, Net Profit **Rp 188.458.333**; Neraca 31 Des 2026 **seimbang Rp 360.945.833 = Liabilitas Rp 164.650.000 + Ekuitas Rp 196.295.833**; 81 jurnal debit = kredit **Rp 1.468.145.833,32**; Total Cash Position Rp 355.100.000 (masih terdistorsi BETA-024/025/038).
+- **Catatan periode:** total angka Des 2026 di atas sudah benar, tetapi pengakuan Agustus–November masih jatuh ke Desember karena BETA-022. Status target owner: **BELUM TERCAPAI SEPENUHNYA, tetapi sudah jauh lebih baik** (`TEST_LOG_3` §7).
+- **Keputusan owner:** BETA-014 (cetak dokumen Invoice/Kwitansi/PO/BAST) dan BETA-015 (CRM pelanggan) **ditunda atas keputusan owner (bukan blocker MVP saat ini)**.
+- **Dokumen ini:** isi lama (riwayat test 1 & 2, prioritas, usulan teknis, U-01..U-19) dipertahankan sebagai riwayat; status terbaru ada di bagian 8 dan skenario retest baru U-20..U-38.
+
 - Tanggal: 30 Desember 2026
 - Disusun oleh: QA (berdasarkan `docs/TEST_LOG.md` dan `docs/TEST_LOG_2.md` pengujian beta 29 Des 2026, serta `docs/CATATAN_KERJA.md`)
 - Cakupan: seluruh temuan uji pertama (BETA-001 s/d BETA-010) dan uji kedua (BETA-011 s/d BETA-020); ringkasan data, matriks fitur, dan status target owner uji kedua ada di bagian 7.
@@ -7,7 +17,9 @@
 
 ---
 
-## 1. Ringkasan Eksekutif
+## 1. Ringkasan Eksekutif (riwayat test 1 & 2, 29 Des 2026)
+
+> Status sesudah test 3 (30 Des 2026) ada di blok **Update** di atas dan bagian 8. Bagian ini dipertahankan sebagai catatan kondisi awal sebelum perbaikan.
 
 Dua putaran uji beta pada 29 Des 2026 menghasilkan **20 temuan: 1 Critical, 9 High, 9 Medium, 1 Low**. Semua temuan uji pertama (BETA-001 s/d BETA-010) masih terbuka dan terkonfirmasi ulang di sesi kedua. Uji kedua menambah 10 temuan baru (BETA-011 s/d BETA-020: 6 High, 4 Medium) dari event besar WD004 (kontrak Rp 250 jt, 39 pemakaian aset, 7 rental Rp 79,5 jt, 10 direct cost Rp 28,45 jt).
 
@@ -27,7 +39,9 @@ CRUD dasar dan alur event berjalan baik (customer, event, kontrak, budget line, 
 
 ---
 
-## 2. Tabel Temuan
+## 2. Tabel Temuan (data temuan test 1 & 2)
+
+> Tabel ini memuat data temuan asli dan file/komponen saat rencana disusun. Status terbaru setiap ID sesudah test 3, pemilik perbaikan, bukti, dan sisa yang belum ada di **bagian 8.1**.
 
 Total 20 temuan. BETA-001 s/d BETA-010 dari `TEST_LOG.md`, BETA-011 s/d BETA-020 dari `TEST_LOG_2.md`. Kolom terakhir adalah file/komponen terkait hasil pengecekan kode (dilengkapi untuk temuan baru).
 
@@ -46,8 +60,8 @@ Total 20 temuan. BETA-001 s/d BETA-010 dari `TEST_LOG.md`, BETA-011 s/d BETA-020
 | BETA-011 | Assets (Import CSV / Edit Asset) | High | 64 dari 81 aset hasil impor tidak punya lokasi, tanggal perolehan, umur ekonomis, nilai residu; `durasiPakai` tidak bisa diedit lewat UI (hanya di CSV) sehingga HPP aset dari form selalu Rp 0; Qty > 1 dipaksa tracking `lot`; kode aset melompati nomor (AST007–AST011 kosong). Target owner: FE form/impor aset + BE skema `AssetRecord`. | `components/forms/forms.tsx` (`AssetImportDialog` hanya set `locationId:""`, `acquisitionDate:""`, `usefulLifeMonths:0`, `residualValue:0`, `tracking: quantity > 1 ? "lot" : "unit"`; `assetFields` tidak punya field `durasiPakai`; `assetRecordFrom` tidak menyalin `durasiPakai`/`unitPrice` saat edit); `lib/dummy-data/types.ts` (`AssetRecord` punya `durasiPakai?`/`unitPrice?`); `nextNumber` di `forms.tsx` memakai `existing.length + 1`. |
 | BETA-012 | Assets / Event (HPP aset) | High | HPP pemakaian aset dipotong per baris (1 baris = 1 kali pakai) tanpa memperhitungkan qty; 7 dari 39 baris WD004 berbiaya Rp 0; total HPP aset hanya Rp 7.500.694 dari aset bernilai Rp 279.710.000; tidak ada peringatan. Target owner: BE (`applyAssetUsageCosts` + `event-costing.ts`) + FE tab Actuals & Assets. | `lib/event-costing.ts` (`applyAssetUsageCosts`: menghitung `asset.acquisitionCost / durasi` per usage dan menghitung `usedCount` per baris, bukan per unit/qty; usage tanpa `outDate` atau `durasi <= 0` dapat 0); `components/events/event-costing-table.tsx`/`event-detail.tsx` (baris sintetis "Pemakaian Aset"); `components/assets/assets-sections.tsx` (laporan aset). |
 | BETA-013 | Event / Assets (status pemakaian) | High | Event Completed dengan 39 pemakaian aset tetap `reserved` dan kondisi "Not inspected"; aset tidak kembali tersedia; tidak ada aksi massal tandai kembali/keluar; tanggal aktual tidak mengubah status. Target owner: BE (`runStageAction`, `markConflicts`) + FE `EventAssetTable`. | `components/forms/forms.tsx` (`runStageAction` `complete` tidak menyentuh `assetUsages`); `components/events/event-detail.tsx` (`saveUsages` hanya `markConflicts(applyAssetUsageCosts(...))`); `components/events/event-asset-table.tsx` (tidak ada aksi massal, `returnDate` tidak mengubah status); `lib/event-costing.ts` (`markConflicts` hanya memproses status `reserved`/`conflict`). |
-| BETA-014 | Documents / Sertifikat | High | Tidak ada cetak/unduh dokumen bisnis: invoice pelanggan, kwitansi DP/pelunasan, tanda terima sewa, berita acara serah terima aset, faktur/PO vendor; tidak ada tombol cetak di tab Invoices & Payments maupun Purchasing. Target owner: FE (fitur baru) + BE data dokumen. | Tidak ada komponen cetak di `components/events/event-detail.tsx` tab Invoices & Payments; `app/(dashboard)/reports/page.tsx` punya tombol Export (`SectionAction` tanpa `onClick`); `app/(dashboard)/purchasing/page.tsx` tidak punya modul cetak; `lib/store/index.ts` belum punya koleksi dokumen. |
-| BETA-015 | Event / Loyalty (CRM) | Medium | Tidak ada modul CRM pelanggan: riwayat event per client tidak dari satu tempat, tidak ada catatan kontak/lead/reminder, tidak ada field referral/sumber acara, tidak ada halaman profil pelanggan. Target owner: FE halaman Customers + BE tipe `Customer`. | `lib/dummy-data/types.ts` (`Customer` hanya id/name/phone/email/address/avatarUrl); daftar Customers membaca koleksi `customers` tanpa relasi riwayat/lead; tidak ada route detail customer. |
+| BETA-014 | Documents / Sertifikat | High | **Ditunda atas keputusan owner (bukan blocker MVP saat ini).** Tidak ada cetak/unduh dokumen bisnis: invoice pelanggan, kwitansi DP/pelunasan, tanda terima sewa, berita acara serah terima aset, faktur/PO vendor; tidak ada tombol cetak di tab Invoices & Payments maupun Purchasing. Target owner: FE (fitur baru) + BE data dokumen. | Tidak ada komponen cetak di `components/events/event-detail.tsx` tab Invoices & Payments; `app/(dashboard)/reports/page.tsx` punya tombol Export (`SectionAction` tanpa `onClick`); `app/(dashboard)/purchasing/page.tsx` tidak punya modul cetak; `lib/store/index.ts` belum punya koleksi dokumen. |
+| BETA-015 | Event / Loyalty (CRM) | Medium | **Ditunda atas keputusan owner (bukan blocker MVP saat ini).** Tidak ada modul CRM pelanggan: riwayat event per client tidak dari satu tempat, tidak ada catatan kontak/lead/reminder, tidak ada field referral/sumber acara, tidak ada halaman profil pelanggan. Target owner: FE halaman Customers + BE tipe `Customer`. | `lib/dummy-data/types.ts` (`Customer` hanya id/name/phone/email/address/avatarUrl); daftar Customers membaca koleksi `customers` tanpa relasi riwayat/lead; tidak ada route detail customer. |
 | BETA-016 | Finance / Rentals / Purchasing | High | Alur uang keluar tidak lengkap: 7 rental WD004 Rp 79,5 jt dan 10 direct cost Rp 28,45 jt tidak membuat transaksi kas, utang vendor, atau penerimaan barang; Purchasing Orders/Receipts 0; Finance Payables Rp 0; tidak ada pembayaran vendor dari aplikasi. Target owner: BE (form rental/direct cost/PO/bill) + FE purchasing/finance. | `components/forms/forms.tsx` (`RentalFormSheet` tidak menulis `vendorBills`/`vendorDeposits`/kas keluar; `DirectCostFormSheet` hanya `event.directCosts`; `PurchaseOrderFormSheet`, `ReceiptFormSheet`, `VendorBillFormSheet`, `PaymentAllocationSheet` ada tetapi tidak terhubung dari event/rental); `lib/dummy-data/reports.ts` (`getPayableSummary` membaca `vendorBills`/`vendorDeposits` kosong). |
 | BETA-017 | Reports / Finance (periode) | High | Tidak bisa memilih rentang tanggal/periode; By Event & Cash Flow hanya total sepanjang masa; P&L & Balance Sheet hardcode Juli 2026; Finance Overview "July 2026 period"; proyeksi kas masih mencantumkan EN002 batal dan WD001 yang sudah dibayar. Target owner: FE laporan/finance + BE parameter periode. | `components/reports/reports-sections.tsx` (`getProfitLoss(db, "2026-07")`, `getBalanceSheet(db, "2026-07-31")`, `getCashFlow(db, "2026-07")`); `components/finance/finance-sections.tsx` (`getDashboardSummary(db)` default, `getReceivableSummary(db, "2026-08-31")`, `period === "2026-07"`); `lib/dummy-data/reports.ts` (`getCashProjection` tidak memfilter event berstatus Cancelled dan termin yang sudah Paid); `app/(dashboard)/reports/page.tsx` tanpa kontrol periode. |
 | BETA-018 | Assets / Reports (depresiasi & recovery) | Medium | Tidak ada ekspor master/mutasi aset dan tidak ada impor selain aset; Depreciation Schedule & Cost Recovery kosong walau 81 aset punya harga perolehan; tidak ada jadwal penyusutan otomatis; tombol Export di Reports tidak punya aksi terverifikasi. Target owner: FE laporan aset + BE alur penyusutan. | `app/(dashboard)/reports/page.tsx` (`SectionAction` Export tanpa handler); `components/forms/forms.tsx` (`DepreciationDialog` manual per periode, `RecoveryTargetSheet`); `components/assets/assets-sections.tsx`; `lib/dummy-data/reports.ts` (`getAssetSummary`/`getDashboardSummary` membaca koleksi kosong). |
@@ -65,7 +79,9 @@ Total 20 temuan. BETA-001 s/d BETA-010 dari `TEST_LOG.md`, BETA-011 s/d BETA-020
 
 ---
 
-## 3. Prioritas Perbaikan
+## 3. Prioritas Perbaikan (riwayat test 1 & 2)
+
+> Urutan prioritas yang berlaku sesudah test 3 ada di **bagian 8.5**. Bagian ini dipertahankan sebagai riwayat perencanaan awal.
 
 ### P0 — Blocker (harus selesai sebelum fitur lain diuji ulang)
 
@@ -105,8 +121,10 @@ Total 20 temuan. BETA-001 s/d BETA-010 dari `TEST_LOG.md`, BETA-011 s/d BETA-020
 
 ---
 
-## 4. Usulan Perbaikan Teknis per Temuan
+## 4. Usulan Perbaikan Teknis per Temuan (riwayat test 1 & 2)
 
+> Status pengerjaan terbaru per temuan ada di **bagian 8.1**; usulan di bagian ini dipertahankan sebagai konteks awal. Untuk BETA-014 dan BETA-015, keduanya **ditunda atas keputusan owner (bukan blocker MVP saat ini)**.
+>
 > Semua usulan bersifat saran untuk tim BE/FE. QA tidak mengubah kode. Path file dicek dari kode repo saat laporan disusun.
 
 ### BETA-001 — Hubungkan laporan ke transaksi (P0)
@@ -228,6 +246,8 @@ Total 20 temuan. BETA-001 s/d BETA-010 dari `TEST_LOG.md`, BETA-011 s/d BETA-020
 
 ### BETA-014 — Dokumen bisnis cetak/unduh (P1)
 
+**Status sesudah test 3:** Ditunda atas keputusan owner (bukan blocker MVP saat ini).
+
 - Modul baru, mis. `lib/documents.ts` + komponen `components/documents/doc-sheet.tsx` (atau route cetak khusus), dengan template HTML/CSS yang bisa dicetak lewat `window.print()` dan/atau diunduh PDF.
 - Dokumen minimal tahap 1: Invoice pelanggan (dari `contractVersions` + `paymentTerms` + DP/pelunasan), Kwitansi pembayaran (dari `cashTransactions`/`PaymentFormDialog`), dan Rekap event.
 - Tahap 2: PO vendor, tanda terima sewa rental, Berita Acara Serah Terima aset (dari `assetUsages` + kondisi).
@@ -236,6 +256,8 @@ Total 20 temuan. BETA-001 s/d BETA-010 dari `TEST_LOG.md`, BETA-011 s/d BETA-020
 - QA tidak dapat memverifikasi tombol Export yang ada sampai handler-nya diimplementasikan; tandai sebagai bagian dari temuan ini.
 
 ### BETA-015 — Modul CRM pelanggan (P2)
+
+**Status sesudah test 3:** Ditunda atas keputusan owner (bukan blocker MVP saat ini).
 
 - Perluas `Customer` di `lib/dummy-data/types.ts` (opsional tidak breaking): `source` (referral/instagram/website), `tags`, `notes`, `nextFollowUpDate`.
 - Tambahkan halaman/profil pelanggan (`app/(dashboard)/customers/[id]` atau drawer) dengan riwayat event (`events.filter(e => e.customerId === id)`), total kontrak, pembayaran, dan catatan tindak lanjut.
@@ -283,9 +305,37 @@ Total 20 temuan. BETA-001 s/d BETA-010 dari `TEST_LOG.md`, BETA-011 s/d BETA-020
 
 ---
 
-## 5. Skenario Uji Ulang
+## 5. Skenario Uji Ulang (U-01 s/d U-19)
 
-Semua skenario di bawah **belum dijalankan ulang** terhadap perbaikan. Jalankan berurutan setelah tim menyatakan siap; jangan reset localStorage sebelum mencatat bukti; gunakan data uji, bukan data keuangan nyata.
+> **Status terbaru:** skenario U-01 s/d U-19 sudah dijalankan BETA pada test 3 (30 Des 2026). Hasil ringkas ada di tabel 5.1; langkah lama di bawah dipertahankan sebagai acuan. Skenario baru untuk temuan BETA-021..BETA-039 ada di **bagian 8.4 (U-20..U-38)**.
+
+### 5.1 Status retest U-01 s/d U-19 sesudah test 3
+
+Sumber: `docs/TEST_LOG_3.md` §3.1.
+
+| Skenario | Hasil test 3 | Catatan |
+|---|---|---|
+| U-01 Laporan keuangan terhubung | Sebagian | P&L, Neraca seimbang, Cash Flow, Journal bernilai & debit=kredit; pengakuan masuk Desember (BETA-022), seed akun kas kosong (BETA-032). |
+| U-02 HPP setelah biaya tambahan | **Lulus** | EN004 8,6 jt → 9,85 jt setelah direct cost 1,25 jt pasca-Complete; Actuals, By Event, `actualHpp` sama. |
+| U-03 Pembatalan event dengan DP | Sebagian | DP hangus Rp 8 jt di 4200, WIP hangus Rp 12,28 jt di 6500, DP liability ditutup, usage/rental dilepas, Undo/Cancel konsisten. Sisa: deposit RO202612009 tetap Held (BETA-034), tanggal cancel Des (BETA-022), totalPaid dobel (BETA-023). |
+| U-04 Tanggal rencana aset & bentrok | **Lulus** | Default 20–22 Nov; returnDate → Returned; outDate → Out; conflict q3+q2=5 > 4; q3+q1=4 → reserved; EN003 batal tidak menimbulkan conflict. |
+| U-05 Return rental & deposit | Sebagian | returnDate & potongan tersimpan; sisa deposit dihitung ulang & refund kas; vendorDeposits sinkron; return sebagian per baris/qty belum ada; retur ulang refund dobel (BETA-024). |
+| U-06 Pembayaran, DP, piutang | Sebagian | customerDeposits/invoices/termin terbentuk; totalPaid dobel (BETA-023); dueDate invoice mendahului tanggal invoice (BETA-028). |
+| U-07 Edit kontrak setelah Completed | Sebagian | Contract Value terkunci; Revise Contract beri peringatan & catat selisih; recognized tetap 250 jt. Laporan belum menandai selisih 280 vs 250 (BETA-035). |
+| U-08 Customer duplikat | **Lulus** | Duplikat nama/telepon (variasi spasi/tanda hubung) ditolak dengan alert. |
+| U-09 Baris placeholder & tanggal default | Sebagian | Placeholder tidak tersimpan; default tanggal = tanggal event. Budget line masih otomatis memilih baris pertama (sisa BETA-009). |
+| U-10 Regresi lintas modul | Sebagian | Angka kunci WD001/WD002/EN004, aset, kas, HPP aset, jurnal sesuai rumus; sisa temuan baru BETA-021..039. |
+| U-11 Impor & edit master aset | Sebagian | Form/edit durasi & unitPrice/lokasi/tanggal/umur bekerja; impor masih tanpa lokasi/tanggal/umur/residu; tracking lot; kode berurutan AST001–AST085. |
+| U-12 HPP pemakaian aset per unit | **Lulus** | 14 baris WD001 sesuai rumus; tidak ada baris aktif Rp 0; total Rp 6.661.666,67. |
+| U-13 Siklus hidup aset setelah Complete | Sebagian | Semua usage jadi returned; aset kembali tersedia & conflict hilang; tombol massal bekerja; kondisi "Not inspected" & tanggal massal hari ini (BETA-036). |
+| U-14 Dokumen cetak/unduh | **Gagal (ditunda owner)** | Tidak ada fitur/tombol cetak invoice, kwitansi, PO, BAST. BETA-014 ditunda atas keputusan owner (bukan blocker MVP saat ini). |
+| U-15 Uang keluar & utang vendor | Sebagian | Bill/deposit/kas/jurnal/pembayaran vendor berjalan; sisa hapus rental orphan (BETA-025) & pembayaran akun bersaldo kurang (BETA-038). |
+| U-16 Filter periode & proyeksi kas | Sebagian | P&L/BS/CF/Overview ikut periode; proyeksi kas bersih dari Cancelled & termin Paid; Export inert, list Finance tidak ikut filter (BETA-039), kartu By Event beda dari tabel (BETA-027), tanggal pengakuan (BETA-022). |
+| U-17 CRM pelanggan & master vendor | Sebagian | Kategori vendor baru bekerja & tampil; CRM pelanggan belum ada (BETA-015 ditunda owner), field NPWP/rekening/termin belum ada, belum ada hapus. |
+| U-18 Baseline, dokumen bernomor, penyusutan | Sebagian | Baseline ikut total baris (target tertimpa, BETA-037); nomor kontrak ada; depreciation berjalan (bisa dobel, BETA-026); recovery target berjalan; ekspor aset belum ada. |
+| U-19 Regresi data besar WD004 | Sebagian | Dataset setara dibuat (85 aset impor + 87 record, WD001 14 usage + 7 rental + 9 direct cost + consumable); Revenue Rp 250 jt, HPP live Rp 117.961.667, Neraca seimbang. Selisih angka terhadap test 2 berasal dari tarif/durasi aset baru, tambahan biaya uji & temuan baru. |
+
+Semua langkah skenario lama di bawah dipertahankan sebagai acuan; jangan reset localStorage sebelum mencatat bukti; gunakan data uji, bukan data keuangan nyata. Jalankan berurutan setelah tim menyatakan siap; jangan reset localStorage sebelum mencatat bukti; gunakan data uji, bukan data keuangan nyata.
 
 ### U-01 — Laporan keuangan terhubung (BETA-001, BETA-010)
 1. Reset Data; buat event WD001, kontrak Rp 85.000.000, DP Rp 25.500.000 (14 Jul 2026), pelunasan Rp 59.500.000 (20 Agu 2026), biaya seperti SK-01, Complete Service.
@@ -515,3 +565,268 @@ Yang sudah tercapai: master 81 aset lengkap 14 kategori; event WD004 dengan 8 bu
 - **BETA-014:** perlu prioritas dokumen (invoice & kwitansi dulu) dan format keluaran (PDF unduhan atau cetak browser).
 - **BETA-018:** perlu keputusan apakah penyusutan bulanan & cost recovery masuk rilis ini atau tetap ditunda.
 - **BETA-015/BETA-020:** perlu ruang lingkup CRM dan daftar kategori/field vendor yang wajib.
+
+---
+
+## 8. Hasil Test 3 (30 Des 2026) dan Tindak Lanjut
+
+Sumber utama: `docs/TEST_LOG_3.md` (543 baris), `docs/HANDOFF_P0.md`, `docs/HANDOFF_FE.md`. Test 3 dijalankan BETA dari data kosong (Reset Data) dengan dataset baru setara WD004; kode aplikasi tidak diubah dan **perbaikan BE+FE belum di-commit**. Bagian ini adalah status terbaru; bagian 1–7 dipertahankan sebagai riwayat test 1 & 2.
+
+### 8.1 Status temuan lama BETA-001..BETA-020 sesudah test 3
+
+Ringkasan: **5 sudah benar** (BETA-001, 002, 004, 008, 012), **12 sebagian** (BETA-003, 005, 006, 007, 009, 010+017, 011, 013, 016, 018, 019, 020; mencakup 13 ID), **2 ditunda owner** (BETA-014, 015), **0 masih penuh**. Pembagian pemilik: BE = data/logika/jurnal/laporan; FE = UI/form/validasi/tampilan.
+
+| ID | Status sesudah test 3 | Pemilik perbaikan | Bukti test 3 | Sisa yang belum (rujukan temuan baru) |
+|---|---|---|---|---|
+| BETA-001 | **Sudah benar** | BE (`lib/journal.ts`, `lib/dummy-data/reports.ts`) + FE (pemasangan laporan) | Auto-jurnal jalan: 81 jurnal, debit=kredit Rp 1.468.145.833,32; Laba Rugi Des 2026 Revenue Rp 368 jt, HPP Rp 167.261.667, Gross Rp 200.738.333, Net Rp 188.458.333; Neraca 31 Des 2026 seimbang Rp 360.945.833 = Rp 164.650.000 + Rp 196.295.833 (`TEST_LOG_3` §3, §4.1). | Tanggal pengakuan salah periode → **BETA-022**; seed akun kas kosong → **BETA-032**. |
+| BETA-002 | **Sudah benar** | BE (`liveEventHpp`, `prepareDb`, `syncEventHpp`) + FE (penanda selisih & tombol Sinkronkan HPP) | EN004 HPP live Rp 8.600.000 → tambah direct cost Rp 1.250.000 pasca-Complete → HPP menjadi Rp 9.850.000 di tab Actuals, Reports → By Event (Oktober 2026: HPP Rp 9.850.000, margin 60,6%), dan field `actualHpp` = Rp 9.850.000; tidak ada HPP basi (`TEST_LOG_3` §3). | Tidak ada. |
+| BETA-003 | **Sebagian** | BE (`runStageAction` cancel/undoCancel, `postEventCancellation`, normalisasi status) + FE (tampilan laporan) | DP hangus EN003 Rp 8.000.000 masuk jurnal 2100 D / 4200 C dan Laba Rugi Des (Pendapatan Rp 368 jt = 360 jt + 8 jt); WIP hangus Rp 12.280.000 dijurnal 6500/1400 dan tampil sebagai Overhead Operasional; DP liability 0; usage EN003 `returned` + `statusBeforeRelease`; rental RO202612009 `returned`; Undo Cancel mengembalikan `Confirmed` dan Cancel lagi konsisten (`TEST_LOG_3` §3). | Deposit rental RO202612009 Rp 500.000 tetap Held → **BETA-034**; tanggal cancel jatuh 29 Des → **BETA-022**; `totalPaid` EN003 Rp 16 jt → **BETA-023**. |
+| BETA-004 | **Sudah benar** | BE (default tanggal, normalisasi status, `markConflicts`) + FE (kolom rencana editable) | Add Asset di WD001: Rencana mulai/selesai default 20–22 Nov 2026 (tanggal setup–teardown event), bukan hari ini. Isi Tanggal Kembali 23 Nov → status otomatis `Returned`; isi Tanggal Keluar 18 Nov (belum kembali) → `out`. Bentrok: WD005 AST001 q3 + EN006 q2 = 5 > kapasitas 4 → keduanya `conflict`; EN006 diubah q1 → total 4 → keduanya kembali `reserved`; usage EN003 batal tidak lagi menimbulkan bentrok (`TEST_LOG_3` §3). | Tidak ada. |
+| BETA-005 | **Sebagian** | BE (`RentalOrder` returnDate/depositDeduction/depositStatus, `RentalReturnSheet`, `deriveVendorDeposits`, jurnal) + FE (form/halaman rental) | `returnDate`, `depositDeduction`, `depositStatus` tersimpan; RO202612001 retur 23 Nov potongan Rp 350.000 → refund kas Rp 2.650.000 + jurnal 1100/1300; deposit vendor tersinkron `held → deducted/returned`; daftar Vendor Deposits & Transaksi Kas Keluar menampilkan angka (`TEST_LOG_3` §3). | Return sebagian per baris/qty belum ada; retur kedua pada order yang sudah returned menimbulkan refund dobel → **BETA-024** (Critical). |
+| BETA-006 | **Sebagian** | BE (`withPaymentState`, `deriveCustomerInvoices`, `deriveCustomerDeposits`) + FE (`PaymentFormDialog`) | CustomerDeposits terbentuk (WD001 75 jt applied, WD002 25,5 jt applied, EN003 8 jt forfeited, EN004 5 jt applied, EN006 1 jt open); invoices terbentuk (INV-WD001 Paid, INV-WD002 Paid, INV-EN004 Partial outstanding Rp 20 jt); `paymentTerms[].status` & `paymentStatus` dihitung ulang (`TEST_LOG_3` §3). | `totalPaid` dobel → **BETA-023** (WD001 Rp 425 jt vs kas Rp 250 jt); tanggal invoice jatuh setelah due date → **BETA-028**. |
+| BETA-007 | **Sebagian** | BE (`EventFormSheet` edit, `ContractFormSheet`, versi & aktivitas) + FE (peringatan UI) | Edit Event saat Completed: deskripsi memperingatkan "Contract Value terkunci", nilai tetap Rp 250 jt walau diketik 280 jt; Revise Contract menampilkan PERINGATAN, versi v2 CTR-WD001-02 Rp 280 jt tersimpan, `recognizedRevenue` tetap Rp 250 jt, selisih Rp 30 jt tercatat di aktivitas "Kontrak direvisi setelah Completed" (`TEST_LOG_3` §3). | Laporan By Event menampilkan Contract Rp 280 jt vs Recognized Rp 250 jt tanpa penanda selisih → **BETA-035**; Payment Schedule langsung Paid dari `totalPaid` dobel → **BETA-023**. |
+| BETA-008 | **Sudah benar** | FE (`create-customer-dialog.tsx`, provider) | Tambah "  ratna & dimas " / telepon "0812 3344 5566" → alert "Customer duplikat: nama dan telepon sudah terdaftar sebagai Ratna & Dimas", tidak tersimpan; total customer tetap 4 (`TEST_LOG_3` §3). | Tidak ada. |
+| BETA-009 | **Sebagian** | FE (`editable-table.tsx`, `createRow`, default tanggal) + BE (prop tanggal event) | Add Item di Budget lalu pindah tab tidak menyimpan baris; Add Consumable tanpa isian lalu pindah tab tidak menyimpan baris; Add Direct Cost baru tidak tersimpan sampai ada perubahan; tanggal default baris baru = tanggal event (20/21 Nov 2026) (`TEST_LOG_3` §3). | Dropdown Budget line pada baris Direct Cost/Consumable baru masih otomatis memilih budget line pertama ("Bahan Consumables — ...") tanpa persetujuan pengguna. |
+| BETA-010 / BETA-017 | **Sebagian** (satu kelompok; mencakup 2 ID) | BE (`lib/period.ts`, filter periode `reports.ts`, proyeksi kas) + FE (`PeriodSelect`, hapus hardcode) | Pemilih Periode ada di Reports, Finance, Assets, Dashboard; URL `?period=2026-08`; P&L/Neraca/Cash Flow/Overview/Assets ikut berubah; hardcode "July 2026" dan banner "July depreciation Rp1.000.000" hilang; proyeksi kas tidak lagi memuat event Cancelled & termin Paid (EN003 batal & WD001/WD002 Paid tidak muncul) (`TEST_LOG_3` §3). | Daftar Finance → Transactions & Journals tidak ikut terfilter periode → **BETA-039**; kartu ringkasan By Event bertentangan dengan tabel → **BETA-027**; tanggal pengakuan salah periode → **BETA-022**; tombol Export tidak berfungsi → **BETA-018**. |
+| BETA-011 | **Sebagian** | FE (field Durasi Pakai & Harga per Unit Pakai di form Add/Edit) + BE (`AssetImportDialog`, `nextNumber`) | Form Add/Edit Asset punya field Durasi Pakai (jumlah pemakaian) dan Harga per Unit Pakai; Edit Asset AST002 menyimpan lokasi, tanggal perolehan 10 Jan 2025, Useful Life 24, `monthlyDepreciation` Rp 1.833.333,33; kode hasil impor berurutan AST001–AST085 tanpa lompat (`TEST_LOG_3` §3). | Import CSV masih 6 kolom tetap → 85 aset tanpa lokasi/tanggal/umur/residu; tracking Qty > 1 dipaksa `lot`; tidak ada pemetaan kolom/default lokasi saat impor. |
+| BETA-012 | **Sudah benar** | BE (`applyAssetUsageCosts` rumus per unit×qty) + FE (tampilan total HPP aset) | Rumus per unit×qty terverifikasi 14 baris WD001: AST001 (1,5 jt/10 ×2) = Rp 300.000; AST002 (22 jt/36 ×2) = Rp 1.222.222,22; AST009 (75 rb/20 ×100) = Rp 375.000; AST017 (400 rb/25 ×20) = Rp 320.000; total HPP aset WD001 **Rp 6.661.666,67**; kapasitas & plafon biaya perolehan dihormati; tidak ada baris aktif yang Rp 0 (WD007 reserved belum dipakai wajar Rp 0) (`TEST_LOG_3` §3, §4.8). | Tidak ada. |
+| BETA-013 | **Sebagian** | BE (normalisasi status, release/restore saat Complete/Cancel/Undo) + FE (tombol massal) | Complete Service: semua usage event menjadi `returned` + `statusBeforeRelease`; Undo/Cancel melepas & memulihkan status; tombol "Tandai semua kembali" tersedia dan mengubah seluruh baris; aset kembali tersedia (Available) (`TEST_LOG_3` §3). | Kondisi tetap "Not inspected" (tidak otomatis Good); tombol massal mengisi tanggal kembali = hari ini (29 Des 2026), bukan tanggal aktual pilihan pengguna → **BETA-036**. |
+| BETA-014 | **Ditunda atas keputusan owner (bukan blocker MVP saat ini)** | FE (fitur cetak/unduh) + BE (data dokumen) | Tidak ada tombol cetak/unduh Invoice, Kwitansi, PO, BAST di Event → Invoices & Payments, Purchasing, Finance, maupun Reports; tab Invoices & Payments hanya Record Payment + tabel Customer Deposits/Event Payments (`TEST_LOG_3` §3, U-14 gagal). | Ditunda; tidak dijadwalkan sampai owner membuka kembali prioritasnya. |
+| BETA-015 | **Ditunda atas keputusan owner (bukan blocker MVP saat ini)** | FE (halaman/profil pelanggan) + BE (tipe `Customer`) | Halaman Event → Customers hanya daftar statis (Name, Phone, Address, Total Contract Value, Add Customer); tidak ada profil, riwayat event, lead, catatan, referral, atau pengingat tindak lanjut (`TEST_LOG_3` §3, U-17). | Ditunda; tidak dijadwalkan sampai owner membuka kembali prioritasnya. |
+| BETA-016 | **Sebagian** (sebagian besar sudah benar) | BE (`RentalFormSheet`, `DirectCostFormSheet`, `VendorPaymentDialog`, `postEventCostAccrual`, jurnal) + FE (tombol di Finance/Purchasing) | Rental membuat `vendorBills` (VB-RO…), `vendorDeposits`, kas keluar (jurnal 1300/1100), jurnal PDP/utang (1400/2200); direct cost & consumable membuat bill TAG-… + jurnal PDP/utang; Vendor Payment mengubah `paidAmount`/status + kas keluar + jurnal 2200/1100; PO & Receipt accrued berjalan (RC202611001 → 6100/2300); Purchasing Overview: Active Rentals 10, Open Vendor Deposits 2 Held Rp 800.000; Finance Payables Rp 162.800.000 (31 open bills) + Accrued Rp 850.000; Aging Payables detail lengkap (`TEST_LOG_3` §3, §4.7). | Hapus rental meninggalkan kas/deposit/jurnal yatim → **BETA-025**; kolom Vendor "-" pada TAG-* bila vendor tidak dipilih (field opsional; perilaku wajar); pembayaran vendor dari akun tanpa saldo diizinkan → **BETA-038**. |
+| BETA-018 | **Sebagian** | BE (`DepreciationDialog` posting jurnal, `deriveRecoveryTargets`) + FE (dialog UI; Export belum) | DepreciationDialog berjalan: Nov 2026 1× → 2 entri (AST002 Rp 1.833.333,33; AST086 Rp 270.833,33), jurnal 5200 D / 1510 C Rp 2.104.166,66; Reports Assets & Recovery menampilkan Accumulated Depreciation Rp 2.104.167 & Depreciation Schedule Nov; Cost Recovery target berjalan (AST002 3%, akumulasi Rp 1.200.000, sisa Rp 42.800.000) (`TEST_LOG_3` §3). | Run 2× periode sama menimbulkan beban/akumulasi dobel → **BETA-026**; semua tombol Export (By Event, Aging, P&L, Balance Sheet, Cash Flow, Asset Report) tidak bereaksi (0 blob/0 unduhan); ekspor CSV master/mutasi aset belum ada; target per event belum ada. |
+| BETA-019 | **Sebagian** | BE (`prepareDb` budgetBaseline & `actualHpp`, `ContractVersion.number`) + FE (field nomor kontrak) | `budgetBaseline` event = total `baselineAmount` baris (WD001 Rp 140 jt konsisten di InfoStat/tab Budget; WD002 57 jt; EN003 24 jt; EN004 14 jt); nomor kontrak/penawaran tersimpan & tampil di riwayat versi (CTR-WD001-01, CTR-WD001-02, CTR-WD002-01, dst) (`TEST_LOG_3` §3). | Target Baseline Budget yang diketik di Create Event ditimpa total baris tanpa pemberitahuan (WD001 160 jt → 140 jt) dan tidak ada peringatan bila baris melebihi baseline awal → **BETA-037**; laporan tidak menjelaskan selisih kontrak vs recognized setelah revisi → **BETA-035**. |
+| BETA-020 | **Sebagian** | BE (`VendorCategory` 12 kategori) + FE (`VendorFormDialog`, daftar vendor) | Kategori vendor diperluas & dipakai (12 pilihan: Florist, Tenda, Stage/Panggung, Lighting, Karpet, Kain, Catering, Dekorasi/Props, Transport, Crew, Supplier, Rental); VND001–VND010 tersimpan dengan kategori baru dan tampil di daftar (`TEST_LOG_3` §3, §4.7). | Field NPWP (`taxId`), rekening bank, termin pembayaran, limit kredit belum ada di form/detail vendor; belum ada aksi hapus vendor/aset sehingga proteksi hapus belum dapat diuji. |
+
+### 8.2 Temuan baru test 3: BETA-021..BETA-039
+
+**Jumlah temuan baru: Critical 1 · High 5 · Medium 9 · Low 4 = 19 temuan** (`TEST_LOG_3` §5). Prioritas mengikuti aturan: P0 untuk Critical/High yang merusak angka uang; P1 untuk Medium; P2 untuk Low, dengan penyesuaian urutan di bagian 8.5 (BETA-021 High masuk P1, BETA-033 Medium masuk P2, BETA-039 Low masuk P1). Semua usulan di bawah adalah saran QA untuk BE/FE; detail yang tidak tercatat di `TEST_LOG_3`/HANDOFF ditandai "perlu dicek".
+
+#### 8.2.1 Ringkasan temuan baru
+
+| ID | Modul | Keparahan | Ringkasan | Prioritas | Pemilik disarankan |
+|---|---|---|---|---|---|
+| BETA-021 | Store / Settings | High | Reset Data ditimpa kembali data lama bila ada tab lain aplikasi yang masih terbuka | P1 | BE (`lib/store/index.ts`) |
+| BETA-022 | Event / Reports | High | Tanggal pengakuan & pembatalan memakai tanggal sistem (UTC), bukan tanggal event/selesai pilihan pengguna; semua P&L masuk Desember | P0 | BE (aksi Complete/Cancel + jurnal) & FE (field tanggal di dialog) |
+| BETA-023 | Event Payments / Finance | High | `totalPaid` dihitung dobel saat catat pembayaran (Rp 425 jt vs kas Rp 250 jt); status/termin bisa Paid tanpa kas cukup | P0 | BE (`PaymentFormDialog`, `withPaymentState`) + FE (tampilan) |
+| BETA-024 | Purchasing / Finance | **Critical** | Record Return ulang pada rental yang sudah returned melakukan refund deposit lagi → kas lebih Rp 2,65 jt, Uang Jaminan Vendor negatif | P0 | BE (`RentalReturnSheet`, refund/jurnal) + FE (tombol Record Return) |
+| BETA-025 | Event Items / Purchasing | High | Hapus rental tidak menghapus/membalik transaksi kas deposit, vendorDeposit, dan jurnal → deposit yatim & dobel Rp 750 rb | P0 | BE (`deleteRental` + reversal) + FE (dialog konfirmasi) |
+| BETA-026 | Assets / Reports | High | Run Depreciation dua kali untuk periode yang sama menimbulkan beban & akumulasi penyusutan dobel | P0 | BE (`DepreciationDialog` idempoten) + FE (dialog) |
+| BETA-027 | Reports By Event | Medium | Kartu ringkasan By Event per periode bertentangan dengan tabel di bawahnya | P1 | BE (`getEventSummary`/laporan) + FE (kartu) |
+| BETA-028 | Finance / Reports Aging | Medium | Tanggal invoice = recognizedDate (29 Des) setelah dueDate termin (mis. due 18 Agu); aging per periode tidak akurat | P1 | BE (`deriveCustomerInvoices`, aging) + FE (label) |
+| BETA-029 | Event Actuals & COGS | Medium | Nominal direct cost negatif (`-500000`) diam-diam tersimpan positif `500000`; tidak ada validasi | P1 | FE (`EditableCurrencyCell`, form) + BE (validasi nominal) |
+| BETA-030 | Assets | Medium | Kode aset duplikat diterima (2 record AST001) | P1 | FE (`AssetFormSheet` validasi) + BE (validasi unik) |
+| BETA-031 | Event Consumables | Medium | Baris consumable duplikat diterima tanpa peringatan → HPP dobel Rp 2.850.000 | P1 | FE (`ConsumableFormSheet`/inline) + BE (opsional cek simpan) |
+| BETA-032 | Store / Settings | Medium | Seed Reset Data tanpa akun kas/bank (`cashAccounts: []`) → tidak bisa catat pembayaran sampai Add Account manual | P1 | BE (`seed` memakai `defaultCashAccounts`) |
+| BETA-033 | Global tanggal | Medium | `today()` memakai UTC meski timezone Asia/Jakarta → aksi 30 Des 02:20 WIB tercatat 29 Des 2026 | P2 | BE (helper tanggal tunggal) + FE (default tanggal UI) |
+| BETA-034 | Event Cancelled / Rentals | Medium | Pembatalan event tidak menyelesaikan deposit rental RO202612009 (Rp 500.000 tetap Held) | P1 | BE (`prepareDb`/normalisasi cancel) + FE (tampilan) |
+| BETA-035 | Event Contract / Reports | Medium | Revisi kontrak setelah Completed tidak diberi penanda selisih di laporan (Contract Rp 280 jt vs Recognized Rp 250 jt) | P1 | FE (Reports By Event) + BE (data selisih) |
+| BETA-036 | Event Assets | Low | "Tandai semua kembali" mengisi tanggal kembali = hari ini dan kondisi tetap "Not inspected" | P2 | FE (dialog aksi massal) + BE (opsional default kondisi) |
+| BETA-037 | Event Budget | Low | Baseline Budget target ditimpa total baris tanpa pemberitahuan; tidak ada peringatan over-baseline | P2 | BE (`prepareDb`/simpan target) + FE (form & tampilan) |
+| BETA-038 | Finance Payables | Low | Pembayaran vendor dari rekening tanpa saldo diizinkan → Kas Kecil -Rp 10.000.000 tanpa peringatan | P2 | BE (validasi saldo) + FE (peringatan & pilih rekening) |
+| BETA-039 | Finance periode | Low | Filter Periode global tidak memfilter daftar Transactions & Journals (hanya kartu ringkasan) | P1 | FE (daftar Finance) + BE (parameter period) |
+
+#### 8.2.2 Deskripsi, akar masalah, langkah perbaikan, kriteria, dan retest per temuan
+
+##### BETA-021 — Reset Data ditimpa kembali oleh data lama saat ada tab lain aplikasi yang masih terbuka
+- **Modul:** Settings → Reset Data; `lib/store/index.ts`. **Prioritas:** P1. **Pemilik:** BE.
+- **Ringkasan & bukti:** Setelah Reset Data dikonfirmasi di `/settings`, `renc:db:v1` langsung terisi kembali **120.603 byte** (events 4, assets 81, customers 5, vendors 10, journalEntries 75, vendorBills 27, vendorDeposits 7, customerInvoices 3, customerDeposits 3) dalam < 100 ms. Event `storage` berasal dari halaman `/events` dan `/finance?period=2026-11&tabs=journals` yang menulis ulang seluruh DB dari cache tab masing-masing. Reset berhasil setelah tab lain ditutup (`TEST_LOG_3` §5 BETA-021).
+- **Akar masalah:** `resetStore()` hanya `removeItem` + `cache = null` di tab sendiri; tab lain tidak membuang cache sebelum menulis; `updateCollection` menulis seluruh snapshot `cache` (last-write-wins).
+- **Langkah perbaikan:** (1) Dengarkan event `storage` untuk key `renc:db:v1`: buang cache lokal lalu hydrate ulang dari localStorage (atau seed bila key hilang). (2) Saat reset, tulis penanda/tombstone (mis. timestamp reset atau revisi) dan sebelum menulis cek apakah cache tab masih versi terbaru; jangan menulis snapshot basi. (3) `updateCollection` membaca ulang state terbaru dari localStorage lalu menerapkan perubahan, bukan menimpa snapshot penuh. (4) Semua tab menyegarkan UI ke kondisi awal/seed setelah reset.
+- **Kriteria penerimaan:** Reset Data dilakukan saat 2 tab terbuka (`/events` dan `/finance?tabs=journals`) → `renc:db:v1` kosong/seed dan kedua tab menampilkan kondisi awal; tab lama tidak menulis ulang data; perubahan di tab A terlihat di tab B; tidak ada data yang kembali tanpa aksi pengguna.
+- **Retest:** U-20.
+
+##### BETA-022 — Tanggal pengakuan pendapatan/pembatalan memakai tanggal sistem, bukan tanggal event/selesai pilihan pengguna
+- **Modul:** Event → Complete Service / Cancel Event; Reports P&L; Journals. **Prioritas:** P0. **Pemilik:** BE (logika tanggal & jurnal) + FE (field tanggal di dialog).
+- **Ringkasan & bukti:** `runStageAction` mengisi `recognizedDate: today()` dan `cancelledDate: today()` (tanggal sistem UTC = 29 Des 2026); Complete Service/Cancel hanya punya field Notes tanpa pilihan tanggal. Jurnal Service bertanggal 29 Des 2026 (J2026120001, 0003, 0005, 0009, 0010). P&L Agustus 2026: Revenue 0, HPP 0, Net 0; September semua 0; Oktober Revenue 0/HPP 0/Depreciation Rp 4.208.333/Net -Rp 4.208.333; November Revenue 0/HPP 0/Net -Rp 2.954.167; Desember Revenue **Rp 368.000.000**, HPP **Rp 167.261.667**, Gross Rp 200.738.333, Net Rp 188.458.333. By Event September EN003 "DP Hangus —" dan Oktober EN004 Recognized Rp 25 jt padahal kartu periode 0 (`TEST_LOG_3` §5 BETA-022, §4.1, §4.4).
+- **Akar masalah:** Pengakuan/pembatalan memakai `today()` (UTC, lihat BETA-033), bukan tanggal selesai/batal yang dapat diisi pengguna.
+- **Langkah perbaikan:** BE — Complete/Cancel menerima parameter tanggal; default tanggal event/selesai (mis. `eventDate`/teardown) bukan hari ini; jurnal Service/Cancel memakai tanggal itu; validasi format tanggal & periode; bila perlu tolak tanggal sebelum tanggal event. FE — tambah field tanggal pengakuan/pembatalan (default tanggal event/selesai, bisa diedit) di dialog Complete Service dan Cancel Event; tampilkan tanggal tersebut di tab ringkasan/laporan.
+- **Kriteria penerimaan:** Setelah perbaikan, WD002 (Agu) → P&L Agustus Revenue Rp 85 jt / HPP Rp 39,45 jt; EN004 (Okt) → Revenue Rp 25 jt / HPP Rp 9,85 jt; EN003 (Sep) → DP hangus Rp 8 jt + WIP hangus Rp 12,28 jt di September; WD001 (Nov) → Revenue Rp 250 jt / HPP Rp 117.961.667; P&L Desember tidak lagi memuat transaksi Agustus–November; By Event per periode cocok dengan P&L.
+- **Retest:** U-21.
+
+##### BETA-023 — `totalPaid` dihitung ganda saat mencatat pembayaran pelanggan
+- **Modul:** Event → Invoices & Payments → Record Payment; `components/forms/forms.tsx` (`PaymentFormDialog`), `lib/derive.ts` (`withPaymentState`). **Prioritas:** P0. **Pemilik:** BE + FE (tampilan).
+- **Ringkasan & bukti:** Setelah DP Rp 75 jt, `withPaymentState` sudah mengisi `totalPaid` = Rp 75 jt dari kas; `PaymentFormDialog` menambahkan `amount` lagi ke `row.totalPaid + amount` → Rp 150 jt setelah DP; setelah Pelunasan Rp 175 jt → `totalPaid` **Rp 425.000.000** sedangkan kas pelanggan (non-refund) hanya Rp 250.000.000. WD002 `totalPaid` Rp 144.500.000 vs kas Rp 85.000.000; EN003 Rp 16.000.000 vs kas Rp 8.000.000; EN004 Rp 10.000.000 vs kas Rp 5.000.000. `withPaymentState` memakai `Math.max(event.totalPaid, fromCash)` sehingga angka dobel tertahan permanen (`TEST_LOG_3` §5 BETA-023).
+- **Akar masalah:** Nilai turunan `totalPaid` ditulis ulang secara manual dengan menambah `amount` di atas nilai hasil derive, lalu `Math.max` mengunci nilai dobel.
+- **Langkah perbaikan:** BE — `PaymentFormDialog` cukup menulis transaksi kas (dan alokasi termin), jangan menambah `totalPaid`/`dpReceived`; `withPaymentState` menghitung murni dari kas (hapus `Math.max`); `paidAmount` invoice dan status termin konsisten dari kas; pertimbangkan idempotensi sumber pembayaran. FE — tampilkan `totalPaid` hasil derive (bukan nilai tambahan form).
+- **Kriteria penerimaan:** WD001 setelah DP Rp 75 jt: `totalPaid` = Rp 75 jt; setelah pelunasan Rp 175 jt: `totalPaid` = Rp 250 jt = total kas pelanggan; WD002 Rp 85 jt; EN003 Rp 8 jt; EN004 Rp 5 jt; status Paid hanya bila kas ≥ kontrak; termin DP/Pelunasan sesuai kas.
+- **Retest:** U-22.
+
+##### BETA-024 — Record Return ulang me-refund deposit lagi (refund melebihi deposit; akun jaminan negatif)
+- **Modul:** Purchasing → Rentals → Record Return & Deposit Settlement. **Prioritas:** P0. **Pemilik:** BE (`RentalReturnSheet`, refund/jurnal) + FE (tombol/konfirmasi).
+- **Ringkasan & bukti:** RO202612001 deposit Rp 3.000.000 dibayar 18 Nov 2026; Record Return pertama: Return Date 23 Nov 2026, Deduction Rp 350.000 → refund Rp 2.650.000. Record Return kedua (tombol masih aktif walau status Returned), deduction 0 → menimpa `depositDeduction` menjadi 0 dan mencatat refund baru Rp 3.000.000 ("Pengembalian deposit rental RO202612001", 23 Nov 2026). Total refund untuk deposit Rp 3.000.000 menjadi **Rp 5.650.000** (Rp 2.650.000 + Rp 3.000.000), kelebihan kas keluar-aktual Rp 2.650.000. Akun 1300 Uang Jaminan Vendor di Neraca menjadi **-Rp 1.100.000**; Total Cash Position naik Rp 2.650.000 dari seharusnya Rp 352.450.000 menjadi Rp 355.100.000 (`TEST_LOG_3` §5 BETA-024).
+- **Akar masalah:** `RentalReturnSheet` selalu menghitung `deposit - deduction` dari nol tanpa cek status returned/refund sebelumnya; tombol Record Return tetap tampil pada rental returned.
+- **Langkah perbaikan:** BE — tolak return bila rental sudah `returned` atau refund sudah final; bila perlu koreksi, sediakan aksi koreksi eksplisit dengan selisih refund kumulatif (deposit - total refund - potongan); simpan riwayat refund; jurnal refund hanya sekali; data uji/owner yang terdampak dikoreksi lewat jurnal reversal/manual atas persetujuan owner (jangan ubah langsung). FE — nonaktifkan/sembunyikan tombol Record Return saat status returned; tampilkan konfirmasi berisi sisa deposit & refund sebelumnya.
+- **Kriteria penerimaan:** Return RO202612001 (deposit 3 jt, potongan 350 rb) → refund Rp 2.650.000 sekali; percobaan return kedua ditolak atau Rp 0 tanpa kas keluar/jurnal baru; total refund ≤ deposit - potongan; akun 1300 tidak negatif; Neraca tetap seimbang.
+- **Retest:** U-23.
+
+##### BETA-025 — Hapus rental meninggalkan transaksi kas deposit, vendorDeposit, dan jurnal (deposit dobel Rp 750.000)
+- **Modul:** Event → Items & Rentals → Vendor Rentals → Hapus rental. **Prioritas:** P0. **Pemilik:** BE (`deleteRental` + reversal) + FE (`components/events/event-detail.tsx` dialog).
+- **Ringkasan & bukti:** WD002 rental RO202612008 deposit Rp 750.000 → otomatis membuat kas keluar, vendorDeposit, dan jurnal. Setelah Hapus rental, data rental hilang tetapi kas/deposit/jurnal tidak ikut terhapus; membuat rental pengganti (nomor sama karena `nextNumber` memakai jumlah baris) deposit Rp 750.000 → kas keluar & vendorDeposit kedua. Hasil: **2 transaksi kas** @ Rp 750.000 (18/20 Agu 2026; ID `cashmy91u1vcgey3` dan `cashmy91un0kj5oe`), **2 baris vendorDeposits** `auto-vd:cash:…` untuk `rentalOrderId` sama, 2 jurnal 1300/1100. Cash Flow Agustus: Operating Rp 58.750.000 (seharusnya Rp 59.500.000; selisih Rp 750.000), Ending Rp 107.250.000 (seharusnya Rp 108.000.000) (`TEST_LOG_3` §5 BETA-025).
+- **Akar masalah:** `deleteRental` hanya menghapus baris `rentalOrders`; tidak ada pembalikan kas/deposit/jurnal; `nextNumber` rental memakai jumlah baris.
+- **Langkah perbaikan:** BE — saat hapus rental: blokir bila sudah ada pembayaran/deposit/retur (pesan jelas), atau jalankan reversal jurnal terkait, balik/hapus transaksi kas deposit & `vendorDeposit`, dan lepas tautan; `nextNumber` rental memakai angka tertinggi + 1. FE — dialog konfirmasi menyebut dampak; tombol hapus nonaktif bila rental sudah punya pembayaran/deposit (atau arahkan ke "Batalkan rental" yang memicu reversal).
+- **Kriteria penerimaan:** Buat rental deposit Rp 750.000 → hapus → tidak ada kas keluar/vendorDeposit/jurnal tersisa untuk order tersebut (atau hapus diblokir dengan pesan); buat rental pengganti → nomor baru; Cash Flow Agustus kembali Rp 59.500.000 (sebelum koreksi data uji); deposit Finance tidak menampilkan baris ganda.
+- **Retest:** U-24.
+
+##### BETA-026 — Run Depreciation dua kali untuk periode yang sama menimbulkan beban & akumulasi penyusutan dobel
+- **Modul:** Assets → Depreciation → Run Depreciation. **Prioritas:** P0. **Pemilik:** BE (idempotensi posting) + FE (dialog).
+- **Ringkasan & bukti:** 2 aset ber-`monthlyDepreciation` (AST002 Rp 1.833.333,33; AST086 Rp 270.833,33). Run pertama Oktober 2026 → 2 entri; run kedua Oktober 2026 → 2 entri lagi (total 4 entri Oktober) dan menggandakan jurnal `dep:2026-10` (5200 D / 1510 C Rp 4.208.333,32). Beban penyusutan Oktober di P&L menjadi **Rp 4.208.333** (seharusnya Rp 2.104.167); `accumulatedDepreciation` AST002 **Rp 5.499.999,99** (seharusnya Rp 3.666.666,66 untuk Okt+Nov); AST086 Rp 812.499,99 (seharusnya Rp 541.666,66). Dialog tidak menyimpan `notes` dan tidak memvalidasi format periode (`TEST_LOG_3` §5 BETA-026).
+- **Akar masalah:** `DepreciationDialog` tidak mengecek entri/jurnal yang sudah ada untuk kombinasi periode + aset; tombol Run tetap aktif.
+- **Langkah perbaikan:** BE — jadikan run idempoten per `(period, assetId)`: lewati aset yang sudah punya `DepreciationEntry`/jurnal periode itu; tolak atau peringatkan periode yang sudah diposting (atau sediakan "hitung ulang" yang membalik entri lama secara eksplisit); validasi format periode `YYYY-MM`; simpan `notes`; data uji yang sudah dobel dikoreksi lewat jurnal reversal atas persetujuan owner. FE — dialog menampilkan status periode (sudah diposting/belum) dan konfirmasi; tombol Run nonaktif atau beri peringatan.
+- **Kriteria penerimaan:** Run Oktober dua kali → entri tetap 2, hanya 1 pasang jurnal Rp 2.104.166,66, beban Oktober Rp 2.104.167, accumulated AST002 Rp 3.666.666,66 dan AST086 Rp 541.666,66 (Okt+Nov); `notes` tersimpan; format periode tidak valid ditolak.
+- **Retest:** U-25.
+
+##### BETA-027 — Kartu ringkasan By Event per periode bertentangan dengan tabel By Event di bawahnya
+- **Modul:** Reports → By Event (filter periode). **Prioritas:** P1. **Pemilik:** BE (sumber angka) + FE (kartu).
+- **Ringkasan & bukti:** Kartu memakai jurnal per periode (tanggal pengakuan = Des) sedangkan tabel memfilter `event.eventDate` bulan terpilih. Desember 2026: kartu Recognized Revenue Rp 360.000.000, COGS Rp 167.261.667, Pembatalan Rp 8.000.000; tabel "Tidak ada event di Desember 2026" (0 event). Oktober: kartu semua Rp 0; tabel EN004 Recognized Rp 25.000.000, HPP Rp 9.850.000, margin 60,6%. November: kartu Revenue Rp 0/COGS Rp 0; tabel WD001 Recognized Rp 250.000.000, HPP Rp 117.961.667, margin 52,8%. Agustus: kartu Rp 0; tabel WD002 Recognized Rp 85.000.000, HPP Rp 39.450.000, margin 53,6% (`TEST_LOG_3` §5 BETA-027, §4.4).
+- **Akar masalah:** Dua sumber tanggal berbeda (jurnal per periode vs `event.eventDate`) dipakai di satu halaman.
+- **Langkah perbaikan:** BE — samakan definisi periode: kartu = penjumlahan baris tabel periode itu (atau keduanya memakai tanggal pengakuan/jurnal yang sama setelah BETA-022), termasuk `cancellationRevenue`; FE — hitung kartu dari data tabel/derive yang sama, jangan sumber terpisah.
+- **Kriteria penerimaan:** Untuk setiap periode Agustus–Desember, kartu Contract Value/Recognized Revenue/Recognized COGS/Gross Profit/Pembatalan = jumlah baris tabel di periode itu; periode tanpa event menampilkan kartu 0 dan tabel kosong secara konsisten.
+- **Retest:** U-26.
+
+##### BETA-028 — Tanggal invoice setelah jatuh tempo; Aging per periode tidak akurat
+- **Modul:** Reports → Aging; Finance → Receivables & DP; `deriveCustomerInvoices`. **Prioritas:** P1. **Pemilik:** BE + FE (label).
+- **Ringkasan & bukti:** `deriveCustomerInvoices` mengisi `date` = `recognizedDate` (29 Des 2026) tetapi `dueDate` = dueDate termin terakhir: INV-WD001 date 29 Des 2026 due **15 Des 2026** (revisi kontrak); INV-WD002 date 29 Des 2026 due **18 Agu 2026**; INV-EN004 date 29 Des 2026 due **8 Okt 2026**. Aging per 31 Agustus 2026: Open Receivables Rp 0 walau WD002 sudah selesai Agustus; Outstanding EN004 Rp 20.000.000 tampil di Aging Des 2026 (umur negatif bila dihitung dari due date) (`TEST_LOG_3` §5 BETA-028, §4.5).
+- **Akar masalah:** Tanggal invoice memakai `recognizedDate` yang salah (BETA-022) dan `dueDate` diambil dari termin lampau tanpa penyesuaian; aging memakai tanggal pengakuan, bukan tanggal invoice/due.
+- **Langkah perbaikan:** BE — setelah BETA-022, `date` invoice = tanggal pengakuan yang benar (atau tanggal invoice wajar); pastikan `dueDate ≥ date` (bila dueDate termin sudah lewat, tampilkan overdue berdasarkan dueDate asli tanpa umur negatif, atau pakai termin standar dari tanggal invoice); hitung aging per `asOf`: piutang muncul bila `date ≤ asOf` dan belum lunas, umur dari `dueDate`/`date`. FE — tampilkan tanggal invoice, due date, dan umur dengan label jelas.
+- **Kriteria penerimaan:** INV-WD002 bertanggal Agustus dan `dueDate ≥ date`; Aging 31 Agustus memuat piutang WD002 bila belum lunas (nol bila sudah lunas); tidak ada umur negatif; EN004 Rp 20 jt muncul di Aging Oktober/Desember sesuai tanggal invoice.
+- **Retest:** U-27.
+
+##### BETA-029 — Nominal direct cost negatif diam-diam tersimpan positif
+- **Modul:** Event → Actuals & COGS → Add Direct Cost (`EditableCurrencyCell`). **Prioritas:** P1. **Pemilik:** FE (validasi input) + BE (validasi nominal).
+- **Ringkasan & bukti:** Input `-500000` pada sel Nominal: `EditableCurrencyCell` menjalankan `event.target.value.replace(/\D/g, "")` sehingga "-" dibuang dan tersimpan "Uji nominal negatif" **+Rp 500.000**; HPP WD001 naik dari Rp 117.461.667 menjadi Rp 117.961.667; jurnal PDP D / Utang Vendor C Rp 500.000; bill TAG-WD001-D11 Rp 500.000. Direct cost lain bernominal kosong tersimpan Rp 0 tanpa error dan tanpa bill (`TEST_LOG_3` §5 BETA-029).
+- **Akar masalah:** Sanitasi input membuang karakter non-digit tanpa validasi tanda negatif/minimum.
+- **Langkah perbaikan:** FE — pada `EditableCurrencyCell`/form biaya: tolak atau tampilkan pesan untuk input negatif, jangan membalik menjadi positif; nominal 0/kosong tidak disimpan atau diberi pesan validasi; BE — validasi `amount > 0` saat menyimpan direct cost/consumable (tolak/abaikan dengan pesan).
+- **Kriteria penerimaan:** Ketik `-500000` → ditolak dengan pesan, tidak ada biaya/bill Rp 500.000 yang tersimpan; nominal 0/kosong tidak membuat biaya/bill; nominal positif tersimpan sama persis.
+- **Retest:** U-28.
+
+##### BETA-030 — Kode aset duplikat diterima
+- **Modul:** Assets → Add Asset. **Prioritas:** P1. **Pemilik:** FE (`AssetFormSheet`) + BE (validasi unik).
+- **Ringkasan & bukti:** Add Asset dengan Asset Code `AST001`, nama "Duplikat Rangka Tenda 6x6 (uji kode ganda)", kategori Tenda, harga beli Rp 18.000.000, Durasi 10, Qty 4, Unit → tersimpan sebagai record kedua berkode **AST001** (`astmy93csklb74e`); kini ada 2 aset AST001 di daftar, laporan aset, dan dropdown pemakaian aset; total perolehan bertambah Rp 18.000.000 (`TEST_LOG_3` §5 BETA-030).
+- **Akar masalah:** `AssetFormSheet` tidak memvalidasi duplikat `code`.
+- **Langkah perbaikan:** FE — validasi kode unik (trim, case-insensitive) terhadap aset lain, kecuali record yang sedang diedit; tampilkan pesan "kode aset sudah dipakai"; sediakan/pertahankan auto-generate kode; BE — validasi unik juga di store/`prepareDb` sebagai lapisan kedua.
+- **Kriteria penerimaan:** Add Asset dengan kode AST001 yang sudah ada → ditolak dengan pesan; edit AST001 milik sendiri tetap boleh; daftar kode aset unik; total perolehan tidak bertambah dari duplikat.
+- **Retest:** U-29.
+
+##### BETA-031 — Baris consumable duplikat diterima tanpa peringatan
+- **Modul:** Event → Items & Rentals → Add Consumable (dan tabel inline). **Prioritas:** P1. **Pemilik:** FE + BE (opsional cek saat simpan).
+- **Ringkasan & bukti:** WD001 sudah punya consumable "Kain Shifon, Kawat, Lem & Lakban" qty 3 Rp 2.850.000 (20 Nov 2026). Menambah baris dengan nama sama, qty 2, kategori Oasis, satuan buah, nominal Rp 2.850.000 → tersimpan tanpa peringatan; total consumable WD001 menjadi **2 × Rp 2.850.000 = Rp 5.700.000**; HPP WD001 bertambah Rp 2.850.000 menjadi Rp 117.961.667; `vendorBills` membuat TAG-WD001-C01 dan TAG-WD001-C02 masing-masing Rp 2.850.000 (`TEST_LOG_3` §5 BETA-031).
+- **Akar masalah:** `ConsumableFormSheet`/tabel inline tidak mendeteksi duplikat nama/tanggal/nominal pada event yang sama.
+- **Langkah perbaikan:** FE — sebelum simpan, cek baris consumable lain di event yang sama dengan nama (trim/lowercase) + tanggal + nominal sama; tampilkan peringatan duplikat dengan opsi "Batal" atau "Tetap simpan"; BE — opsional validasi serupa di lapisan simpan.
+- **Kriteria penerimaan:** Menambah consumable identik → peringatan muncul sebelum tersimpan; pilih Batal = tidak ada baris/bill baru; "Tetap simpan" hanya atas konfirmasi sadar.
+- **Retest:** U-30.
+
+##### BETA-032 — Seed Reset Data kosong akun kas/bank; pembayaran tidak bisa dicatat tanpa Add Account manual
+- **Modul:** Settings → Reset Data; Settings → Accounts & Ledger; Event → Record Payment; `lib/store/index.ts`. **Prioritas:** P1. **Pemilik:** BE.
+- **Ringkasan & bukti:** `seed.cashAccounts` di `lib/store/index.ts` adalah `[]` dan `defaultCashAccounts` di `lib/dummy-data/master.ts` tidak diimpor/dipakai store. Setelah reset bersih, Settings → Accounts & Ledger menampilkan "Cash / Bank Accounts — No data yet."; dropdown Destination Account pada Record Payment kosong sehingga pembayaran pelanggan, deposit rental, dan pembayaran vendor tidak bisa disimpan. Penguji membuat manual 2 akun (BCA Operasional opening Rp 15.000.000; Kas Kecil opening Rp 0) sehingga id akun baru (`accmy91k…`) bukan `cashbca` default yang dirujuk beberapa laporan/kode (`TEST_LOG_3` §5 BETA-032).
+- **Akar masalah:** Seed tidak memuat akun kas/bank default.
+- **Langkah perbaikan:** BE — impor dan pakai `defaultCashAccounts` (BCA Operasional, Mandiri Bisnis, Kas Kecil) di seed store; pastikan ID default (`cashbca`, dst) sesuai yang dirujuk laporan/kode; verifikasi tidak ada kode yang meng-hardcode id akun lain.
+- **Kriteria penerimaan:** Reset Data bersih → Settings → Accounts & Ledger menampilkan akun kas/bank default; Record Payment langsung dapat memilih akun; pembayaran pelanggan, deposit rental, dan pembayaran vendor bisa disimpan tanpa Add Account manual.
+- **Retest:** U-31.
+
+##### BETA-033 — Tanggal aksi memakai UTC meski timezone bisnis Asia/Jakarta
+- **Modul:** Global (`today()` di `components/forms/forms.tsx`, `todayIso()` di `lib/derive.ts`, `yyyymm()`). **Prioritas:** P2 (Medium; dijadwalkan bersama P2 sesuai urutan bagian 8.5). **Pemilik:** BE + FE (default tanggal UI).
+- **Ringkasan & bukti:** Pada 30 Des 2026 pukul 02:20 WIB (masih 29 Des 2026 UTC), semua `today()` memakai `new Date().toISOString().slice(0, 10)` sehingga tercatat **2026-12-29**; jurnal Service/Depreciation & pengakuan event memakai tanggal 29 Des; di batas bulan/tahun (1 Jan 00:00–06:59 WIB) transaksi akan jatuh ke 31 Des tahun sebelumnya dan periode akuntansi salah. Policy Settings menampilkan timezone Asia/Jakarta (`TEST_LOG_3` §5 BETA-033).
+- **Akar masalah:** Helper tanggal memakai UTC (`toISOString()`), bukan zona waktu bisnis.
+- **Langkah perbaikan:** BE — buat satu helper tanggal yang memformat tanggal di timezone `Asia/Jakarta` (mis. `Intl.DateTimeFormat` dengan `timeZone: "Asia/Jakarta"`), lalu ganti semua `today()`/`todayIso()`/`yyyymm()`; FE — semua default tanggal (form, baris baru, aksi massal) memakai helper yang sama.
+- **Kriteria penerimaan:** Pada 30 Des 2026 02:20 WIB, Complete/Cancel/jurnal/default tanggal tercatat **30 Des 2026** (bukan 29 Des); uji batas bulan 1 Jan 00:30 WIB tercatat 1 Jan; tidak ada pemakaian `toISOString().slice(0,10)` untuk tanggal bisnis tersisa (perlu dicek via grep).
+- **Retest:** U-32.
+
+##### BETA-034 — Pembatalan event tidak menyelesaikan deposit rental (RO202612009 tetap Held Rp 500.000)
+- **Modul:** Event EN003 → Cancel Event; Purchasing → Rentals RO202612009; Finance → Payables & Deposits. **Prioritas:** P1. **Pemilik:** BE + FE (tampilan).
+- **Ringkasan & bukti:** EN003 membuat rental RO202612009 Rp 8.000.000 dengan deposit Rp 500.000 (dibayar 10 Sep 2026 → kas keluar & vendorDeposit Held). Setelah Cancel Event, `prepareDb` hanya menormalkan status rental menjadi `returned`, tetapi `depositStatus` tetap `held` dan tidak ada refund/potongan/nilai `returnDate`. RO202612009 tampil Returned + Held Rp 500.000 di Finance → Payables & Deposits untuk EN003 Cancelled; kas keluar Rp 500.000 tetap di akun 1300 tanpa kas masuk pengembalian (`TEST_LOG_3` §5 BETA-034).
+- **Akar masalah:** Normalisasi cancel di `prepareDb` tidak menyentuh `depositStatus`/settlement deposit rental.
+- **Langkah perbaikan:** BE — saat event Cancelled, selesaikan deposit rental milik event: refund ke kas (kas masuk + jurnal 1100/1300) atau tandai `deducted`/klaim sesuai kebijakan; minimal jangan `held`; simpan `returnDate`/alasan; tetap dapat dipulihkan saat `undoCancel`; FE — tampilkan status deposit event batal dan aksi lanjut bila perlu.
+- **Kriteria penerimaan:** Cancel EN003 → RO202612009 `returned`, deposit tidak Held (returned/deducted) dengan jurnal/kas sesuai kebijakan; Payables & Deposits tidak menampilkan Held untuk event batal; Undo Cancel memulihkan status semula dengan konsisten.
+- **Retest:** U-33.
+
+##### BETA-035 — Revisi kontrak setelah Completed tidak diberi penanda selisih di laporan
+- **Modul:** Event → Revise Contract; Reports → By Event / Profit & Loss. **Prioritas:** P1. **Pemilik:** FE (tampilan laporan) + BE (data selisih).
+- **Ringkasan & bukti:** WD001 Completed Contract Rp 250.000.000 dan Recognized Rp 250.000.000; Revise Contract ke Net Value Rp 280.000.000 tersimpan dengan peringatan di dialog. `contractValue` Rp 280.000.000, `recognizedRevenue` tetap Rp 250.000.000, `activities` mencatat "Contract Value baru Rp 280.000.000; recognized revenue tetap Rp 250.000.000; selisih Rp 30.000.000". Namun laporan By Event (dan Customers "Total Contract Value" Ayu & Reza Rp 280.000.000) hanya menampilkan Contract Rp 280 jt vs Recognized Rp 250 jt tanpa penanda selisih; P&L tetap Revenue Rp 250 jt; invoice tetap Rp 250 jt; penjelasan hanya di tab History (`TEST_LOG_3` §5 BETA-035).
+- **Akar masalah:** UI laporan tidak menampilkan informasi revisi/selisih yang sudah dicatat di aktivitas.
+- **Langkah perbaikan:** FE — di Reports → By Event, tampilkan badge/penanda "Direvisi setelah Completed" + selisih Rp 30.000.000 (contractValue - recognizedRevenue) dan tautan/ringkasan aktivitas revisi; pertimbangkan catatan serupa di total kontrak Customers; BE — sediakan field turunan `contractRevisionDelta`/data revisi di ringkasan event.
+- **Kriteria penerimaan:** By Event November WD001 menampilkan Contract Rp 280 jt, Recognized Rp 250 jt, dan penanda selisih Rp 30 jt/revisi; tidak ada baris laporan yang menampilkan selisih tanpa penjelasan.
+- **Retest:** U-34.
+
+##### BETA-036 — "Tandai semua kembali" memakai tanggal hari ini dan kondisi tetap "Not inspected"
+- **Modul:** Event → Items & Rentals → Asset Reservation & Usage. **Prioritas:** P2. **Pemilik:** FE (dialog aksi massal) + BE (opsional default kondisi).
+- **Ringkasan & bukti:** Di WD001 (event 21 Nov 2026, aset kembali 23 Nov 2026) atau EN006, klik "Tandai semua kembali" mengisi `returnDate` = tanggal sistem hari ini (29 Des 2026) untuk semua baris, bukan 23 Nov 2026; `conditionOnReturn` tetap kosong sehingga kolom Kondisi "Not inspected" di semua 18 baris. Tidak ada dialog konfirmasi/tanggal/kondisi pada tombol tersebut (`TEST_LOG_3` §5 BETA-036).
+- **Akar masalah:** Aksi massal tidak meminta tanggal/kondisi dan memakai `today()`.
+- **Langkah perbaikan:** FE — tombol membuka dialog berisi tanggal kembali (default tanggal event/teardown, bisa diedit) dan pilihan kondisi massal (Good/Damaged, default Good) sebelum menerapkan; BE — simpan `conditionOnReturn` dari aksi massal dan gunakan tanggal pilihan pengguna (bukan `today()`).
+- **Kriteria penerimaan:** WD001 "Tandai semua kembali" dengan tanggal 23 Nov & kondisi Good → semua baris `returnDate` 23 Nov 2026 dan kondisi Good (bukan "Not inspected"); tanggal/kondisi bisa diubah sebelum simpan; perilaku sama untuk event lain.
+- **Retest:** U-35.
+
+##### BETA-037 — Baseline Budget target ditimpa total baris tanpa pemberitahuan; tidak ada peringatan over-baseline
+- **Modul:** Event → Create/Edit Event; Event → Budget. **Prioritas:** P2. **Pemilik:** BE (simpan target terpisah) + FE (form & peringatan).
+- **Ringkasan & bukti:** `prepareDb` menimpa `event.budgetBaseline` = Σ `baselineAmount` begitu ada ≥1 baris: WD001 160 jt → 140 jt; WD002 65 jt → 57 jt; EN003 28 jt → 24 jt; EN004 18 jt → 14 jt. Nilai target awal yang diketik di Create Event hilang tanpa pemberitahuan; tidak ada peringatan bila total baris melebihi target awal (karena target sudah tertimpa); EN006 yang belum punya baris tetap Rp 8 jt (`TEST_LOG_3` §5 BETA-037).
+- **Akar masalah:** `prepareDb` menyamakan `budgetBaseline` dengan total baris dan menimpa input pengguna.
+- **Langkah perbaikan:** BE — simpan target anggaran di field terpisah (mis. `baselineTarget`) atau jangan timpa target saat baris ditambahkan; hitung selisih target vs total baris; FE — tampilkan target, total baris, dan selisih (mis. WD001 target 160 jt vs baris 140 jt = 20 jt); beri peringatan bila total baris melebihi target; pastikan Create/Edit Event menampilkan target yang tersimpan.
+- **Kriteria penerimaan:** WD001 menampilkan target Rp 160 jt, total baris Rp 140 jt, selisih Rp 20 jt secara konsisten; bila baris > target muncul peringatan; target tidak hilang diam-diam.
+- **Retest:** U-36.
+
+##### BETA-038 — Pembayaran vendor dari rekening tanpa saldo diizinkan (Kas Kecil -Rp 10.000.000)
+- **Modul:** Finance → Payables & Deposits → Record Vendor Payment. **Prioritas:** P2. **Pemilik:** BE (validasi saldo) + FE (peringatan & pilih rekening).
+- **Ringkasan & bukti:** Akun Kas Kecil Rp 0; Record Vendor Payment untuk VB-RO202612001 (sisa Rp 24.000.000), nominal Rp 10.000.000, Rekening Sumber Kas Kecil, tanggal 25 Nov 2026 → tersimpan; kas keluar Rp 10.000.000 dari Kas Kecil sehingga saldo **-Rp 10.000.000**. Tidak ada validasi saldo minimum akun; `bill.paidAmount` Rp 10 jt, status Partial, jurnal 2200/1100 Rp 10 jt sesuai; rekening sumber juga bisa tidak dipilih (fallback akun pertama) (`TEST_LOG_3` §5 BETA-038).
+- **Akar masalah:** Form pembayaran vendor tidak memeriksa saldo akun sumber dan tidak mewajibkan pemilihan rekening.
+- **Langkah perbaikan:** BE — validasi saldo akun sebelum menyimpan pembayaran (tolak atau minta konfirmasi eksplisit bila saldo kurang); wajibkan `cashAccountId` tanpa fallback diam-diam; FE — tampilkan saldo berjalan akun di form dan peringatan bila pembayaran melebihi saldo.
+- **Kriteria penerimaan:** Bayar Rp 10 jt dari Kas Kecil Rp 0 → ditolak dengan pesan saldo tidak cukup (atau butuh konfirmasi eksplisit); tanpa persetujuan saldo tidak negatif; rekening wajib dipilih.
+- **Retest:** U-37.
+
+##### BETA-039 — Filter Periode di Finance tidak memfilter daftar Transactions dan Journals
+- **Modul:** Finance → Transactions; Finance → Journals; header Periode. **Prioritas:** P1. **Pemilik:** FE (daftar Finance) + BE (parameter period).
+- **Ringkasan & bukti:** `finance?tabs=transactions&period=2026-08`: header "Periode Agustus 2026", tetapi Finance → Transactions tetap menampilkan semua transaksi lintas periode (20 Sep DP WD001, 12 Nov Pelunasan WD001, 20 Jul DP WD002, 18 Agu, 24 Jul, 18 Nov deposit rental, dst). Finance → Journals pada `period=2026-11` tetap menampilkan **80 entri** dengan total debit/kredit seluruh periode Rp 1.463.937.500 dan baris teratas J2026120010/J2026120009 (Desember); hanya dropdown terpisah "Filter Periods" yang bisa memfilter; total header jurnal tidak ikut periode (`TEST_LOG_3` §5 BETA-039).
+- **Akar masalah:** Daftar Transactions/Journals tidak menerima periode aktif dari header; hanya kartu ringkasan yang terfilter.
+- **Langkah perbaikan:** FE — teruskan `period` aktif ke tabel Transactions & Journals (saring baris dan hitung total hanya periode aktif); pertahankan dropdown "Filter Periods" sebagai filter tambahan yang selaras dengan header; BE — sediakan parameter `period` di fungsi/query transaksi & jurnal yang dipakai halaman.
+- **Kriteria penerimaan:** `period=2026-08` hanya menampilkan transaksi Agustus dengan total Agustus; `period=2026-11` hanya menampilkan jurnal November dengan total November; baris Desember tidak muncul di November; label header sesuai isi daftar.
+- **Retest:** U-38.
+
+### 8.3 Keputusan owner dan cakupan
+
+- **Ditunda atas keputusan owner (bukan blocker MVP saat ini):** BETA-014 (cetak/unduh Invoice, Kwitansi, PO, BAST) dan BETA-015 (modul CRM pelanggan). Keduanya tetap dipertahankan di dokumen agar jejak keputusan jelas, tetapi tidak masuk urutan perbaikan sampai owner membuka kembali prioritasnya.
+- **Perbaikan belum di-commit:** semua perubahan BE dan FE ada di working tree (lihat `docs/HANDOFF_P0.md`, `docs/HANDOFF_FE.md`); tidak ada commit/push. `docs/TEST_LOG.md`, `docs/TEST_LOG_2.md`, dan `docs/TEST_LOG_3.md` tidak diubah.
+- **Data uji test 3 ditinggalkan utuh** di localStorage `renc:db:v1` (tidak di-reset) agar owner dapat melihat temuan; artefak edge case sengaja ada (2 AST001, consumable dobel, direct cost negatif, deposit RO202612008 ganda, refund RO202612001 ganda, depresiasi Oktober ganda, totalPaid WD001 Rp 425 jt, Kas Kecil -Rp 10 jt).
+
+### 8.4 Skenario retest baru U-20 s/d U-39
+
+Semua skenario di bawah **belum dijalankan** terhadap perbaikan BETA-021..BETA-039. Jalankan berurutan setelah tim menyatakan siap; jangan reset localStorage sebelum mencatat bukti; gunakan data uji, bukan data keuangan nyata. Penomoran lanjut dari U-01..U-19 di bagian 5.
+
+- **U-20 — Reset Data aman multi-tab (BETA-021):** (1) Buka `/events` dan `/finance?tabs=journals` di 2 tab. (2) Di `/settings` klik Reset Data → Reset. (3) Verifikasi `renc:db:v1` kosong/seed dan kedua tab menampilkan kondisi awal; tunggu beberapa detik, cek key tidak terisi kembali. (4) Ubah data di tab A, verifikasi tab B ikut tersinkron.
+- **U-21 — Tanggal pengakuan & pembatalan benar per periode (BETA-022, BETA-033):** (1) Buat event Agustus (atau pakai WD002), selesaikan dengan tanggal pengakuan yang dapat diisi; lakukan untuk event September (Cancel dengan DP hangus), Oktober, November. (2) Verifikasi P&L Agustus memuat WD002 Rp 85 jt/HPP Rp 39,45 jt; September DP hangus Rp 8 jt + WIP hangus Rp 12,28 jt; Oktober EN004 Rp 25 jt/HPP Rp 9,85 jt; November WD001 Rp 250 jt/HPP Rp 117.961.667. (3) Cek jurnal Service bertanggal sesuai periode (bukan 29 Des). (4) Uji default tanggal di dialog Complete/Cancel = tanggal event/selesai, bukan hari ini.
+- **U-22 — `totalPaid` dari kas (BETA-023):** (1) Buat event kontrak Rp 250 jt dengan termin DP Rp 75 jt + Pelunasan Rp 175 jt. (2) Catat DP lewat Record Payment: `totalPaid` harus Rp 75 jt (bukan Rp 150 jt). (3) Catat Pelunasan: `totalPaid` harus Rp 250 jt = total kas pelanggan, status Paid. (4) Ulangi singkat untuk event lain; `totalPaid` tidak boleh melebihi kas pelanggan.
+- **U-23 — Return rental & refund deposit (BETA-024):** (1) Buat rental dengan deposit Rp 3 jt dan bayar depositnya. (2) Record Return: tanggal 23 Nov, deduction Rp 350.000 → refund Rp 2.650.000. (3) Buka lagi rental yang sama: tombol Record Return tidak aktif/tidak ada, atau percobaan return ulang ditolak tanpa kas keluar/jurnal baru. (4) Verifikasi total refund ≤ deposit - potongan; akun 1300 Uang Jaminan Vendor tidak negatif; Neraca seimbang.
+- **U-24 — Hapus rental & deposit (BETA-025):** (1) Buat rental dengan deposit Rp 750.000 → kas keluar, vendorDeposit, jurnal terbentuk. (2) Hapus rental: verifikasi hapus diblokir dengan pesan ATAU kas/deposit/jurnal ikut dibalik/dihapus. (3) Bila dihapus, buat rental pengganti: nomor rental baru (bukan nomor lama); hanya ada 1 deposit Rp 750.000 untuk 1 rental. (4) Cek Cash Flow Agustus kembali Rp 59,5 jt (sebelum koreksi data uji).
+- **U-25 — Run Depreciation idempoten (BETA-026):** (1) Dengan 2 aset ber-`monthlyDepreciation`, Run Depreciation Oktober 2026. (2) Run lagi untuk Oktober 2026: entri & jurnal tidak bertambah (atau muncul peringatan "periode sudah diposting"). (3) Verifikasi beban Oktober Rp 2.104.167 (bukan Rp 4.208.333), accumulated AST002 Rp 3.666.666,66 & AST086 Rp 541.666,66 untuk Okt+Nov, `notes` tersimpan, format periode tidak valid ditolak.
+- **U-26 — Kartu vs tabel By Event (BETA-027):** (1) Buka Reports → By Event untuk Agustus–Desember 2026. (2) Bandingkan kartu Contract Value/Recognized Revenue/Recognized COGS/Gross Profit/Pembatalan dengan jumlah baris tabel periode itu. (3) Verifikasi Desember: kartu = isi tabel (0 bila tidak ada event Des); Agustus: kartu = Rp 85 jt/39,45 jt sesuai baris WD002 (setelah U-21).
+- **U-27 — Tanggal invoice & aging (BETA-028):** (1) Gunakan event dengan termin due date lampau (WD002: due 18 Agu; EN004: due 8 Okt). (2) Cek invoice: `date` = tanggal pengakuan yang benar, `dueDate ≥ date` atau penanda overdue yang jelas; tidak ada umur negatif. (3) Buka Aging per 31 Agustus 2026: WD002 tercatat bila belum lunas; EN004 Rp 20 jt muncul di Aging Oktober/Desember. (4) Cek Finance → Receivables & DP konsisten dengan Aging.
+- **U-28 — Validasi nominal negatif/nol (BETA-029):** (1) Add Direct Cost, ketik `-500000` pada sel Nominal → ditolak dengan pesan, tidak tersimpan Rp 500.000. (2) Isi nominal kosong/0 → tidak membuat biaya/bill. (3) Isi nominal valid Rp 500.000 → tersimpan Rp 500.000 dan bill terkait benar.
+- **U-29 — Kode aset unik (BETA-030):** (1) Add Asset dengan kode AST001 yang sudah ada → ditolak dengan pesan "kode aset sudah dipakai". (2) Edit aset AST001 milik sendiri tanpa mengubah kode → tersimpan. (3) Verifikasi hanya ada 1 record AST001; total perolehan tidak bertambah dari duplikat.
+- **U-30 — Consumable duplikat (BETA-031):** (1) Di event yang sudah punya consumable "Kain Shifon, Kawat, Lem & Lakban" Rp 2.850.000, tambah baris dengan nama, tanggal, dan nominal sama. (2) Verifikasi peringatan duplikat muncul sebelum simpan; pilih Batal → tidak ada baris/bill baru. (3) Pilih tetap simpan → baris kedua tercatat atas konfirmasi sadar.
+- **U-31 — Seed akun kas/bank (BETA-032):** (1) Reset Data bersih (setelah U-20 aman). (2) Buka Settings → Accounts & Ledger: akun default BCA Operasional/Mandiri Bisnis/Kas Kecil tersedia. (3) Record Payment: dropdown Destination Account terisi; catat DP tanpa Add Account manual. (4) Verifikasi id akun sesuai default yang dirujuk laporan.
+- **U-32 — Tanggal timezone Asia/Jakarta (BETA-033):** (1) Simulasikan/ambil bukti pada 00:00–06:59 WIB (atau ubah jam sistem di lingkungan uji): Complete/Cancel/tandai kembali. (2) Verifikasi tanggal tercatat sesuai tanggal lokal (bukan UTC-1 hari). (3) Uji batas bulan (1 Jan 00:30 WIB) → periode Januari, bukan Desember.
+- **U-33 — Deposit rental event batal (BETA-034):** (1) EN003 dengan rental RO202612009 Rp 8 jt deposit Rp 500.000 (dibayar). (2) Cancel Event → verifikasi RO202612009 `returned`, deposit tidak `held` (refund/deducted dengan jurnal/kas sesuai kebijakan), Finance Payables & Deposits tidak menampilkan Held untuk event batal. (3) Undo Cancel → status semula pulih konsisten; Cancel lagi konsisten.
+- **U-34 — Penanda revisi kontrak (BETA-035):** (1) WD001 Completed Rp 250 jt; Revise Contract ke Rp 280 jt. (2) Buka Reports → By Event November: tampil Contract Rp 280 jt, Recognized Rp 250 jt, penanda revisi/selisih Rp 30 jt. (3) Verifikasi P&L tetap Revenue Rp 250 jt dan invoice tetap Rp 250 jt.
+- **U-35 — Aksi massal aset (BETA-036):** (1) Di WD001/EN006 klik "Tandai semua kembali". (2) Dialog meminta tanggal kembali (default tanggal event/teardown, bisa diedit) dan kondisi massal (Good/Damaged). (3) Isi 23 Nov 2026 & Good → semua baris `returnDate` 23 Nov 2026, kondisi Good (bukan "Not inspected"). (4) Ulangi dengan tanggal/kondisi berbeda untuk memastikan input dipakai.
+- **U-36 — Baseline target vs baris (BETA-037):** (1) Buat/Edit event dengan Baseline Budget Rp 160 jt lalu tambah baris total Rp 140 jt. (2) Verifikasi target Rp 160 jt tidak hilang dan selisih Rp 20 jt tampil konsisten di InfoStat/tab Budget. (3) Tambah baris hingga total > target → peringatan over-baseline muncul.
+- **U-37 — Validasi saldo pembayaran vendor (BETA-038):** (1) Buat akun Kas Kecil saldo Rp 0. (2) Record Vendor Payment Rp 10 jt dari Kas Kecil → ditolak dengan pesan saldo tidak cukup atau butuh konfirmasi eksplisit. (3) Tanpa konfirmasi, saldo Kas Kecil tidak negatif; rekening wajib dipilih (tanpa fallback akun pertama). (4) Bayar dari akun bersaldo cukup → berhasil, jurnal 2200/1100 benar.
+- **U-38 — Filter periode Transactions & Journals (BETA-039):** (1) Buka `finance?tabs=transactions&period=2026-08`: hanya transaksi Agustus dan total Agustus. (2) Buka `finance?tabs=journals&period=2026-11`: hanya jurnal November dan total November; baris Desember tidak muncul. (3) Ganti ke Desember: hanya jurnal Desember (81 entri/angka sesuai data uji). (4) Dropdown Filter Periods tetap selaras dengan header.
+- **U-39 — Regresi lintas modul pasca-P0 test 3 (wajib setelah perbaikan P0):** (1) Jalankan ulang alur happy path WD001/WD002/EN004 dan bandingkan angka: Revenue Des (sesuai periode setelah U-21), HPP total, Net Profit, Neraca seimbang, jurnal debit=kredit. (2) Sebelum koreksi data uji, acuan test 3: Revenue Des Rp 368 jt, HPP Rp 167.261.667, Net Rp 188.458.333, Neraca Rp 360.945.833, jurnal debit=kredit Rp 1.468.145.833,32, Total Cash Rp 355.100.000. (3) Setelah perbaikan BETA-024/025/026/038, angka cacat (refund Rp 5,65 jt, deposit ganda Rp 750 rb, depresiasi Okt ganda Rp 2,104 jt, Kas Kecil -Rp 10 jt) harus sudah terkoreksi/dicegah dan selisihnya dijelaskan. (4) Cek tipe: `node node_modules/typescript/bin/tsc --noEmit -p .` (tanpa build/lint).
+
+### 8.5 Prioritas sesudah test 3
+
+Urutan yang disarankan (mengikuti aturan prioritas dan keputusan owner; sisa temuan lama ikut di kelompok sesuai jenis perbaikan):
+
+| Prioritas | Item | Alasan / catatan |
+|---|---|---|
+| **P0 — integritas uang & periode** | BETA-024, BETA-023, BETA-025, BETA-026, BETA-022 | BETA-024 (Critical): refund dobel membuat kas lebih Rp 2,65 jt & jaminan negatif — kerjakan pertama, nonaktifkan tombol Record Return pada rental returned. BETA-023: `totalPaid` dobel membuat status bayar/termin palsu. BETA-025: hapus rental meninggalkan deposit/kas/jurnal yatim. BETA-026: depresiasi dobel. BETA-022: semua P&L Agustus–November masuk Desember sehingga laporan per periode belum bisa dipakai. |
+| **P1 — perbaikan penting** | BETA-021, BETA-027, BETA-028, BETA-029, BETA-030, BETA-031, BETA-032, BETA-034, BETA-035, BETA-039; sisa BETA-003, BETA-005, BETA-006, BETA-007, BETA-009, BETA-010/017, BETA-011, BETA-013, BETA-016, BETA-018, BETA-019, BETA-020 | BETA-021 & BETA-032: keandalan Reset Data & seed akun kas (cepat, penting sebelum uji bersih berikutnya). BETA-027/028/039: konsistensi laporan & filter periode. BETA-029/030/031: validasi input yang mencegah angka dobel/salah. BETA-034/035: sisa pembatalan & revisi kontrak. Sisa temuan lama: lihat bagian 8.1 kolom "Sisa yang belum". |
+| **P2 — iterasi berikutnya** | BETA-033, BETA-036, BETA-037, BETA-038 | BETA-033 (Medium) dijadwalkan bersama P2 karena dampak tanggal UTC terbatas pada transaksi dini hari (tetap harus benar sebelum batas bulan/tahun). BETA-036/037/038: kenyamanan & validasi (tanggal/kondisi aksi massal, baseline target, saldo akun). |
+| **Ditunda owner** | BETA-014, BETA-015 | Ditunda atas keputusan owner (bukan blocker MVP saat ini). |
+
+**Rekomendasi urutan pengerjaan:** (1) P0 berurutan: BETA-024 → BETA-023 → BETA-025 → BETA-026 → BETA-022, lalu U-39 untuk memastikan kas/jurnal/laporan kembali bersih. (2) P1 cepat: BETA-021 + BETA-032, lalu BETA-027/028/039/034/035, lalu validasi BETA-029/030/031, lalu sisa BETA-003/005/006/007/009/010/011/013/016/017/018/019/020. (3) P2: BETA-033/036/037/038. Setiap paket selesai langsung jalankan skenario retest terkait (U-20..U-38) dan U-39.
+
+### 8.6 Verifikasi dokumen dan catatan
+
+- **Kelengkapan ID:** seluruh `BETA-001` s/d `BETA-039` ada di dokumen ini (20 temuan lama di bagian 2 & 8.1; 19 temuan baru di bagian 8.2).
+- **Sumber status:** `docs/TEST_LOG_3.md` §3 (retest BETA-001..020), §3.1 (U-01..U-19), §4 (angka laporan), §5 (BETA-021..039), §7 (status target owner); `docs/HANDOFF_P0.md` dan `docs/HANDOFF_FE.md` untuk pembagian BE/FE dan batasan yang tersisa. Tidak ada ID temuan yang hilang dan tidak ada status yang saling bertentangan antar bagian; bagian 1–7 diberi penanda riwayat.
+- **Yang belum diverifikasi:** U-20..U-39 belum dijalankan; perbaikan BETA-021..BETA-039 belum diimplementasikan (rencana ini hanya usulan QA). Untuk beberapa detail yang tidak tercatat eksplisit di `TEST_LOG_3`/HANDOFF, langkah ditandai "perlu dicek" (mis. implementasi internal `deleteRental`, validasi unik di store, cakupan target cost recovery per event).
+- **Yang sengaja tidak diubah:** `docs/TEST_LOG.md`, `docs/TEST_LOG_2.md`, `docs/TEST_LOG_3.md`, kode aplikasi, localStorage owner; tidak ada commit/push.

@@ -43,6 +43,13 @@ export interface Customer {
 
 export type VendorCategory =
   | "florist"
+  | "tenda"
+  | "stage"
+  | "lighting"
+  | "karpet"
+  | "kain"
+  | "catering"
+  | "dekorasi"
   | "rental"
   | "supplier"
   | "transport"
@@ -96,6 +103,8 @@ export interface CashAccount {
   name: string
   type: "bank" | "cash"
   openingBalance: number
+  openingDate?: string
+  openingPeriod?: string
 }
 
 export type LedgerAccountType =
@@ -134,6 +143,7 @@ export interface PaymentTerm {
 export interface ContractVersion {
   id: string
   version: number
+  number?: string
   date: string
   originalValue: number
   discount: number
@@ -179,6 +189,7 @@ export interface EventConsumable {
   unit: string
   amount: number
   notes?: string
+  vendorId?: string
 }
 
 export interface EventDirectCost {
@@ -188,6 +199,7 @@ export interface EventDirectCost {
   description: string
   amount: number
   notes?: string
+  vendorId?: string
 }
 
 export interface EventActivity {
@@ -217,6 +229,8 @@ export interface EventRecord {
   budgetBaseline: number
   actualHpp: number
   recognizedRevenue: number
+  recognizedDate?: string
+  cancelledDate?: string
   cancellationRevenue?: number
   dpReceived: number
   totalPaid: number
@@ -340,6 +354,8 @@ export interface AssetUsage {
   startDate?: string
   endDate?: string
   status?: "reserved" | "out" | "returned" | "conflict"
+  /** Status sebelum baris otomatis dilepas saat event Complete/Cancelled; dipakai untuk restore saat undo. */
+  statusBeforeRelease?: "reserved" | "out" | "conflict"
   outDate?: string
   returnDate?: string
   qty: number
@@ -448,6 +464,8 @@ export interface RentalOrder {
   depositStatus: "held" | "returned" | "deducted" | "applied"
   returnCondition?: "good" | "damaged"
   returnNotes?: string
+  returnDate?: string
+  depositDeduction?: number
   budgetLineId?: string
 }
 
@@ -473,6 +491,7 @@ export interface CashTransaction {
   vendorId?: string
   customerId?: string
   reference?: string
+  billId?: string
   status: "posted" | "draft" | "needs_review"
   cashFlowCategory: CashFlowCategory
 }
@@ -498,6 +517,7 @@ export interface CustomerDeposit {
   appliedAmount: number
   status: "open" | "applied" | "forfeited"
   accountId: string
+  auto?: boolean
 }
 
 export interface VendorBill {
@@ -510,6 +530,10 @@ export interface VendorBill {
   amount: number
   paidAmount: number
   status: "unpaid" | "partial" | "paid" | "overdue"
+  rentalOrderId?: string
+  directCostId?: string
+  consumableId?: string
+  auto?: boolean
 }
 
 export interface VendorDeposit {
@@ -519,6 +543,7 @@ export interface VendorDeposit {
   date: string
   amount: number
   status: "held" | "returned" | "deducted" | "applied"
+  auto?: boolean
 }
 
 export interface BankStatementLine {

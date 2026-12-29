@@ -46,10 +46,12 @@ import type {
   RentalItemLine,
   VendorCategory,
 } from "@/lib/dummy-data/types"
-import { formatLabel, QTY_SCALE } from "@/lib/format"
+import { formatIDR, formatLabel, QTY_SCALE } from "@/lib/format"
 import { parseCsv } from "@/lib/csv"
-import { applyAssetUsageCosts, eventActual, markConflicts } from "@/lib/event-costing"
+import { applyAssetUsageCosts, eventActual, markConflicts, roundMoney } from "@/lib/event-costing"
+import { ACC, reverseJournalsFor } from "@/lib/journal"
 import { createId, getDbSnapshot, updateCollection, useCollection } from "@/lib/store"
+import { syncEventHpp } from "@/lib/event-hpp"
 
 const today = () => new Date().toISOString().slice(0, 10)
 const num = (value?: string) => Number(value) || 0
@@ -166,6 +168,28 @@ function FormTrigger({
 
 type TriggerProps = { trigger?: React.ReactNode }
 
+function markPaidTerm(
+  terms: EventRecord["paymentTerms"],
+  _isDp: boolean,
+  totalPaid: number
+) {
+  let remaining = totalPaid
+  return terms.map((term) => {
+    if (remaining <= 0) return { ...term, status: "Unpaid" as const }
+    if (remaining >= term.amount) {
+      remaining -= term.amount
+      return { ...term, status: "Paid" as const }
+    }
+    const status = "Partial" as const
+    remaining = 0
+    return { ...term, status }
+  })
+}
+
+function eventIsRecognized(eventId: string) {
+  return (getDbSnapshot().events.find((row) => row.id === eventId)?.recognizedRevenue ?? 0) > 0
+}
+
 function patchEvent(eventId: string, patch: (event: EventRecord) => EventRecord) {
   updateCollection("events", (rows) =>
     rows.map((row) => (row.id === eventId ? patch(row) : row))
@@ -218,6 +242,10 @@ export function EventFormSheet({
   onOpenChange?: (open: boolean) => void
 }) {
   const options = useFormOptions()
+  const editing = recordId ? options.events.find((item) => item.id === recordId) : undefined
+  // BETA-007: nilai kontrak yang sudah diakui tidak boleh diubah langsung lewat edit event;
+  // revisi setelah Completed wajib lewat "Revise Contract" (ContractFormSheet).
+  const contractLocked = editing?.operationalStatus === "Completed"
   return (
     <SchemaFormSheet
       trigger={
@@ -227,7 +255,11 @@ export function EventFormSheet({
         ) : undefined)
       }
       title={initialValues ? "Edit Event" : "Create Event"}
-      description="Fill in event details, setup and teardown schedule, venue, and estimated contract value."
+      description={
+        contractLocked
+          ? "Event Completed: Contract Value terkunci. Gunakan Revise Contract untuk perubahan kontrak."
+          : "Fill in event details, setup and teardown schedule, venue, and estimated contract value."
+      }
       fields={EventFormFields(options)}
       initialValues={initialValues}
       columns={2}
@@ -244,7 +276,9 @@ export function EventFormSheet({
           setupDate: values.setupDate,
           teardownDate: values.teardownDate,
           venue: text(values.venue),
-          contractValue: num(values.contractValue),
+          contractValue: contractLocked
+            ? (editing?.contractValue ?? num(values.contractValue))
+            : num(values.contractValue),
           budgetBaseline: num(values.budgetBaseline),
           notes: text(values.notes),
         }
@@ -289,12 +323,20 @@ export function EventFormSheet({
 }
 
 export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
+  const options = useFormOptions()
+  const event = options.events.find((item) => item.id === eventId)
+  const completed = event?.operationalStatus === "Completed"
   return (
     <SchemaFormSheet
       trigger={trigger ?? <FormTrigger icon={Pencil}>Revise Contract</FormTrigger>}
       title="Revise Contract & Terms"
-      description="Save a new contract version with the payment schedule."
+      description={
+        completed
+          ? "PERINGATAN: event sudah Completed dan revenue sudah diakui. Revisi ini mengubah Contract Value; selisih terhadap recognized revenue dicatat di aktivitas event."
+          : "Save a new contract version with the payment schedule."
+      }
       fields={[
+        { name: "number", label: "No. Kontrak / Penawaran", placeholder: "mis. CTR-WD004-01" },
         { name: "date", label: "Contract Date", type: "date", required: true },
         { name: "originalValue", label: "Original Value (Rp)", type: "number" },
         { name: "discount", label: "Diskon (Rp)", type: "number" },
@@ -312,6 +354,8 @@ export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId
           const originalValue = num(values.originalValue)
           const discount = num(values.discount)
           const netValue = num(values.netValue) || originalValue - discount
+          const wasCompleted = event.operationalStatus === "Completed"
+          const delta = roundMoney(netValue - event.recognizedRevenue)
           return {
             ...event,
             contractValue: netValue,
@@ -320,6 +364,7 @@ export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId
               {
                 id: createId("cv"),
                 version: event.contractVersions.length + 1,
+                number: text(values.number) || undefined,
                 date: values.date,
                 originalValue,
                 discount,
@@ -331,6 +376,20 @@ export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId
               { id: createId("pt"), label: "DP", amount: num(values.dpAmount), dueDate: values.dpDueDate, status: "Unpaid" },
               { id: createId("pt"), label: "Pelunasan", amount: num(values.finalAmount), dueDate: values.finalDueDate, status: "Unpaid" },
             ],
+            // BETA-007: revisi setelah Completed tidak mengubah recognizedRevenue;
+            // selisih contractValue vs recognizedRevenue dicatat sebagai aktivitas.
+            activities: wasCompleted
+              ? [
+                  ...event.activities,
+                  {
+                    id: createId("act"),
+                    date: today(),
+                    title: "Kontrak direvisi setelah Completed",
+                    description: `Contract Value baru Rp ${netValue.toLocaleString("id-ID")}; recognized revenue tetap Rp ${event.recognizedRevenue.toLocaleString("id-ID")}; selisih Rp ${delta.toLocaleString("id-ID")}.`,
+                    actor: "Event Admin",
+                  },
+                ]
+              : event.activities,
           }
         })
       }
@@ -392,6 +451,7 @@ export function PaymentFormDialog({ trigger, eventId }: TriggerProps & { eventId
             totalPaid,
             dpReceived: isDp ? row.dpReceived + amount : row.dpReceived,
             paymentStatus: totalPaid >= row.contractValue ? "Paid" : "Partial",
+            paymentTerms: markPaidTerm(row.paymentTerms, isDp, totalPaid),
           }
         })
       }}
@@ -486,12 +546,16 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
       }
     }
     if (key === "complete") {
+      const snapshot = getDbSnapshot()
+      const hpp = eventActual(event, snapshot.assetUsages, snapshot.rentalOrders)
+      const contractValue = event.contractVersions.at(-1)?.netValue ?? event.contractValue
       return {
         ...event,
         operationalStatus: "Completed",
         statusBeforeStage: before,
-        recognizedRevenue: event.contractVersions.at(-1)?.netValue ?? event.contractValue,
-        actualHpp: eventActual(event, getDbSnapshot().assetUsages, getDbSnapshot().rentalOrders),
+        recognizedRevenue: contractValue,
+        recognizedDate: today(),
+        actualHpp: hpp,
         activities: [...event.activities, logActivity("Jasa selesai")],
       }
     }
@@ -501,6 +565,7 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
         operationalStatus: event.statusBeforeStage ?? "Confirmed",
         statusBeforeStage: undefined,
         recognizedRevenue: 0,
+        recognizedDate: undefined,
         actualHpp: 0,
         activities: [...event.activities, logActivity("Jasa selesai dibatalkan")],
       }
@@ -524,7 +589,10 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
         ...event,
         operationalStatus: "Cancelled",
         statusBeforeStage: before,
+        cancelledDate: today(),
         cancellationRevenue: event.dpReceived,
+        recognizedRevenue: event.recognizedRevenue > 0 ? 0 : event.recognizedRevenue,
+        recognizedDate: undefined,
         activities: [...event.activities, logActivity("Event dibatalkan (DP hangus)")],
       }
     }
@@ -532,6 +600,7 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
       ...event,
       operationalStatus: event.statusBeforeStage ?? "Inquiry",
       statusBeforeStage: undefined,
+      cancelledDate: undefined,
       cancellationRevenue: undefined,
       activities: [...event.activities, logActivity("Pembatalan event dibatalkan")],
     }
@@ -714,29 +783,39 @@ export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { event
         { name: "qty", label: "Qty", type: "number" },
         { name: "unit", label: "Satuan", type: "select", options: options.unitOptions },
         { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
+        {
+          name: "vendorId",
+          label: "Vendor (opsional)",
+          type: "select",
+          options: options.vendorOptions,
+        },
         { name: "budgetLineId", label: "Budget line", type: "select", options: budgetOptions, required: true },
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Consumable"
-      onSubmit={(values) =>
+      onSubmit={(values) => {
+        const id = createId("cons")
+        const amount = num(values.amount)
         patchEvent(eventId, (row) => ({
           ...row,
           consumables: [
             ...(row.consumables ?? []),
             {
-              id: createId("cons"),
+              id,
               date: values.date,
               budgetLineId: values.budgetLineId,
               category: text(values.category),
               name: text(values.name),
               qty: num(values.qty),
               unit: text(values.unit),
-              amount: num(values.amount),
+              amount,
+              vendorId: text(values.vendorId) || undefined,
               notes: text(values.notes) || undefined,
             },
           ],
         }))
-      }
+        syncEventHpp(eventId)
+      }}
     />
   )
 }
@@ -766,25 +845,35 @@ export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { event
         { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         { name: "date", label: "Date", type: "date", required: true },
         { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        {
+          name: "vendorId",
+          label: "Vendor (opsional)",
+          type: "select",
+          options: options.vendorOptions,
+        },
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Cost"
-      onSubmit={(values) =>
+      onSubmit={(values) => {
+        const id = createId("dc")
+        const amount = num(values.amount)
         patchEvent(eventId, (event) => ({
           ...event,
           directCosts: [
             ...(event.directCosts ?? []),
             {
-              id: createId("dc"),
+              id,
               date: values.date,
               budgetLineId: values.budgetLineId,
               description: text(values.description),
-              amount: num(values.amount),
+              amount,
+              vendorId: text(values.vendorId) || undefined,
               notes: text(values.notes) || undefined,
             },
           ],
         }))
-      }
+        syncEventHpp(eventId)
+      }}
     />
   )
 }
@@ -966,11 +1055,19 @@ export function RentalFormSheet({ trigger, eventId }: TriggerProps & { eventId?:
           unitPrice,
           total: qty * unitPrice,
         }
+        const total = line.total
+        const deposit = num(values.deposit)
+        const snapshot = getDbSnapshot()
+        const rentalNumber = nextNumber(
+          `RO${yyyymm()}`,
+          snapshot.rentalOrders.map((row) => row.number)
+        )
+        const rentalId = createId("ro")
         updateCollection("rentalOrders", (rows) => [
           ...rows,
           {
-            id: createId("ro"),
-            number: nextNumber(`RO${yyyymm()}`, rows.map((row) => row.number)),
+            id: rentalId,
+            number: rentalNumber,
             vendorId: values.vendorId,
             eventId: values.eventCode,
             startDate: values.startDate,
@@ -978,11 +1075,30 @@ export function RentalFormSheet({ trigger, eventId }: TriggerProps & { eventId?:
             budgetLineId: values.budgetLineId,
             status: "reserved",
             lines: [line],
-            total: line.total,
-            deposit: num(values.deposit),
-            depositStatus: "held",
+            total,
+            deposit,
+            depositStatus: deposit > 0 ? "held" : "returned",
           },
         ])
+        if (deposit > 0) {
+          // Deposit adalah uang jaminan (bukan beban): kas keluar + vendorDeposit & jurnal turunan otomatis.
+          updateCollection("cashTransactions", (rows) => [
+            ...rows,
+            {
+              id: createId("cash"),
+              date: values.startDate,
+              type: "payment",
+              accountId: snapshot.cashAccounts[0]?.id ?? "cashbca",
+              amount: deposit,
+              description: `Deposit rental ${rentalNumber}`,
+              vendorId: values.vendorId,
+              eventId: values.eventCode,
+              status: "posted",
+              cashFlowCategory: "operating",
+            },
+          ])
+        }
+        syncEventHpp(values.eventCode)
       }}
     />
   )
@@ -1015,7 +1131,13 @@ export function RentalReturnSheet({ trigger, rentalId }: TriggerProps & { rental
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Return"
-      onSubmit={(values) =>
+      onSubmit={(values) => {
+        const snapshot = getDbSnapshot()
+        const rental = snapshot.rentalOrders.find((row) => row.id === rentalId)
+        const deduction = num(values.deduction)
+        const depositStatus = deduction > 0
+          ? ("deducted" as const)
+          : (values.depositStatus as "returned" | "deducted" | "applied")
         updateCollection("rentalOrders", (rows) =>
           rows.map((row) =>
             row.id === rentalId
@@ -1023,13 +1145,45 @@ export function RentalReturnSheet({ trigger, rentalId }: TriggerProps & { rental
                   ...row,
                   status: "returned",
                   returnCondition: values.condition as "good" | "damaged",
-                  depositStatus: num(values.deduction) > 0 ? "deducted" : (values.depositStatus as "returned" | "deducted" | "applied"),
+                  returnDate: values.returnDate || undefined,
+                  depositDeduction: deduction,
+                  depositStatus,
                   returnNotes: text(values.notes) || undefined,
                 }
               : row
           )
         )
-      }
+        if (rental && values.returnDate) {
+          // Refund deposit hanya untuk deposit yang benar-benar sudah dibayar via kas.
+          const depositPaid = snapshot.cashTransactions
+            .filter(
+              (tx) =>
+                tx.status === "posted" &&
+                tx.type === "payment" &&
+                tx.description === `Deposit rental ${rental.number}`
+            )
+            .reduce((total, tx) => total + tx.amount, 0)
+          const refund = Math.max(0, Math.min(rental.deposit, depositPaid) - deduction)
+          if (refund > 0) {
+            updateCollection("cashTransactions", (rows) => [
+              ...rows,
+              {
+                id: createId("cash"),
+                date: values.returnDate,
+                type: "receipt",
+                accountId: snapshot.cashAccounts[0]?.id ?? "cashbca",
+                amount: refund,
+                description: `Pengembalian deposit rental ${rental.number}`,
+                vendorId: rental.vendorId,
+                eventId: rental.eventId,
+                status: "posted",
+                cashFlowCategory: "operating",
+              },
+            ])
+          }
+          syncEventHpp(rental.eventId)
+        }
+      }}
     />
   )
 }
@@ -1039,14 +1193,27 @@ export function VendorFormDialog({ trigger }: TriggerProps) {
     <SchemaFormDialog
       trigger={trigger ?? <FormTrigger icon={UserPlus}>Add Vendor</FormTrigger>}
       title="Add Vendor"
-      description="Complete vendor master data (florist, rental, supplier, transport, crew)."
+      description="Lengkapi master vendor (florist, tenda, stage, lighting, karpet, kain, catering, dekorasi/props, transport, crew, supplier)."
       fields={[
         { name: "name", label: "Vendor Name", required: true },
         {
           name: "category",
           label: "Category",
           type: "select",
-          options: labelOptions(["florist", "rental", "supplier", "transport", "crew"]),
+          options: [
+            { label: "Florist", value: "florist" },
+            { label: "Tenda", value: "tenda" },
+            { label: "Stage / Panggung", value: "stage" },
+            { label: "Lighting", value: "lighting" },
+            { label: "Karpet", value: "karpet" },
+            { label: "Kain", value: "kain" },
+            { label: "Catering", value: "catering" },
+            { label: "Dekorasi / Props", value: "dekorasi" },
+            { label: "Transport", value: "transport" },
+            { label: "Crew", value: "crew" },
+            { label: "Supplier", value: "supplier" },
+            { label: "Rental", value: "rental" },
+          ],
           defaultValue: "supplier",
         },
         { name: "contactName", label: "Contact Name" },
@@ -1202,10 +1369,11 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
         const amount = num(values.amount)
         const invoice = kind === "invoice" ? options.customerInvoices.find((row) => row.id === id) : undefined
         const deposit = kind === "deposit" ? options.customerDeposits.find((row) => row.id === id) : undefined
+        const allocationCashId = createId("cash")
         updateCollection("cashTransactions", (rows) => [
           ...rows,
           {
-            id: createId("cash"),
+            id: allocationCashId,
             date: values.date,
             type: "receipt",
             accountId: values.accountId,
@@ -1262,22 +1430,172 @@ export function VendorBillFormSheet({ trigger }: TriggerProps) {
         { name: "notes", label: "Notes", type: "textarea", span: 2 },
       ]}
       submitLabel="Save Bill"
-      onSubmit={(values) =>
+      onSubmit={(values) => {
+        const id = createId("vb")
+        const amount = num(values.amount)
+        const eventId = values.eventCode || undefined
         updateCollection("vendorBills", (rows) => [
           ...rows,
           {
-            id: createId("vb"),
+            id,
             number: text(values.invoiceNumber),
             vendorId: values.vendorId,
-            eventId: values.eventCode || undefined,
+            eventId,
             date: values.date,
             dueDate: values.dueDate,
-            amount: num(values.amount),
+            amount,
             paidAmount: 0,
             status: "unpaid",
           },
         ])
-      }
+
+      }}
+    />
+  )
+}
+
+export function VendorPaymentDialog({
+  trigger,
+  defaultVendorId,
+  defaultEventId,
+}: TriggerProps & { defaultVendorId?: string; defaultEventId?: string }) {
+  const options = useFormOptions()
+  const vendorBills = useCollection("vendorBills")
+  const openBills = vendorBills.filter((bill) => bill.status !== "paid")
+  return (
+    <SchemaFormSheet
+      trigger={trigger ?? <FormTrigger icon={Wallet}>Record Vendor Payment</FormTrigger>}
+      title="Record Vendor Payment"
+      description="Catat pembayaran kas/bank ke vendor. Pilih tagihan atau isi nominal manual."
+      columns={2}
+      fields={[
+        {
+          name: "billId",
+          label: "Tagihan Vendor",
+          type: "select",
+          options: openBills.map((bill) => ({
+            label: `${bill.number} — ${options.vendors.find((vendor) => vendor.id === bill.vendorId)?.name ?? bill.vendorId} (sisa ${formatIDR(bill.amount - bill.paidAmount)})`,
+            value: bill.id,
+          })),
+          defaultValue: openBills[0]?.id,
+        },
+        { name: "date", label: "Tanggal Bayar", type: "date", required: true },
+        { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
+        {
+          name: "accountId",
+          label: "Rekening Sumber",
+          type: "select",
+          options: options.cashAccountOptions,
+        },
+        { name: "reference", label: "Referensi", placeholder: "No. transfer / bukti bayar" },
+        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+      ]}
+      submitLabel="Save Payment"
+      onSubmit={(values) => {
+        const snapshot = getDbSnapshot()
+        const bill = snapshot.vendorBills.find((row) => row.id === values.billId)
+        const amount = num(values.amount) || (bill ? bill.amount - bill.paidAmount : 0)
+        if (!bill || amount <= 0) return
+        const vendorId = defaultVendorId ?? bill.vendorId
+        const eventId = defaultEventId ?? bill.eventId
+        const cashId = createId("cash")
+        const vendor = snapshot.vendors.find((row) => row.id === vendorId)
+        updateCollection("cashTransactions", (rows) => [
+          ...rows,
+          {
+            id: cashId,
+            date: values.date,
+            type: "payment",
+            accountId: values.accountId || snapshot.cashAccounts[0]?.id || "cashbca",
+            amount,
+            description: `Bayar tagihan ${bill.number}`.trim(),
+            counterparty: vendor?.name,
+            eventId,
+            vendorId,
+            reference: text(values.reference) || undefined,
+            billId: bill.id,
+            status: "posted",
+            cashFlowCategory: "operating",
+          },
+        ])
+        // paidAmount/status vendorBills dihitung ulang otomatis dari transaksi kas keluar (lib/derive.ts).
+      }}
+    />
+  )
+}
+
+export function VendorDepositDialog({
+  trigger,
+  defaultVendorId,
+}: TriggerProps & { defaultVendorId?: string }) {
+  const options = useFormOptions()
+  const rentalOrders = useCollection("rentalOrders")
+  return (
+    <SchemaFormSheet
+      trigger={trigger ?? <FormTrigger icon={Wallet}>Catat Deposit Vendor</FormTrigger>}
+      title="Catat Deposit Vendor"
+      description="Catat uang jaminan/deposit yang dibayarkan ke vendor. Kas keluar dan jurnal jaminan dibuat otomatis."
+      columns={2}
+      fields={[
+        {
+          name: "vendorId",
+          label: "Vendor",
+          type: "select",
+          options: options.vendorOptions,
+          defaultValue: defaultVendorId,
+          required: true,
+        },
+        {
+          name: "rentalOrderId",
+          label: "Rental Order (opsional)",
+          type: "select",
+          options: rentalOrders
+            .filter((order) => !defaultVendorId || order.vendorId === defaultVendorId)
+            .map((order) => ({ label: `${order.number} — deposit ${formatIDR(order.deposit)}`, value: order.id })),
+        },
+        { name: "date", label: "Tanggal Bayar", type: "date", required: true },
+        { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
+        {
+          name: "accountId",
+          label: "Rekening Sumber",
+          type: "select",
+          options: options.cashAccountOptions,
+        },
+        { name: "reference", label: "Referensi", placeholder: "No. transfer / bukti bayar" },
+        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+      ]}
+      submitLabel="Save Deposit"
+      onSubmit={(values) => {
+        const amount = num(values.amount)
+        if (!values.vendorId || amount <= 0) return
+        const snapshot = getDbSnapshot()
+        const rental = snapshot.rentalOrders.find((row) => row.id === values.rentalOrderId)
+        const vendor = snapshot.vendors.find((row) => row.id === values.vendorId)
+        updateCollection("cashTransactions", (rows) => [
+          ...rows,
+          {
+            id: createId("cash"),
+            date: values.date,
+            type: "payment",
+            accountId: values.accountId || snapshot.cashAccounts[0]?.id || "cashbca",
+            amount,
+            // Prefix "Deposit rental {nomor}" dipakai deriveVendorDeposits untuk menautkan
+            // transaksi kas ke rental order (lib/derive.ts).
+            description: rental
+              ? `Deposit rental ${rental.number}`
+              : `Deposit vendor ${vendor?.name ?? values.vendorId}`.trim(),
+            counterparty: vendor?.name,
+            eventId: rental?.eventId,
+            vendorId: values.vendorId,
+            reference: text(values.reference) || undefined,
+            status: "posted",
+            cashFlowCategory: "operating",
+          },
+        ])
+        // deposit/depositStatus rental tidak diubah: itu nilai kontraktual yang sudah
+        // tercatat; pembayaran deposit hanya menambah baris deposit di Finance.
+        if (rental?.eventId) syncEventHpp(rental.eventId)
+      }}
     />
   )
 }
@@ -1296,7 +1614,7 @@ export function BankImportDialog({ trigger }: TriggerProps) {
           type: "select",
           options: options.cashAccountOptions,
         },
-        { name: "period", label: "Periods", placeholder: "2026-07" },
+        { name: "period", label: "Periods", placeholder: "YYYY-MM" },
         { name: "file", label: "File CSV", type: "file", required: true },
         { name: "notes", label: "Notes", type: "textarea" },
       ]}
@@ -1346,21 +1664,23 @@ export function BankFeeDialog({ trigger }: TriggerProps) {
         { name: "amount", label: "Amount (Rp)", type: "number", required: true },
       ]}
       submitLabel="Save"
-      onSubmit={(values) =>
+      onSubmit={(values) => {
+        const id = createId("cash")
+        const amount = num(values.amount)
         updateCollection("cashTransactions", (rows) => [
           ...rows,
           {
-            id: createId("cash"),
+            id,
             date: values.date,
             type: "payment",
             accountId: values.accountId,
-            amount: num(values.amount),
-            description: text(values.description),
+            amount,
+            description: `Biaya bank: ${text(values.description)}`,
             status: "posted",
             cashFlowCategory: "operating",
           },
         ])
-      }
+      }}
     />
   )
 }
@@ -1375,7 +1695,7 @@ export function ManualJournalSheet({ trigger }: TriggerProps) {
       columns={2}
       fields={[
         { name: "date", label: "Date", type: "date", required: true },
-        { name: "period", label: "Periods", placeholder: "2026-07", required: true },
+        { name: "period", label: "Periods", placeholder: "YYYY-MM", required: true },
         { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
         {
           name: "debitAccountId",
@@ -1515,6 +1835,18 @@ function assetFields(locationOptions: { label: string; value: string }[]): FormF
     { name: "category", label: "Category" },
     { name: "acquisitionDate", label: "Purchase Date", type: "date" },
     { name: "acquisitionCost", label: "Acquisition Cost (Rp)", type: "number" },
+    {
+      name: "durasiPakai",
+      label: "Durasi Pakai (jumlah pemakaian)",
+      type: "number",
+      placeholder: "0",
+    },
+    {
+      name: "unitPrice",
+      label: "Harga per Unit Pakai (Rp)",
+      type: "number",
+      placeholder: "kosong = harga beli / qty",
+    },
     { name: "residualValue", label: "Residual Value (Rp)", type: "number" },
     { name: "usefulLifeMonths", label: "Useful Life (months)", type: "number" },
     {
@@ -1563,6 +1895,8 @@ function assetRecordFrom(values: Record<string, string>, base?: AssetRecord): As
     monthlyDepreciation,
     lot: text(values.lot) || undefined,
     serialUnits: base?.serialUnits,
+    durasiPakai: num(values.durasiPakai),
+    unitPrice: num(values.unitPrice) || base?.unitPrice || 0,
   }
 }
 
@@ -1707,6 +2041,7 @@ export function AssetUsageFormSheet({ trigger, eventId }: TriggerProps & { event
           ),
           options.assets
         ))
+        syncEventHpp(values.eventCode)
       }}
     />
   )

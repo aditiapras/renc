@@ -34,4 +34,5 @@ export const defaultLedgerAccounts: LedgerAccount[] = [
   { id: "accpemasaran", code: "6200", name: "Beban Pemasaran", type: "expense", normalBalance: "debit" },
   { id: "accperawatan", code: "6300", name: "Beban Perawatan Aset", type: "expense", normalBalance: "debit" },
   { id: "accselisih", code: "6400", name: "Beban Selisih Stok", type: "expense", normalBalance: "debit" },
+  { id: "accwiphangus", code: "6500", name: "Beban WIP Hangus", type: "expense", normalBalance: "debit" },
 ]

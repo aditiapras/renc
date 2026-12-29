@@ -72,6 +72,7 @@ function budgetColumns(
         <EditableTextCell
           value={row.description}
           onChange={(value) => update({ description: value })}
+          placeholder="Nama budget"
         />
       ),
     },
@@ -194,7 +195,7 @@ export function EventBudgetTable({
       createRow={() => ({
         id: `bl${Date.now()}`,
         categoryId: costCategories[0]?.id ?? "",
-        description: "New budget item",
+        description: "",
         baselineAmount: 0,
         revisedAmount: 0,
         actualAmount: 0,

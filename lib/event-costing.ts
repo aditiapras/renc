@@ -1,5 +1,10 @@
 import type { AssetRecord, AssetUsage, BudgetLine, EventRecord, RentalOrder } from "@/lib/dummy-data/types"
 
+/** Pembulatan uang eksplisit: 2 desimal (sen) untuk nilai turunan/biaya aset. */
+export function roundMoney(value: number) {
+  return Math.round(value * 100) / 100
+}
+
 export function budgetLineActual(
   line: BudgetLine,
   event: EventRecord,
@@ -7,20 +12,22 @@ export function budgetLineActual(
 ) {
   const directCosts = (event.directCosts ?? [])
     .filter((cost) => cost.budgetLineId === line.id)
-    .reduce((total, cost) => total + cost.amount, 0)
+    .reduce((total, cost) => total + roundMoney(cost.amount), 0)
   const consumables = (event.consumables ?? [])
     .filter((item) => item.budgetLineId === line.id)
-    .reduce((total, item) => total + item.amount, 0)
+    .reduce((total, item) => total + roundMoney(item.amount), 0)
   const rentals = rentalOrders
     .filter((order) => order.eventId === event.id && order.budgetLineId === line.id)
-    .reduce((total, order) => total + order.total, 0)
-  return line.actualAmount + directCosts + consumables + rentals
+    .reduce((total, order) => total + roundMoney(order.total), 0)
+  return roundMoney(roundMoney(line.actualAmount) + directCosts + consumables + rentals)
 }
 
 export function eventAssetCost(event: EventRecord, assetUsages: AssetUsage[]) {
-  return assetUsages
-    .filter((usage) => usage.eventId === event.id)
-    .reduce((total, usage) => total + (usage.allocatedCost ?? 0), 0)
+  return roundMoney(
+    assetUsages
+      .filter((usage) => usage.eventId === event.id)
+      .reduce((total, usage) => total + roundMoney(usage.allocatedCost ?? 0), 0)
+  )
 }
 
 export function eventActual(
@@ -32,29 +39,73 @@ export function eventActual(
     (total, line) => total + budgetLineActual(line, event, rentalOrders),
     0
   )
-  return lines + eventAssetCost(event, assetUsages)
+  return roundMoney(roundMoney(lines) + eventAssetCost(event, assetUsages))
 }
 
+/** Live HPP: completed events use the current cost records, not a stale snapshot. */
+export function liveEventHpp(
+  event: EventRecord,
+  assetUsages: AssetUsage[],
+  rentalOrders: RentalOrder[]
+) {
+  if (event.recognizedRevenue > 0) {
+    return eventActual(event, assetUsages, rentalOrders)
+  }
+  return event.actualHpp
+}
+
+/**
+ * Alokasi HPP pemakaian aset (BETA-012), per unit × qty:
+ *   unitCost   = unitPrice > 0 ? unitPrice : acquisitionCost / quantity
+ *   costPerUse = unitCost / durasiPakai          (durasiPakai = jumlah pakai per unit)
+ *   allocated  = costPerUse × qty
+ * Kapasitas total = durasiPakai × quantity unit-pakai per aset; alokasi dihentikan
+ * saat kapasitas habis dan tidak pernah melebihi acquisitionCost. Usage dianggap
+ * terpakai bila punya tanggal aktual (outDate/returnDate) atau status out/returned.
+ * Urutan alokasi mengikuti tanggal aktual lalu id agar deterministik.
+ */
 export function applyAssetUsageCosts(
   usages: AssetUsage[],
-  assets: AssetRecord[]
+  assets: AssetRecord[],
+  options?: { usedEventIds?: Set<string> }
 ): AssetUsage[] {
   const assetById = new Map(assets.map((asset) => [asset.id, asset]))
-  const usedCount = new Map<string, number>()
+  const usedQty = new Map<string, number>()
+  const allocatedTotal = new Map<string, number>()
+  const isUsed = (usage: AssetUsage) =>
+    !!(
+      usage.outDate ||
+      usage.returnDate ||
+      usage.status === "out" ||
+      options?.usedEventIds?.has(usage.eventId) ||
+      (usage.status === "returned" && !usage.statusBeforeRelease)
+    )
+  const effectiveDate = (usage: AssetUsage) =>
+    usage.outDate ?? usage.returnDate ?? usage.startDate ?? usage.endDate ?? ""
   const ordered = [...usages].sort((a, b) => {
-    const aDate = a.outDate ?? ""
-    const bDate = b.outDate ?? ""
+    const aDate = effectiveDate(a)
+    const bDate = effectiveDate(b)
     return aDate === bDate ? a.id.localeCompare(b.id) : aDate.localeCompare(bDate)
   })
   const costs = new Map<string, number>()
   for (const usage of ordered) {
     const asset = assetById.get(usage.assetId)
     const durasi = asset?.durasiPakai ?? 0
+    const qty = Math.max(usage.qty || 0, 0)
     let allocatedCost = 0
-    if (usage.outDate && asset && durasi > 0) {
-      const used = usedCount.get(usage.assetId) ?? 0
-      if (used < durasi) allocatedCost = asset.acquisitionCost / durasi
-      usedCount.set(usage.assetId, used + 1)
+    if (asset && durasi > 0 && qty > 0 && isUsed(usage)) {
+      const unitCount = Math.max(asset.quantity || 1, 1)
+      const unitCost =
+        (asset.unitPrice ?? 0) > 0 ? (asset.unitPrice as number) : asset.acquisitionCost / unitCount
+      const costPerUse = unitCost / durasi
+      const maxUses = durasi * unitCount
+      const used = usedQty.get(usage.assetId) ?? 0
+      const remainingUses = Math.max(0, maxUses - used)
+      const remainingCost = Math.max(0, asset.acquisitionCost - (allocatedTotal.get(usage.assetId) ?? 0))
+      const billableQty = Math.min(qty, remainingUses, remainingCost > 0 ? remainingCost / costPerUse : 0)
+      allocatedCost = roundMoney(costPerUse * billableQty)
+      usedQty.set(usage.assetId, used + billableQty)
+      allocatedTotal.set(usage.assetId, (allocatedTotal.get(usage.assetId) ?? 0) + allocatedCost)
     }
     costs.set(usage.id, allocatedCost)
   }
