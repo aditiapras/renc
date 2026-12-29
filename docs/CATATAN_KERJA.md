@@ -62,7 +62,6 @@ Koleksi yang sudah dihapus: `assetReservations`, `consumableItems`, `inventoryMo
 - Form baru: `ConsumableFormSheet` (kategori barang dari master, satuan dari master, budget line wajib), `AssetUsageFormSheet` (menggantikan Reservation dan Record Usage), `AssetImportDialog` (impor CSV aset).
 - `RentalFormSheet` punya field Budget line. `AssetUsageFormSheet` tidak lagi punya field Budget line (28 Des).
 - `OpnameApprovalDialog` sudah dihapus bersama modul stok. Form yang tersisa (misalnya `RentalReturnSheet`, `ReversalDialog`) menerima ID lewat prop.
-- `RentalReturnSheet`, `ReversalDialog`, `OpnameApprovalDialog` (dihapus), dan lainnya menerima ID lewat prop.
 
 ### 4.3 Tab Items & Rentals di event (`components/events/event-detail.tsx`)
 Tiga bagian saja:
@@ -141,7 +140,6 @@ Keputusan user: semua pengeluaran per event harus menempel ke budget line agar t
 9. **Layout v2** masih berbeda (sidebar kiri, tombol aksi di menu titik tiga). Fitur dan tab sudah sama dengan default.
 10. **Verifikasi di browser** untuk perubahan hari ini belum dilakukan oleh agent. User sedang menguji sendiri.
 11. **Baris identik di CSV** aset: duplikat sudah dibuang saat impor; user menyebut 3 baris identik (Delphinium Smoke Blue, Meja Angpao, Standing Pedestal). Aset dengan nilai 0 ("Delfinum Ungu") dan durasi tidak wajar ("Payung Bali 1.25m" = 120) belum dikonfirmasi.
-12. **Konstanta status rental** yang tidak dipakai masih ada di `event-item-tables.tsx`. Bisa dibersihkan.
 
 ---
 
