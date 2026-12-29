@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import {
   CheckCircle2,
   CircleDot,
@@ -30,17 +31,20 @@ import { cn } from "cn"
 type BudgetTableProps = {
   rows: BudgetLine[]
   onRowsChange?: (rows: BudgetLine[]) => void
+  actualOf: (row: BudgetLine) => number
+  deleteBlockedBy?: (row: BudgetLine) => string | undefined
+  action?: ReactNode
 }
 
-function getStatus(row: BudgetLine): {
+function getStatus(actual: number, baseline: number): {
   label: string
   variant: BadgeVariant
   icon: LucideIcon
 } {
-  if (row.actualAmount === 0) {
+  if (actual === 0) {
     return { label: "Planned", variant: "outline-slate", icon: Clock }
   }
-  if (row.actualAmount > row.baselineAmount) {
+  if (actual > baseline) {
     return {
       label: "Over budget",
       variant: "secondary-rose",
@@ -55,7 +59,8 @@ function getStatus(row: BudgetLine): {
 }
 
 function budgetColumns(
-  categoryOptions: { label: string; value: string }[]
+  categoryOptions: { label: string; value: string }[],
+  actualOf: (row: BudgetLine) => number
 ): EditableTableColumn<BudgetLine>[] {
   return [
     {
@@ -91,7 +96,7 @@ function budgetColumns(
       width: "w-32",
       cellClassName: "px-2 py-1",
       cell: (row) => {
-        const status = getStatus(row)
+        const status = getStatus(actualOf(row), row.baselineAmount)
         const StatusIcon = status.icon
         return (
           <Badge
@@ -136,12 +141,8 @@ function budgetColumns(
       icon: Receipt,
       width: "w-36",
       align: "right",
-      cell: (row, update) => (
-        <EditableCurrencyCell
-          value={row.actualAmount}
-          onChange={(value) => update({ actualAmount: value })}
-        />
-      ),
+      cellClassName: "px-3 py-1 text-right text-sm tabular-nums",
+      cell: (row) => formatIDR(actualOf(row)),
     },
     {
       id: "variance",
@@ -151,7 +152,7 @@ function budgetColumns(
       align: "right",
       cellClassName: "px-3 py-1 text-right text-sm tabular-nums",
       cell: (row) => {
-        const variance = row.actualAmount - row.baselineAmount
+        const variance = actualOf(row) - row.baselineAmount
         return (
           <span
             className={cn(variance > 0 ? "text-red-600" : "text-emerald-600")}
@@ -165,7 +166,13 @@ function budgetColumns(
   ]
 }
 
-export function EventBudgetTable({ rows, onRowsChange }: BudgetTableProps) {
+export function EventBudgetTable({
+  rows,
+  onRowsChange,
+  actualOf,
+  deleteBlockedBy,
+  action,
+}: BudgetTableProps) {
   const costCategories = useCollection("costCategories")
   const categoryOptions = costCategories.map((category) => ({
     label: category.name,
@@ -176,12 +183,14 @@ export function EventBudgetTable({ rows, onRowsChange }: BudgetTableProps) {
     <EditableTable
       rows={rows}
       getRowId={(row) => row.id}
-      columns={budgetColumns(categoryOptions)}
+      columns={budgetColumns(categoryOptions, actualOf)}
       onRowsChange={onRowsChange}
+      action={action}
       title="Budget by Category"
       minWidth="1110px"
       addLabel="Add Item"
       deleteLabel={(row) => row.description}
+      deleteBlockedBy={deleteBlockedBy}
       createRow={() => ({
         id: `bl${Date.now()}`,
         categoryId: costCategories[0]?.id ?? "",

@@ -209,6 +209,7 @@ export interface EventRecord {
   setupDate: string
   teardownDate: string
   operationalStatus: OperationalStatus
+  statusBeforeStage?: OperationalStatus
   costReviewStatus: CostReviewStatus
   paymentStatus: PaymentStatus
   postingStatus: PostingStatus

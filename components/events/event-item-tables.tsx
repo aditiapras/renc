@@ -23,6 +23,7 @@ import {
 import type {
   BudgetLine,
   EventConsumable,
+  EventDirectCost,
 } from "@/lib/dummy-data/types"
 import { useCollection } from "@/lib/store"
 
@@ -167,6 +168,88 @@ export function EventConsumableTable({ rows, budgetLines, onRowsChange, action }
         name: "Barang baru",
         qty: 0,
         unit: "",
+        amount: 0,
+      })}
+    />
+  )
+}
+
+type DirectCostTableProps = {
+  rows: EventDirectCost[]
+  budgetLines: BudgetLine[]
+  onRowsChange?: (rows: EventDirectCost[]) => void
+  action?: ReactNode
+}
+
+export function EventDirectCostTable({ rows, budgetLines, onRowsChange, action }: DirectCostTableProps) {
+  const costCategories = useCollection("costCategories")
+  const budgetOptions: Option[] = budgetLines.map((line) => ({
+    label: [costCategories.find((category) => category.id === line.categoryId)?.name, line.description]
+      .filter(Boolean)
+      .join(" — ") || line.id,
+    value: line.id,
+  }))
+  const columns: EditableTableColumn<EventDirectCost>[] = [
+    {
+      id: "date",
+      header: "Date",
+      icon: CalendarDays,
+      width: "w-32",
+      cell: (row, update) => (
+        <EditableDateCell value={row.date} onChange={(value) => update({ date: value })} />
+      ),
+    },
+    {
+      id: "budgetLine",
+      header: "Budget Line",
+      icon: Receipt,
+      width: "w-56",
+      cell: (row, update) => (
+        <EditableSelectCell
+          value={row.budgetLineId}
+          onValueChange={(value) => update({ budgetLineId: value })}
+          options={budgetOptions}
+          placeholder="Pilih budget line"
+        />
+      ),
+    },
+    {
+      id: "description",
+      header: "Description",
+      icon: Type,
+      width: "w-56",
+      cell: (row, update) => (
+        <EditableTextCell value={row.description} onChange={(value) => update({ description: value })} />
+      ),
+    },
+    {
+      id: "amount",
+      header: "Nominal",
+      icon: Wallet,
+      width: "w-36",
+      align: "right",
+      cell: (row, update) => (
+        <EditableCurrencyCell value={row.amount} onChange={(value) => update({ amount: value })} />
+      ),
+    },
+  ]
+
+  return (
+    <EditableTable
+      rows={rows}
+      getRowId={(row) => row.id}
+      columns={columns}
+      onRowsChange={onRowsChange}
+      action={action}
+      title="Direct Cost"
+      minWidth="860px"
+      addLabel="Add Direct Cost"
+      deleteLabel={(row) => row.description}
+      createRow={() => ({
+        id: `dc${Date.now()}`,
+        date: new Date().toISOString().slice(0, 10),
+        budgetLineId: budgetLines[0]?.id ?? "",
+        description: "Biaya baru",
         amount: 0,
       })}
     />

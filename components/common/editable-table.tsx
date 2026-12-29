@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { getStatusMeta } from "@/components/common/status-badge"
 import { Badge, type BadgeVariant } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Select,
   SelectContent,
@@ -50,6 +52,7 @@ export type EditableTableProps<T> = {
   addLabel?: string
   deleteLabel?: (row: T) => string
   showDelete?: boolean
+  deleteBlockedBy?: (row: T) => string | undefined
   minWidth?: string
   className?: string
   emptyMessage?: string
@@ -295,6 +298,7 @@ export function EditableTable<T>({
   addLabel = "Add Item",
   deleteLabel,
   showDelete = true,
+  deleteBlockedBy,
   minWidth = "960px",
   className,
   emptyMessage = "No items yet.",
@@ -320,7 +324,9 @@ export function EditableTable<T>({
   }
 
   const deleteRow = (id: string) => {
-    commit(items.filter((row) => getRowId(row) !== id))
+    const row = items.find((item) => getRowId(item) === id)
+    if (row && deleteBlockedBy?.(row)) return
+    commit(items.filter((item) => getRowId(item) !== id))
   }
 
   const addRow = () => {
@@ -395,6 +401,7 @@ export function EditableTable<T>({
               items.map((row) => {
                 const rowId = getRowId(row)
                 const update = (patch: Partial<T>) => updateRow(rowId, patch)
+                const blocked = deleteBlockedBy?.(row)
                 return (
                   <TableRow key={rowId} className="hover:bg-transparent">
                     {columns.map((column) => (
@@ -410,17 +417,30 @@ export function EditableTable<T>({
                     ))}
                     {showDelete && (
                       <TableCell className="border-b p-0 text-center">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Delete ${deleteLabel ? deleteLabel(row) : "row"
-                            }`}
-                          onClick={() => deleteRow(rowId)}
-                          className="size-7 text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger render={<span className="inline-flex" />}>
+                            <ConfirmDeleteDialog
+                              disabled={!!blocked}
+                              title={`Hapus ${deleteLabel ? deleteLabel(row) : "baris ini"}?`}
+                              description="Baris ini akan dihapus dari tabel dan tidak bisa dikembalikan."
+                              onConfirm={() => deleteRow(rowId)}
+                              trigger={
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Delete ${deleteLabel ? deleteLabel(row) : "row"
+                                    }`}
+                                  disabled={!!blocked}
+                                  className="size-7 text-muted-foreground hover:text-destructive"
+                                >
+                                  <Trash2 />
+                                </Button>
+                              }
+                            />
+                          </TooltipTrigger>
+                          {blocked && <TooltipContent>{blocked}</TooltipContent>}
+                        </Tooltip>
                       </TableCell>
                     )}
                   </TableRow>

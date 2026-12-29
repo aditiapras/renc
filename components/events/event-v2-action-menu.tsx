@@ -1,15 +1,14 @@
 "use client"
 
 import * as React from "react"
-import {
-  CheckCircle2,
-  Lock,
-  MoreHorizontal,
-  Pencil,
-  XCircle,
-} from "lucide-react"
+import { MoreHorizontal, Pencil } from "lucide-react"
 
-import { EventFormSheet, runStageAction, type StageKey } from "@/components/forms/forms"
+import {
+  EventFormSheet,
+  runStageAction,
+  stageActionsFor,
+  type StageKey,
+} from "@/components/forms/forms"
 import { SchemaFormDialog } from "@/components/forms/schema-form"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,49 +17,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useCollection } from "@/lib/store"
 
 type ActionKey = "edit" | StageKey
-
-const stageDialogs: Array<{
-  key: StageKey
-  label: string
-  title: string
-  description: string
-  icon: React.ElementType
-}> = [
-  {
-    key: "confirm",
-    label: "Confirm Contract",
-    title: "Confirm Contract",
-    description:
-      "Selling price and cost target will be locked as the contract version.",
-    icon: CheckCircle2,
-  },
-  {
-    key: "complete",
-    label: "Complete Service",
-    title: "Complete Service",
-    description:
-      "Revenue is recognized and WIP moves to COGS under policy.",
-    icon: CheckCircle2,
-  },
-  {
-    key: "closeReview",
-    label: "Close Cost Review",
-    title: "Close Cost Review",
-    description:
-      "Event costing is locked once cost review is complete.",
-    icon: Lock,
-  },
-  {
-    key: "cancel",
-    label: "Cancel Event (DP Forfeited)",
-    title: "Cancel Event (DP Forfeited)",
-    description:
-      "Reservations are released, the deposit is recognized as cancellation revenue, and forfeited WIP costs are expensed separately.",
-    icon: XCircle,
-  },
-]
 
 export function EventV2ActionMenu({
   eventId,
@@ -69,6 +28,8 @@ export function EventV2ActionMenu({
   eventId: string
   initialValues: Record<string, string>
 }) {
+  const events = useCollection("events")
+  const stageDialogs = stageActionsFor(events.find((item) => item.id === eventId))
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [active, setActive] = React.useState<ActionKey | null>(null)
 

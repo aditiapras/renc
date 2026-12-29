@@ -21,6 +21,7 @@ import {
   Wallet,
   Wrench,
   XCircle,
+  Undo2,
 } from "lucide-react"
 
 import {
@@ -448,7 +449,15 @@ function StageConfirm({
   )
 }
 
-export type StageKey = "confirm" | "complete" | "closeReview" | "cancel"
+export type StageKey =
+  | "confirm"
+  | "undoConfirm"
+  | "complete"
+  | "undoComplete"
+  | "closeReview"
+  | "reopenReview"
+  | "cancel"
+  | "undoCancel"
 
 export function runStageAction(key: StageKey, eventId: string, note: string) {
   const logActivity = (title: string) => ({
@@ -459,20 +468,41 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
     actor: "Event Admin",
   })
   patchEvent(eventId, (event) => {
+    const before = event.operationalStatus
     if (key === "confirm") {
       return {
         ...event,
         operationalStatus: "Confirmed",
+        statusBeforeStage: before,
         activities: [...event.activities, logActivity("Kontrak dikonfirmasi")],
+      }
+    }
+    if (key === "undoConfirm") {
+      return {
+        ...event,
+        operationalStatus: event.statusBeforeStage ?? "Inquiry",
+        statusBeforeStage: undefined,
+        activities: [...event.activities, logActivity("Konfirmasi kontrak dibatalkan")],
       }
     }
     if (key === "complete") {
       return {
         ...event,
         operationalStatus: "Completed",
+        statusBeforeStage: before,
         recognizedRevenue: event.contractVersions.at(-1)?.netValue ?? event.contractValue,
         actualHpp: eventActual(event, getDbSnapshot().assetUsages, getDbSnapshot().rentalOrders),
         activities: [...event.activities, logActivity("Jasa selesai")],
+      }
+    }
+    if (key === "undoComplete") {
+      return {
+        ...event,
+        operationalStatus: event.statusBeforeStage ?? "Confirmed",
+        statusBeforeStage: undefined,
+        recognizedRevenue: 0,
+        actualHpp: 0,
+        activities: [...event.activities, logActivity("Jasa selesai dibatalkan")],
       }
     }
     if (key === "closeReview") {
@@ -482,13 +512,113 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
         activities: [...event.activities, logActivity("Review biaya ditutup")],
       }
     }
+    if (key === "reopenReview") {
+      return {
+        ...event,
+        costReviewStatus: "Needs Review",
+        activities: [...event.activities, logActivity("Review biaya dibuka kembali")],
+      }
+    }
+    if (key === "cancel") {
+      return {
+        ...event,
+        operationalStatus: "Cancelled",
+        statusBeforeStage: before,
+        cancellationRevenue: event.dpReceived,
+        activities: [...event.activities, logActivity("Event dibatalkan (DP hangus)")],
+      }
+    }
     return {
       ...event,
-      operationalStatus: "Cancelled",
-      cancellationRevenue: event.dpReceived,
-      activities: [...event.activities, logActivity("Event dibatalkan (DP hangus)")],
+      operationalStatus: event.statusBeforeStage ?? "Inquiry",
+      statusBeforeStage: undefined,
+      cancellationRevenue: undefined,
+      activities: [...event.activities, logActivity("Pembatalan event dibatalkan")],
     }
   })
+}
+
+export type StageAction = {
+  key: StageKey
+  label: string
+  title: string
+  description: string
+  icon: React.ElementType
+}
+
+export function stageActionsFor(event: EventRecord | undefined): StageAction[] {
+  if (!event) return []
+  const actions: StageAction[] = []
+  if (event.operationalStatus === "Inquiry") {
+    actions.push({
+      key: "confirm",
+      label: "Confirm Contract",
+      title: "Confirm Contract",
+      description: "Selling price and cost target will be locked as the contract version.",
+      icon: CheckCircle2,
+    })
+  }
+  if (event.operationalStatus === "Confirmed") {
+    actions.push({
+      key: "undoConfirm",
+      label: "Undo Confirm Contract",
+      title: "Undo Confirm Contract",
+      description: "Event kembali ke status Inquiry. Riwayat tetap tercatat.",
+      icon: Undo2,
+    })
+  }
+  if (event.operationalStatus === "Completed") {
+    actions.push({
+      key: "undoComplete",
+      label: "Undo Complete Service",
+      title: "Undo Complete Service",
+      description: "Pendapatan dan HPP yang diakui dikosongkan, dan event kembali ke status sebelum jasa selesai.",
+      icon: Undo2,
+    })
+  } else if (event.operationalStatus !== "Cancelled") {
+    actions.push({
+      key: "complete",
+      label: "Complete Service",
+      title: "Complete Service",
+      description: "Revenue is recognized and WIP moves to COGS under policy.",
+      icon: CheckCircle2,
+    })
+  }
+  if (event.costReviewStatus === "Closed") {
+    actions.push({
+      key: "reopenReview",
+      label: "Reopen Cost Review",
+      title: "Reopen Cost Review",
+      description: "Review biaya dibuka kembali dan status kembali menjadi Needs Review.",
+      icon: Undo2,
+    })
+  } else {
+    actions.push({
+      key: "closeReview",
+      label: "Close Cost Review",
+      title: "Close Cost Review",
+      description: "Event costing is locked once cost review is complete.",
+      icon: Lock,
+    })
+  }
+  if (event.operationalStatus === "Cancelled") {
+    actions.push({
+      key: "undoCancel",
+      label: "Undo Cancel Event",
+      title: "Undo Cancel Event",
+      description: "Event kembali ke status sebelum dibatalkan, dan pendapatan pembatalan dihapus.",
+      icon: Undo2,
+    })
+  } else {
+    actions.push({
+      key: "cancel",
+      label: "Cancel Event (DP Forfeited)",
+      title: "Cancel Event (DP Forfeited)",
+      description: "Reservations are released, the deposit is recognized as cancellation revenue, and forfeited WIP costs are expensed separately.",
+      icon: XCircle,
+    })
+  }
+  return actions
 }
 
 export function EventStageActions({
@@ -498,44 +628,22 @@ export function EventStageActions({
   asMenuItems?: boolean
   eventId: string
 }) {
+  const events = useCollection("events")
+  const event = events.find((item) => item.id === eventId)
   return (
     <>
-      <StageConfirm
-        asMenuItem={asMenuItems}
-        icon={CheckCircle2}
-        label="Confirm Contract"
-        title="Confirm Contract"
-        description="Selling price and cost target will be locked as the contract version."
-        variant="secondary"
-        onConfirm={(note) => runStageAction("confirm", eventId, note)}
-      />
-      <StageConfirm
-        asMenuItem={asMenuItems}
-        icon={CheckCircle2}
-        label="Complete Service"
-        title="Complete Service"
-        description="Revenue is recognized and WIP moves to COGS under policy."
-        variant="secondary"
-        onConfirm={(note) => runStageAction("complete", eventId, note)}
-      />
-      <StageConfirm
-        asMenuItem={asMenuItems}
-        icon={Lock}
-        label="Close Cost Review"
-        title="Close Cost Review"
-        description="Event costing is locked once cost review is complete."
-        variant="secondary"
-        onConfirm={(note) => runStageAction("closeReview", eventId, note)}
-      />
-      <StageConfirm
-        asMenuItem={asMenuItems}
-        icon={XCircle}
-        label="Cancel Event (DP Forfeited)"
-        title="Cancel Event (DP Forfeited)"
-        description="Reservations are released, the deposit is recognized as cancellation revenue, and forfeited WIP costs are expensed separately."
-        variant="secondary"
-        onConfirm={(note) => runStageAction("cancel", eventId, note)}
-      />
+      {stageActionsFor(event).map((action) => (
+        <StageConfirm
+          key={action.key}
+          asMenuItem={asMenuItems}
+          icon={action.icon}
+          label={action.label}
+          title={action.title}
+          description={action.description}
+          variant="secondary"
+          onConfirm={(note) => runStageAction(action.key, eventId, note)}
+        />
+      ))}
     </>
   )
 }

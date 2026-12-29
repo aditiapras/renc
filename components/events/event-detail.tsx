@@ -26,15 +26,14 @@ import {
 import { Tag, Calendar } from "@keyline-icons/react/two-tone"
 
 import {
-  BudgetLineFormSheet,
   ContractFormSheet,
-  DirectCostFormSheet,
   EventFormSheet,
   EventStageActions,
   ConsumableFormSheet,
   PaymentFormDialog,
   RentalFormSheet,
 } from "@/components/forms/forms"
+import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog"
 import { SectionAction, SectionHeader } from "@/components/common/section-header"
 import {
   applyAssetUsageCosts,
@@ -44,7 +43,8 @@ import {
   markConflicts,
 } from "@/lib/event-costing"
 import { EventAssetTable } from "@/components/events/event-asset-table"
-import { EventConsumableTable } from "@/components/events/event-item-tables"
+import { EventBudgetTable } from "@/components/events/event-budget-table"
+import { EventConsumableTable, EventDirectCostTable } from "@/components/events/event-item-tables"
 import { EventV2ActionMenu } from "@/components/events/event-v2-action-menu"
 import { EventV2Tabs } from "@/components/events/event-v2-tabs"
 import { SimpleTable } from "@/components/common/simple-table"
@@ -193,9 +193,14 @@ export function EventDetailView({
   const totalActual = actualTotal
 
   const eventRentals = rentalOrders.filter((order) => order.eventId === event.id)
-  const deleteRental = (id: string) => {
-    if (!window.confirm("Hapus rental ini? Tindakan ini tidak bisa dibatalkan.")) return
+  const deleteRental = (id: string) =>
     updateCollection("rentalOrders", (rows) => rows.filter((row) => row.id !== id))
+  const deleteBlockedBy = (line: EventRecord["budgetLines"][number]) => {
+    const consumables = (event.consumables ?? []).filter((item) => item.budgetLineId === line.id).length
+    const directCosts = (event.directCosts ?? []).filter((item) => item.budgetLineId === line.id).length
+    const rentals = eventRentals.filter((order) => order.budgetLineId === line.id).length
+    if (consumables + directCosts + rentals === 0) return undefined
+    return "Tidak bisa dihapus karena budget ini sudah dipakai. Hapus dulu pengeluaran yang berkaitan dengan budget ini."
   }
   const eventInvoices = customerInvoices.filter(
     (invoice) => invoice.eventId === event.id
@@ -355,79 +360,17 @@ export function EventDetailView({
           }
         />
       </div>
-      <div className="flex flex-col gap-2">
-        <SectionHeader
-          title="Budget by Category"
-          action={
-            <BudgetLineFormSheet eventId={event.id}
-              trigger={
-                <SectionAction icon={Plus}>
-                  Add Budget Line
-                </SectionAction>
-              }
-            />
-          }
-        />
-        <SimpleTable
-          rows={budgetRows}
-          getRowKey={(row) => row.id}
-          columns={[
-            {
-              key: "category",
-              header: "Category",
-              cell: (row) =>
-                row.id === assetCostLineId
-                  ? "Pemakaian Aset"
-                  : categoryName(row.categoryId),
-            },
-            {
-              key: "description",
-              header: "Description",
-              cell: (row) => row.description,
-            },
-            {
-              key: "baseline",
-              header: "Baseline",
-              cell: (row) =>
-                row.id === assetCostLineId ? "-" : formatIDR(row.baselineAmount),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "revised",
-              header: "Revised",
-              cell: (row) =>
-                row.id === assetCostLineId ? "-" : formatIDR(row.revisedAmount),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "actual",
-              header: "Actual",
-              cell: (row) => formatIDR(actualOf(row)),
-              className: "text-right tabular-nums",
-            },
-            {
-              key: "variance",
-              header: "Variance",
-              cell: (row) => {
-                if (row.id === assetCostLineId) return "-"
-                const variance = actualOf(row) - row.baselineAmount
-                return (
-                  <span
-                    className={cn(
-                      "tabular-nums",
-                      variance > 0 ? "text-red-600" : "text-emerald-600"
-                    )}
-                  >
-                    {variance > 0 ? "+" : ""}
-                    {formatIDR(variance)}
-                  </span>
-                )
-              },
-              className: "text-right",
-            },
-          ]}
-        />
-      </div>
+      <EventBudgetTable
+        rows={event.budgetLines}
+        onRowsChange={(budgetLines) => patchEvent({ budgetLines })}
+        actualOf={(line) => budgetLineActual(line, event, rentalOrders)}
+        deleteBlockedBy={deleteBlockedBy}
+      />
+      {assetCost > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Biaya pemakaian aset sendiri sebesar {formatIDR(assetCost)} langsung masuk HPP dan tidak ada di tabel ini.
+        </p>
+      )}
     </div>
   )
 
@@ -486,15 +429,21 @@ export function EventDetailView({
               key: "actions",
               header: "Aksi",
               cell: (row) => (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Hapus rental"
-                  onClick={() => deleteRental(row.id)}
-                >
-                  <Trash2 />
-                </Button>
+                <ConfirmDeleteDialog
+                  title="Hapus rental ini?"
+                  description="Rental ini akan dihapus dan biayanya hilang dari perhitungan budget terkait. Tindakan ini tidak bisa dibatalkan."
+                  onConfirm={() => deleteRental(row.id)}
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Hapus rental"
+                    >
+                      <Trash2 />
+                    </Button>
+                  }
+                />
               ),
             },
           ]}
@@ -542,18 +491,7 @@ export function EventDetailView({
         </AlertDescription>
       </Alert>
       <div className="flex flex-col gap-2">
-        <SectionHeader
-          title="Direct Cost Details"
-          action={
-            <DirectCostFormSheet eventId={event.id}
-              trigger={
-                <SectionAction icon={Plus}>
-                  Record Direct Cost
-                </SectionAction>
-              }
-            />
-          }
-        />
+        <SectionHeader title="COGS per Budget Line" />
         <SimpleTable
           rows={budgetRows}
           getRowKey={(row) => row.id}
@@ -593,6 +531,11 @@ export function EventDetailView({
           ]}
         />
       </div>
+      <EventDirectCostTable
+        rows={event.directCosts ?? []}
+        budgetLines={event.budgetLines}
+        onRowsChange={(directCosts) => patchEvent({ directCosts })}
+      />
     </div>
   )
 

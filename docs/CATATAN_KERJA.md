@@ -109,6 +109,13 @@ Keputusan user: semua pengeluaran per event harus menempel ke budget line agar t
 - **Tab Budget & Actuals & COGS**: bila event punya usage aset, ditambahkan baris sintetis **"Pemakaian Aset"** (Budget/Revised/Variance "-", Actual = `eventAssetCost`) agar total Actual COGS sama dengan jumlah baris tabel.
 - **Kategori biaya**: Jasa Florist = C02 (group service), bukan Rental. Rental Barang = C06 untuk sewa barang (tenda, kursi) dengan Pickup/Return Date.
 
+### 4.9 Edit dan hapus budget line serta direct cost
+- Tab Budget memakai `EventBudgetTable` (tabel editable). Kolom Actual dan Variance dihitung dari `budgetLineActual` dan tidak bisa diketik.
+- Hapus budget line diblokir bila masih dipakai consumable, direct cost, atau rental. Tombol hapus nonaktif dan tooltip menyebut jumlah entri yang menempel. Tidak ada cascade delete. Aturan ini lewat prop `deleteBlockedBy` di `EditableTable`.
+- Tab Actuals & COGS: ringkasan "COGS per Budget Line" (read-only), dan tabel `EventDirectCostTable` yang bisa diedit dan dihapus. Tombol Record Direct Cost tetap membuka form.
+- Biaya pemakaian aset sendiri ditampilkan sebagai catatan di bawah tabel Budget, bukan sebagai baris.
+- Belum diuji di browser.
+
 ---
 
 ## 5. Aturan bisnis yang disepakati
