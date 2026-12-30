@@ -47,13 +47,15 @@ import type {
   VendorCategory,
 } from "@/lib/dummy-data/types"
 import { formatIDR, formatLabel, QTY_SCALE } from "@/lib/format"
+import { getCashBalanceByAccount } from "@/lib/dummy-data/reports"
 import { parseCsv } from "@/lib/csv"
 import { applyAssetUsageCosts, eventActual, markConflicts, roundMoney } from "@/lib/event-costing"
 import { ACC, reverseJournalsFor } from "@/lib/journal"
+import { isPeriod, todayLocal } from "@/lib/period"
 import { createId, getDbSnapshot, updateCollection, useCollection } from "@/lib/store"
 import { syncEventHpp } from "@/lib/event-hpp"
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => todayLocal()
 const num = (value?: string) => Number(value) || 0
 const text = (value?: string) => (value ?? "").trim()
 const yyyymm = () => today().slice(0, 7).replace("-", "")
@@ -168,24 +170,6 @@ function FormTrigger({
 
 type TriggerProps = { trigger?: React.ReactNode }
 
-function markPaidTerm(
-  terms: EventRecord["paymentTerms"],
-  _isDp: boolean,
-  totalPaid: number
-) {
-  let remaining = totalPaid
-  return terms.map((term) => {
-    if (remaining <= 0) return { ...term, status: "Unpaid" as const }
-    if (remaining >= term.amount) {
-      remaining -= term.amount
-      return { ...term, status: "Paid" as const }
-    }
-    const status = "Partial" as const
-    remaining = 0
-    return { ...term, status }
-  })
-}
-
 function eventIsRecognized(eventId: string) {
   return (getDbSnapshot().events.find((row) => row.id === eventId)?.recognizedRevenue ?? 0) > 0
 }
@@ -280,6 +264,8 @@ export function EventFormSheet({
             ? (editing?.contractValue ?? num(values.contractValue))
             : num(values.contractValue),
           budgetBaseline: num(values.budgetBaseline),
+          // BETA-037: target budget disimpan terpisah agar tidak tertimpa total baris.
+          budgetTarget: num(values.budgetBaseline) || undefined,
           notes: text(values.notes),
         }
         if (recordId) {
@@ -444,16 +430,14 @@ export function PaymentFormDialog({ trigger, eventId }: TriggerProps & { eventId
           cashFlowCategory: "operating",
         }
         updateCollection("cashTransactions", (rows) => [...rows, transaction])
-        patchEvent(eventId, (row) => {
-          const totalPaid = row.totalPaid + amount
-          return {
+        // BETA-023: totalPaid/paymentStatus/paymentTerms dihitung ulang dari kas
+        // oleh prepareDb; di sini hanya dpReceived yang ditulis manual.
+        if (isDp) {
+          patchEvent(eventId, (row) => ({
             ...row,
-            totalPaid,
-            dpReceived: isDp ? row.dpReceived + amount : row.dpReceived,
-            paymentStatus: totalPaid >= row.contractValue ? "Paid" : "Partial",
-            paymentTerms: markPaidTerm(row.paymentTerms, isDp, totalPaid),
-          }
-        })
+            dpReceived: row.dpReceived + amount,
+          }))
+        }
       }}
     />
   )
@@ -467,6 +451,8 @@ function StageConfirm({
   variant = "default",
   className,
   asMenuItem = false,
+  showDate = false,
+  defaultDate,
   onConfirm,
 }: {
   label: string
@@ -476,7 +462,9 @@ function StageConfirm({
   variant?: React.ComponentProps<typeof Button>["variant"]
   className?: string
   asMenuItem?: boolean
-  onConfirm: (note: string) => void
+  showDate?: boolean
+  defaultDate?: string
+  onConfirm: (note: string, actionDate?: string) => void
 }) {
   const Icon = icon
   return (
@@ -502,9 +490,20 @@ function StageConfirm({
           type: "textarea",
           placeholder: "Action note (optional)",
         },
+        ...(showDate
+          ? [
+              {
+                name: "actionDate",
+                label: "Tanggal Pengakuan / Pembatalan",
+                type: "date" as const,
+                required: true,
+                defaultValue: defaultDate,
+              },
+            ]
+          : []),
       ]}
       submitLabel="Confirm"
-      onSubmit={(values) => onConfirm(text(values.note))}
+      onSubmit={(values) => onConfirm(text(values.note), values.actionDate || undefined)}
     />
   )
 }
@@ -519,7 +518,71 @@ export type StageKey =
   | "cancel"
   | "undoCancel"
 
-export function runStageAction(key: StageKey, eventId: string, note: string) {
+// BETA-034: event batal melepas rental (prepareDb menormalkan status), tetapi deposit
+// vendor yang masih "held" harus diselesaikan — refund penuh ke kas, idempoten.
+function settleCancelledEventRentalDeposits(eventId: string, actionDate?: string) {
+  const snapshot = getDbSnapshot()
+  const event = snapshot.events.find((row) => row.id === eventId)
+  const refundDate = actionDate || event?.eventDate || todayLocal()
+  const held = snapshot.rentalOrders.filter(
+    (order) => order.eventId === eventId && order.deposit > 0 && order.depositStatus === "held"
+  )
+  if (held.length === 0) return
+  const accountId = snapshot.cashAccounts[0]?.id ?? "cashbca"
+  const refunds: CashTransaction[] = []
+  for (const order of held) {
+    const paid = snapshot.cashTransactions
+      .filter(
+        (tx) =>
+          tx.status === "posted" &&
+          tx.type === "payment" &&
+          tx.description === `Deposit rental ${order.number}`
+      )
+      .reduce((total, tx) => total + tx.amount, 0)
+    const alreadyRefunded = snapshot.cashTransactions
+      .filter(
+        (tx) =>
+          tx.status === "posted" &&
+          tx.type === "receipt" &&
+          tx.description === `Pengembalian deposit rental ${order.number}`
+      )
+      .reduce((total, tx) => total + tx.amount, 0)
+    const refund = Math.max(0, Math.min(order.deposit, paid) - alreadyRefunded)
+    updateCollection("rentalOrders", (rows) =>
+      rows.map((row) =>
+        row.id === order.id
+          ? {
+              ...row,
+              status: "returned" as const,
+              returnDate: refundDate,
+              depositStatus: "returned" as const,
+              returnNotes: "Deposit dikembalikan otomatis karena event dibatalkan",
+            }
+          : row
+      )
+    )
+    if (refund > 0) {
+      refunds.push({
+        id: createId("cash"),
+        date: refundDate,
+        type: "receipt",
+        accountId,
+        amount: refund,
+        description: `Pengembalian deposit rental ${order.number}`,
+        vendorId: order.vendorId,
+        eventId: order.eventId,
+        status: "posted",
+        cashFlowCategory: "operating",
+      })
+    }
+  }
+  if (refunds.length > 0) {
+    updateCollection("cashTransactions", (rows) => [...rows, ...refunds])
+  }
+  syncEventHpp(eventId)
+}
+
+export function runStageAction(key: StageKey, eventId: string, note: string, actionDate?: string) {
   const logActivity = (title: string) => ({
     id: createId("act"),
     date: today(),
@@ -554,7 +617,7 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
         operationalStatus: "Completed",
         statusBeforeStage: before,
         recognizedRevenue: contractValue,
-        recognizedDate: today(),
+        recognizedDate: actionDate || event.eventDate || today(),
         actualHpp: hpp,
         activities: [...event.activities, logActivity("Jasa selesai")],
       }
@@ -589,7 +652,7 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
         ...event,
         operationalStatus: "Cancelled",
         statusBeforeStage: before,
-        cancelledDate: today(),
+        cancelledDate: actionDate || event.eventDate || today(),
         cancellationRevenue: event.dpReceived,
         recognizedRevenue: event.recognizedRevenue > 0 ? 0 : event.recognizedRevenue,
         recognizedDate: undefined,
@@ -605,6 +668,9 @@ export function runStageAction(key: StageKey, eventId: string, note: string) {
       activities: [...event.activities, logActivity("Pembatalan event dibatalkan")],
     }
   })
+  if (key === "cancel") {
+    settleCancelledEventRentalDeposits(eventId, actionDate)
+  }
 }
 
 export type StageAction = {
@@ -710,7 +776,9 @@ export function EventStageActions({
           title={action.title}
           description={action.description}
           variant="secondary"
-          onConfirm={(note) => runStageAction(action.key, eventId, note)}
+          showDate={action.key === "complete" || action.key === "cancel"}
+          defaultDate={event?.eventDate}
+          onConfirm={(note, actionDate) => runStageAction(action.key, eventId, note, actionDate)}
         />
       ))}
     </>
@@ -794,8 +862,29 @@ export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { event
       ]}
       submitLabel="Save Consumable"
       onSubmit={(values) => {
-        const id = createId("cons")
         const amount = num(values.amount)
+        // BETA-029: nominal harus > 0; negatif/nol tidak disimpan.
+        if (amount <= 0) {
+          window.alert("Nominal consumable harus lebih dari 0.")
+          return false
+        }
+        const id = createId("cons")
+        // BETA-031: peringatkan bila consumable identik (nama+tanggal+nominal) sudah ada.
+        const name = text(values.name)
+        const duplicate = (event?.consumables ?? []).some(
+          (item) =>
+            item.name.trim().toLowerCase() === name.toLowerCase() &&
+            item.date === values.date &&
+            Math.abs(item.amount - amount) < 0.005
+        )
+        if (
+          duplicate &&
+          !window.confirm(
+            `Consumable "${name}" dengan tanggal dan nominal yang sama sudah ada. Tetap simpan?`
+          )
+        ) {
+          return false
+        }
         patchEvent(eventId, (row) => ({
           ...row,
           consumables: [
@@ -805,7 +894,7 @@ export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { event
               date: values.date,
               budgetLineId: values.budgetLineId,
               category: text(values.category),
-              name: text(values.name),
+              name,
               qty: num(values.qty),
               unit: text(values.unit),
               amount,
@@ -855,8 +944,13 @@ export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { event
       ]}
       submitLabel="Save Cost"
       onSubmit={(values) => {
-        const id = createId("dc")
         const amount = num(values.amount)
+        // BETA-029: nominal harus > 0; negatif/nol tidak disimpan.
+        if (amount <= 0) {
+          window.alert("Nominal direct cost harus lebih dari 0.")
+          return false
+        }
+        const id = createId("dc")
         patchEvent(eventId, (event) => ({
           ...event,
           directCosts: [
@@ -1134,6 +1228,8 @@ export function RentalReturnSheet({ trigger, rentalId }: TriggerProps & { rental
       onSubmit={(values) => {
         const snapshot = getDbSnapshot()
         const rental = snapshot.rentalOrders.find((row) => row.id === rentalId)
+        // BETA-024: retur hanya boleh sekali; mencegah refund deposit dobel.
+        if (!rental || rental.status === "returned" || rental.returnDate) return
         const deduction = num(values.deduction)
         const depositStatus = deduction > 0
           ? ("deducted" as const)
@@ -1163,7 +1259,15 @@ export function RentalReturnSheet({ trigger, rentalId }: TriggerProps & { rental
                 tx.description === `Deposit rental ${rental.number}`
             )
             .reduce((total, tx) => total + tx.amount, 0)
-          const refund = Math.max(0, Math.min(rental.deposit, depositPaid) - deduction)
+          const alreadyRefunded = snapshot.cashTransactions
+            .filter(
+              (tx) =>
+                tx.status === "posted" &&
+                tx.type === "receipt" &&
+                tx.description === `Pengembalian deposit rental ${rental.number}`
+            )
+            .reduce((total, tx) => total + tx.amount, 0)
+          const refund = Math.max(0, Math.min(rental.deposit, depositPaid) - deduction - alreadyRefunded)
           if (refund > 0) {
             updateCollection("cashTransactions", (rows) => [
               ...rows,
@@ -1486,6 +1590,7 @@ export function VendorPaymentDialog({
           label: "Rekening Sumber",
           type: "select",
           options: options.cashAccountOptions,
+          required: true,
         },
         { name: "reference", label: "Referensi", placeholder: "No. transfer / bukti bayar" },
         { name: "notes", label: "Catatan", type: "textarea", span: 2 },
@@ -1495,7 +1600,27 @@ export function VendorPaymentDialog({
         const snapshot = getDbSnapshot()
         const bill = snapshot.vendorBills.find((row) => row.id === values.billId)
         const amount = num(values.amount) || (bill ? bill.amount - bill.paidAmount : 0)
-        if (!bill || amount <= 0) return
+        if (!bill || amount <= 0) {
+          window.alert("Pilih tagihan vendor dan nominal pembayaran yang valid.")
+          return false
+        }
+        // BETA-038: rekening wajib dipilih; saldo tidak boleh minus tanpa konfirmasi.
+        const accountId = values.accountId
+        if (!accountId) {
+          window.alert("Pilih rekening sumber pembayaran.")
+          return false
+        }
+        const balance =
+          getCashBalanceByAccount(snapshot, values.date).find(
+            (row) => row.account.id === accountId
+          )?.balance ?? 0
+        if (amount > balance) {
+          const account = snapshot.cashAccounts.find((row) => row.id === accountId)
+          const proceed = window.confirm(
+            `Saldo ${account?.name ?? "rekening"} per ${values.date} hanya ${formatIDR(balance)}. Tetap simpan pembayaran ${formatIDR(amount)}?`
+          )
+          if (!proceed) return false
+        }
         const vendorId = defaultVendorId ?? bill.vendorId
         const eventId = defaultEventId ?? bill.eventId
         const cashId = createId("cash")
@@ -1506,7 +1631,7 @@ export function VendorPaymentDialog({
             id: cashId,
             date: values.date,
             type: "payment",
-            accountId: values.accountId || snapshot.cashAccounts[0]?.id || "cashbca",
+            accountId,
             amount,
             description: `Bayar tagihan ${bill.number}`.trim(),
             counterparty: vendor?.name,
@@ -1916,6 +2041,17 @@ export function AssetFormSheet({
       columns={2}
       submitLabel="Save Asset"
       onSubmit={(values) => {
+        // BETA-030: kode aset harus unik (case-insensitive), kecuali record sendiri saat edit.
+        const code = text(values.code)
+        const duplicate = options.assets.some(
+          (asset) =>
+            asset.id !== recordId &&
+            asset.code.trim().toLowerCase() === code.toLowerCase()
+        )
+        if (duplicate) {
+          window.alert(`Kode aset "${code}" sudah dipakai.`)
+          return false
+        }
         if (recordId) {
           updateCollection("assets", (rows) =>
             rows.map((row) => (row.id === recordId ? assetRecordFrom(values, row) : row))
@@ -2116,10 +2252,21 @@ export function DepreciationDialog({ trigger }: TriggerProps) {
       ]}
       submitLabel="Run"
       onSubmit={(values) => {
+        if (!isPeriod(values.period)) {
+          window.alert("Format periode tidak valid (YYYY-MM).")
+          return false
+        }
+        const snapshot = getDbSnapshot()
+        // BETA-026: satu aset hanya boleh diposting sekali per periode (idempoten).
+        const postedAssetIds = new Set(
+          snapshot.depreciationEntries
+            .filter((entry) => entry.period === values.period)
+            .map((entry) => entry.assetId)
+        )
         const entries: DepreciationEntry[] = []
         updateCollection("assets", (rows) =>
           rows.map((asset) => {
-            if (asset.monthlyDepreciation <= 0) return asset
+            if (asset.monthlyDepreciation <= 0 || postedAssetIds.has(asset.id)) return asset
             const accumulatedDepreciation = Math.min(
               asset.accumulatedDepreciation + asset.monthlyDepreciation,
               asset.acquisitionCost - asset.residualValue
@@ -2139,6 +2286,10 @@ export function DepreciationDialog({ trigger }: TriggerProps) {
             }
           })
         )
+        if (entries.length === 0) {
+          window.alert("Semua aset sudah diposting untuk periode ini.")
+          return false
+        }
         updateCollection("depreciationEntries", (rows) => [...rows, ...entries])
       }}
     />

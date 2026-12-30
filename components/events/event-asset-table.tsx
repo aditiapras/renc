@@ -20,7 +20,9 @@ import {
 } from "@/components/common/editable-table"
 import type { AssetUsage } from "@/lib/dummy-data/types"
 import { Button } from "@/components/ui/button"
+import { SchemaFormDialog } from "@/components/forms/schema-form"
 import { formatIDR } from "@/lib/format"
+import { todayLocal } from "@/lib/period"
 import { useCollection } from "@/lib/store"
 
 type AssetTableProps = {
@@ -203,22 +205,27 @@ export function EventAssetTable({
     value: asset.id,
   }))
   // BETA-004: tanggal rencana default mengikuti tanggal event, bukan hari ini.
-  const fallbackStart = eventDate || new Date().toISOString().slice(0, 10)
-  const fallbackEnd = eventDate || new Date().toISOString().slice(0, 10)
+  const fallbackStart = eventDate || todayLocal()
+  const fallbackEnd = eventDate || todayLocal()
   const planStart = setupDate || fallbackStart
   const planEnd = teardownDate || fallbackEnd
 
-  const markAllReturned = () => {
+  // BETA-036: tanggal & kondisi diisi lewat dialog, bukan otomatis hari ini.
+  const markAllReturned = (returnDate: string, condition?: string) => {
     if (!onRowsChange) return
-    const today = new Date().toISOString().slice(0, 10)
     onRowsChange(
       rows.map((row) =>
         row.status === "returned"
           ? row
           : {
               ...row,
-              returnDate: row.returnDate ?? today,
+              returnDate: row.returnDate ?? returnDate,
               status: "returned" as const,
+              ...(condition
+                ? {
+                    conditionOnReturn: condition as AssetUsage["conditionOnReturn"],
+                  }
+                : {}),
             }
       )
     )
@@ -247,15 +254,44 @@ export function EventAssetTable({
               ({rows.length} baris)
             </span>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={markAllReturned}
-            disabled={!onRowsChange || rows.length === 0 || rows.every((row) => row.status === "returned")}
-          >
-            Tandai semua kembali
-          </Button>
+          <SchemaFormDialog
+            trigger={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={
+                  !onRowsChange ||
+                  rows.length === 0 ||
+                  rows.every((row) => row.status === "returned")
+                }
+              >
+                Tandai semua kembali
+              </Button>
+            }
+            title="Tandai semua aset kembali"
+            description="Isi tanggal kembali aktual dan kondisi untuk semua baris yang belum kembali."
+            fields={[
+              {
+                name: "returnDate",
+                label: "Tanggal Kembali",
+                type: "date",
+                required: true,
+                defaultValue: teardownDate || eventDate || todayLocal(),
+              },
+              {
+                name: "condition",
+                label: "Kondisi (opsional)",
+                type: "select",
+                options: conditionOptions,
+                placeholder: "Biarkan kondisi per baris",
+              },
+            ]}
+            submitLabel="Tandai kembali"
+            onSubmit={(values) =>
+              markAllReturned(values.returnDate || todayLocal(), values.condition || undefined)
+            }
+          />
         </div>
       }
       minWidth="1400px"

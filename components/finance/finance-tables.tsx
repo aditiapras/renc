@@ -13,6 +13,7 @@ import {
   type DataTableFilter,
 } from "@/components/common/data-table"
 import { StatusBadge } from "@/components/common/status-badge"
+import { useReportPeriod } from "@/components/common/period-select"
 import { Badge } from "@/components/ui/badge"
 import type { CashTransaction, JournalEntry } from "@/lib/dummy-data/types"
 import { formatDate, formatIDR } from "@/lib/format"
@@ -89,16 +90,20 @@ const txColumns = txHelper.columns([
 export function FinanceTransactionsTable() {
   const cashTransactions = useCollection("cashTransactions")
   const cashAccounts = useCollection("cashAccounts")
+  // BETA-039: daftar transaksi mengikuti periode aktif di header (?period=).
+  const { period } = useReportPeriod()
   const rows = React.useMemo<TransactionRow[]>(
     () =>
-      cashTransactions.map((transaction) => ({
+      cashTransactions
+        .filter((transaction) => transaction.date.slice(0, 7) === period)
+        .map((transaction) => ({
         ...transaction,
         accountName: cashAccounts.find((account) => account.id === transaction.accountId)?.name ?? transaction.accountId,
         eventCode: transaction.eventId ?? "-",
         typeLabel: typeLabels[transaction.type],
         statusLabel: statusLabels[transaction.status],
       })),
-    [cashTransactions, cashAccounts]
+    [cashTransactions, cashAccounts, period]
   )
   const filters = React.useMemo<DataTableFilter[]>(
     () => [
@@ -206,11 +211,17 @@ export function JournalsTable() {
   const journalEntries = useCollection("journalEntries")
   const events = useCollection("events")
   const db = useDb()
+  // BETA-039: daftar jurnal mengikuti periode aktif di header (?period=).
+  const { period } = useReportPeriod()
   // Satu sumber: prepareDb(db) = jurnal manual + jurnal otomatis turunan transaksi.
   const effectiveEntries = React.useMemo(() => prepareDb(db).journalEntries, [db])
+  const periodEntries = React.useMemo(
+    () => effectiveEntries.filter((journal) => journal.period === period),
+    [effectiveEntries, period]
+  )
   const rows = React.useMemo<JournalRow[]>(
     () =>
-      [...effectiveEntries]
+      [...periodEntries]
         .sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number))
         .map((journal) => ({
           ...journal,
@@ -222,7 +233,7 @@ export function JournalsTable() {
             journal.eventId ??
             "-",
         })),
-    [effectiveEntries, events]
+    [periodEntries, events]
   )
   const totals = React.useMemo(
     () =>
@@ -240,7 +251,8 @@ export function JournalsTable() {
       {
         columnId: "period",
         label: "Periods",
-        options: Array.from(new Set(effectiveEntries.map((journal) => journal.period))).map(
+        // Opsi dibatasi periode header agar dropdown tidak bertentangan dengan daftar.
+        options: Array.from(new Set(periodEntries.map((journal) => journal.period))).map(
           (value) => ({ label: value, value })
         ),
       },
@@ -253,7 +265,7 @@ export function JournalsTable() {
         })),
       },
     ],
-    [effectiveEntries]
+    [periodEntries]
   )
 
   return (

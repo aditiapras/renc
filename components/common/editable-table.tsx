@@ -95,16 +95,29 @@ export function EditableCurrencyCell({
   onChange: (value: number) => void
   className?: string
 }) {
+  // BETA-029: input di-commit saat blur; tanda "-" ditolak dengan pesan,
+  // bukan diam-diam dibalik menjadi positif.
+  const [draft, setDraft] = React.useState<string | null>(null)
   return (
     <div className={cn("flex h-7 items-center px-2", className)}>
       <span className="mr-1 text-xs text-muted-foreground">Rp</span>
       <Input
         inputMode="numeric"
-        value={value ? new Intl.NumberFormat("id-ID").format(value) : ""}
+        value={draft ?? (value ? new Intl.NumberFormat("id-ID").format(value) : "")}
         placeholder="0"
-        onChange={(event) => {
-          const digits = event.target.value.replace(/\D/g, "")
-          onChange(digits ? Number(digits) : 0)
+        onFocus={() => setDraft(value ? String(value) : "")}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => {
+          if (draft === null) return
+          const digits = draft.replace(/\D/g, "")
+          if (draft.includes("-") && digits) {
+            window.alert("Nominal tidak boleh negatif.")
+            setDraft(null)
+            return
+          }
+          const next = digits ? Number(digits) : 0
+          if (next !== value) onChange(next)
+          setDraft(null)
         }}
         className="h-7 w-full border-0 bg-transparent px-0 text-right text-sm tabular-nums shadow-none focus-visible:ring-0"
       />

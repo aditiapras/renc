@@ -57,7 +57,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { updateCollection, useCollection } from "@/lib/store"
+import { getDbSnapshot, updateCollection, useCollection } from "@/lib/store"
 import type {
   AssetUsage,
   EventRecord,
@@ -199,6 +199,23 @@ export function EventDetailView({
 
   const eventRentals = rentalOrders.filter((order) => order.eventId === event.id)
   const deleteRental = (id: string) => {
+    const order = rentalOrders.find((row) => row.id === id)
+    // BETA-025: rental yang sudah dibayar tidak boleh dihapus — kas deposit dan
+    // pembayaran tagihan akan menjadi yatim. Selesaikan lewat Record Return.
+    const hasPayments = getDbSnapshot().cashTransactions.some(
+      (tx) =>
+        tx.status === "posted" &&
+        tx.type === "payment" &&
+        (tx.description === `Deposit rental ${order?.number}` ||
+          tx.description === `Bayar tagihan VB-${order?.number}` ||
+          tx.billId === `auto-vb:rental:${id}`)
+    )
+    if (hasPayments) {
+      window.alert(
+        "Rental sudah memiliki pembayaran (deposit/tagihan). Gunakan Record Return untuk penyelesaian, bukan hapus."
+      )
+      return
+    }
     updateCollection("rentalOrders", (rows) => rows.filter((row) => row.id !== id))
     syncEventHpp(event.id)
   }
@@ -450,7 +467,7 @@ export function EventDetailView({
               cell: (row) => (
                 <ConfirmDeleteDialog
                   title="Hapus rental ini?"
-                  description="Rental ini akan dihapus dan biayanya hilang dari perhitungan budget terkait. Tindakan ini tidak bisa dibatalkan."
+                  description="Rental tanpa pembayaran akan dihapus beserta tagihan & deposit turunannya. Rental yang sudah dibayar tidak bisa dihapus — gunakan Record Return."
                   onConfirm={() => deleteRental(row.id)}
                   trigger={
                     <Button
@@ -474,7 +491,15 @@ export function EventDetailView({
   const costingTab = (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-4">
-        <InfoStat label="Baseline Budget" value={formatCompactIDR(event.budgetBaseline)} />
+        <InfoStat
+          label="Baseline Budget"
+          value={formatCompactIDR(event.budgetBaseline)}
+          description={
+            event.budgetTarget != null
+              ? `Target ${formatCompactIDR(event.budgetTarget)}`
+              : undefined
+          }
+        />
         <InfoStat
           label="Actual COGS"
           value={formatCompactIDR(totalActual)}
@@ -500,6 +525,16 @@ export function EventDetailView({
           }
         />
       </div>
+      {event.budgetTarget != null && baselineTotal > event.budgetTarget && (
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>Baseline Budget terlampaui</AlertTitle>
+          <AlertDescription>
+            Total baseline budget lines {formatIDR(baselineTotal)} melebihi target
+            budget {formatIDR(event.budgetTarget)}.
+          </AlertDescription>
+        </Alert>
+      )}
       <Alert variant="info">
         <Info />
         <AlertTitle>Cost Separation</AlertTitle>
@@ -820,7 +855,7 @@ export function EventDetailView({
                   teardownDate: event.teardownDate,
                   venue: event.venue,
                   contractValue: String(event.contractValue),
-                  budgetBaseline: String(event.budgetBaseline),
+                  budgetBaseline: String(event.budgetTarget ?? event.budgetBaseline),
                   notes: event.notes ?? "",
                 }}
               />
@@ -1097,7 +1132,7 @@ export function EventDetailView({
               teardownDate: event.teardownDate,
               venue: event.venue,
               contractValue: String(event.contractValue),
-              budgetBaseline: String(event.budgetBaseline),
+              budgetBaseline: String(event.budgetTarget ?? event.budgetBaseline),
               notes: event.notes ?? "",
             }}
           />

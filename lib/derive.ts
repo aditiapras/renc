@@ -13,7 +13,7 @@ import type {
 } from "@/lib/dummy-data/types"
 import { defaultLedgerAccounts } from "@/lib/coa"
 import { applyAssetUsageCosts, eventActual, markConflicts } from "@/lib/event-costing"
-import { lastDayOfMonth, periodOf } from "@/lib/period"
+import { lastDayOfMonth, periodOf, todayLocal } from "@/lib/period"
 import type { Db } from "@/lib/store"
 
 /**
@@ -84,7 +84,7 @@ function normalizeDate(date: string | undefined, fallback: string) {
 }
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10)
+  return todayLocal()
 }
 
 export function isClosedPeriod(db: Db, period: string) {
@@ -164,7 +164,12 @@ function costAttributionDate(date: string | undefined, event: EventRecord) {
 
 function postedReceiptsForEvent(db: Db, eventId: string) {
   return db.cashTransactions.filter(
-    (tx) => tx.status === "posted" && tx.type === "receipt" && tx.eventId === eventId
+    (tx) =>
+      tx.status === "posted" &&
+      tx.type === "receipt" &&
+      tx.eventId === eventId &&
+      // Refund deposit vendor bukan pembayaran customer; jangan dihitung ke totalPaid/piutang.
+      !tx.description.startsWith("Pengembalian deposit")
   )
 }
 
@@ -392,15 +397,18 @@ export function deriveCustomerInvoices(db: Db): CustomerInvoice[] {
     const paid = Math.min(paidForEvent(db, event.id), amount)
     const status: CustomerInvoice["status"] =
       paid >= amount - 0.005 ? "paid" : paid > 0 ? "partial" : "unpaid"
+    const invoiceDate = eventRecognizedDate(event)
+    // Jatuh tempo invoice mengikuti termin terakhir (pelunasan); fallback tanggal event.
+    const termDueDate =
+      event.paymentTerms.at(-1)?.dueDate || event.eventDate || invoiceDate
     result.push({
       id: `${AUTO_INVOICE_PREFIX}${event.id}`,
       number: `INV-${event.code}`,
       eventId: event.id,
       customerId: event.customerId,
-      date: eventRecognizedDate(event),
-      // Jatuh tempo invoice mengikuti termin terakhir (pelunasan); fallback tanggal event.
-      dueDate:
-        event.paymentTerms.at(-1)?.dueDate || event.eventDate || eventRecognizedDate(event),
+      date: invoiceDate,
+      // BETA-028: jatuh tempo tidak boleh mendahului tanggal invoice (umur tagihan negatif).
+      dueDate: termDueDate < invoiceDate ? invoiceDate : termDueDate,
       amount,
       paidAmount: paid,
       status,
@@ -1054,16 +1062,12 @@ function earliestActivityDate(db: Db): string {
   return valid[0] ?? todayIso()
 }
 
-function paidForEventRaw(db: Db, eventId: string) {
-  return db.cashTransactions
-    .filter((tx) => tx.status === "posted" && tx.type === "receipt" && tx.eventId === eventId)
-    .reduce((total, tx) => total + tx.amount, 0)
-}
-
 /** Sinkronkan totalPaid, paymentStatus, dan status termin dari transaksi kas. */
 function withPaymentState(event: EventRecord, db: Db): EventRecord {
-  const fromCash = paidForEventRaw(db, event.id)
-  const totalPaid = Math.max(event.totalPaid, fromCash)
+  const fromCash = paidForEvent(db, event.id)
+  // BETA-023: kas adalah satu-satunya sumber kebenaran; nilai totalPaid tersimpan
+  // yang basi/dobel tidak lagi dipertahankan.
+  const totalPaid = fromCash
   let remaining = totalPaid
   const paymentTerms = event.paymentTerms.map((term) => {
     if (remaining <= 0) return { ...term, status: "Unpaid" as const }

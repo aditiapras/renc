@@ -29,7 +29,8 @@ export function EventV2ActionMenu({
   initialValues: Record<string, string>
 }) {
   const events = useCollection("events")
-  const stageDialogs = stageActionsFor(events.find((item) => item.id === eventId))
+  const event = events.find((item) => item.id === eventId)
+  const stageDialogs = stageActionsFor(event)
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [active, setActive] = React.useState<ActionKey | null>(null)
 
@@ -97,9 +98,22 @@ export function EventV2ActionMenu({
               type: "textarea",
               placeholder: "Action note (optional)",
             },
+            ...(dialog.key === "complete" || dialog.key === "cancel"
+              ? [
+                  {
+                    name: "actionDate",
+                    label: "Tanggal Pengakuan / Pembatalan",
+                    type: "date" as const,
+                    required: true,
+                    defaultValue: event?.eventDate,
+                  },
+                ]
+              : []),
           ]}
           submitLabel="Confirm"
-          onSubmit={(values) => runStageAction(dialog.key, eventId, values.note ?? "")}
+          onSubmit={(values) =>
+            runStageAction(dialog.key, eventId, values.note ?? "", values.actionDate || undefined)
+          }
         />
       ))}
     </>

@@ -29,7 +29,7 @@ import type {
   VendorBill,
   VendorDeposit,
 } from "@/lib/dummy-data/types"
-import { policy } from "@/lib/dummy-data/master"
+import { cashAccounts as defaultCashAccounts, policy } from "@/lib/dummy-data/master"
 import { defaultCostCategories, defaultLedgerAccounts } from "@/lib/coa"
 import { defaultItemCategories, defaultLocations, defaultUnits } from "@/lib/defaults"
 import { prepareDb } from "@/lib/derive"
@@ -43,7 +43,7 @@ const seed = {
   units: defaultUnits as Unit[],
   costCategories: defaultCostCategories as CostCategory[],
   itemCategories: defaultItemCategories as ItemCategory[],
-  cashAccounts: [] as CashAccount[],
+  cashAccounts: defaultCashAccounts as CashAccount[],
   ledgerAccounts: defaultLedgerAccounts as LedgerAccount[],
   events: [] as EventRecord[],
   assets: [] as AssetRecord[],
@@ -84,21 +84,24 @@ function restore(stored: Partial<Db>): Db {
   return merged as Db
 }
 
-function read(): Db {
-  if (typeof window === "undefined") return seed
-  if (cache) return cache
+function load(): Db {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const stored = raw ? restore(JSON.parse(raw) as Partial<Db>) : seed
     const prepared = prepareDb(stored)
-    cache = prepared
     if (raw) {
       const serialized = JSON.stringify(prepared)
       if (serialized !== raw) window.localStorage.setItem(STORAGE_KEY, serialized)
     }
+    return prepared
   } catch {
-    cache = seed
+    return seed
   }
+}
+
+function read(): Db {
+  if (typeof window === "undefined") return seed
+  if (!cache) cache = load()
   return cache
 }
 
@@ -117,7 +120,10 @@ export function updateCollection<K extends CollectionKey>(
   key: K,
   updater: (rows: Db[K]) => Db[K]
 ) {
-  const current = read()
+  // BETA-021: tulis selalu di atas data localStorage terbaru, bukan cache tab.
+  // Tanpa ini, tab dengan cache basi menulis ulang seluruh snapshot lama dan
+  // menghidupkan kembali data yang baru di-reset/diedit di tab lain.
+  const current = typeof window === "undefined" ? seed : load()
   const next = prepareDb({ ...current, [key]: updater(current[key]) })
   cache = next
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))

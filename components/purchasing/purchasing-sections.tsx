@@ -629,7 +629,7 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
           />
         </div>
         <div className="flex items-center gap-2">
-          <RentalReturnSheet rentalId={order.id} />
+          {order.status !== "returned" && <RentalReturnSheet rentalId={order.id} />}
           <Link
             href="/purchasing?tabs=rentals"
             className={buttonVariants({ variant: "outline" })}

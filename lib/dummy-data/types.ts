@@ -227,6 +227,8 @@ export interface EventRecord {
   postingStatus: PostingStatus
   contractValue: number
   budgetBaseline: number
+  // Target budget yang diinput user; budgetBaseline diturunkan = total baseline lines.
+  budgetTarget?: number
   actualHpp: number
   recognizedRevenue: number
   recognizedDate?: string

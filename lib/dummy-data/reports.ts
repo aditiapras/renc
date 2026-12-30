@@ -261,7 +261,11 @@ export function getCashProjection(db: Db, requestedAsOf?: string) {
   }
 }
 
-export function getEventSummary(db: Db, requestedPeriod?: string) {
+export function getEventSummary(
+  db: Db,
+  requestedPeriod?: string,
+  opts?: { eventBasis?: boolean }
+) {
   db = prepareDb(db)
   const period = requestedPeriod
   const events = period
@@ -272,7 +276,9 @@ export function getEventSummary(db: Db, requestedPeriod?: string) {
   )
   const totalContractValue = events.reduce((total, event) => total + event.contractValue, 0)
   const hasJournals = effectiveJournals(db).length > 0
-  const useJournals = hasJournals && !!period
+  // eventBasis: kartu = jumlah baris event di periode (konsisten dengan tabel By Event);
+  // default tetap basis jurnal untuk dashboard/laporan akuntansi.
+  const useJournals = !opts?.eventBasis && hasJournals && !!period
   const periodEvents = events.filter((event) => event.recognizedRevenue > 0)
   const recognizedRevenue = useJournals && period
     ? periodAmount(db, "accpendapatan", period)

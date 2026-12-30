@@ -53,7 +53,7 @@ export type SchemaFormProps = {
   title: string
   description?: string
   fields: FormFieldDef[]
-  onSubmit?: (values: Record<string, string>) => void
+  onSubmit?: (values: Record<string, string>) => void | false
   submitLabel?: string
   className?: string
   columns?: 1 | 2
@@ -169,7 +169,7 @@ function FormFields({
 
 function useSchemaFormState(
   fields: FormFieldDef[],
-  onSubmit?: (values: Record<string, string>) => void,
+  onSubmit?: (values: Record<string, string>) => void | false,
   initialValues?: Record<string, string>,
   controlledOpen?: boolean,
   controlledOnOpenChange?: (open: boolean) => void
@@ -194,7 +194,8 @@ function useSchemaFormState(
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSubmit?.(values)
+    // onSubmit boleh menolak penutupan dengan `return false` (validasi gagal).
+    if (onSubmit?.(values) === false) return
     setOpen(false)
     setValues(buildInitialValues(fields, initialValues))
   }

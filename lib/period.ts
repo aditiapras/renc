@@ -2,12 +2,24 @@ import type { Db } from "@/lib/store"
 
 const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
+const BUSINESS_TIME_ZONE = "Asia/Jakarta"
+
+/** Tanggal bisnis hari ini (YYYY-MM-DD) dalam zona waktu Asia/Jakarta, bukan UTC. */
+export function todayLocal(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+
 export function isPeriod(value: string | null | undefined): value is string {
   return !!value && PERIOD_PATTERN.test(value)
 }
 
 export function currentPeriod(): string {
-  return new Date().toISOString().slice(0, 7)
+  return todayLocal().slice(0, 7)
 }
 
 export function periodOf(date: string | undefined): string | undefined {

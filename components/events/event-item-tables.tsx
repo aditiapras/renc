@@ -25,6 +25,7 @@ import type {
   EventConsumable,
   EventDirectCost,
 } from "@/lib/dummy-data/types"
+import { todayLocal } from "@/lib/period"
 import { useCollection } from "@/lib/store"
 
 type ConsumableTableProps = {
@@ -165,7 +166,7 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
       deleteLabel={(row) => row.name || "barang baru"}
       createRow={() => ({
         id: `cons${Date.now()}`,
-        date: defaultDate || new Date().toISOString().slice(0, 10),
+        date: defaultDate || todayLocal(),
         budgetLineId: budgetLines[0]?.id ?? "",
         category: "",
         name: "",
@@ -256,7 +257,7 @@ export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsCha
       deleteLabel={(row) => row.description || "biaya baru"}
       createRow={() => ({
         id: `dc${Date.now()}`,
-        date: defaultDate || new Date().toISOString().slice(0, 10),
+        date: defaultDate || todayLocal(),
         budgetLineId: budgetLines[0]?.id ?? "",
         description: "",
         amount: 0,

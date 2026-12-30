@@ -59,7 +59,9 @@ export function ReportEventsSection() {
   const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
   const db = useDb()
   const { period } = useReportPeriod()
-  const summary = getEventSummary(db, period)
+  // BETA-027: kartu diringkas dari baris event yang sama dengan tabel (basis event,
+  // bukan jurnal) supaya tidak bertentangan satu sama lain.
+  const summary = getEventSummary(db, period, { eventBasis: true })
   const periodEvents = db.events.filter((event) => event.eventDate.slice(0, 7) === period)
 
   return (
@@ -129,7 +131,24 @@ export function ReportEventsSection() {
           {
             key: "contract",
             header: "Contract Value",
-            cell: (row) => formatIDR(row.contractValue),
+            cell: (row) => {
+              // BETA-035: kontrak yang direvisi setelah Completed membuat
+              // contractValue != recognizedRevenue — tandai selisihnya.
+              const revisionDelta =
+                row.operationalStatus === "Completed" && row.recognizedRevenue > 0
+                  ? row.contractValue - row.recognizedRevenue
+                  : 0
+              return (
+                <span className="inline-flex flex-col items-end gap-0.5">
+                  <span>{formatIDR(row.contractValue)}</span>
+                  {Math.abs(revisionDelta) > 0.5 && (
+                    <span className="text-xs text-amber-600 dark:text-amber-400">
+                      Revisi setelah selesai: selisih {formatIDR(revisionDelta)}
+                    </span>
+                  )}
+                </span>
+              )
+            },
             className: "text-right tabular-nums",
           },
           {
