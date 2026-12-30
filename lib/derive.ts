@@ -322,6 +322,37 @@ export function deriveVendorBills(db: Db): VendorBill[] {
     })
   }
 
+  // Receipt yang sudah ditagih vendor menghasilkan tagihan utang (BETA-046).
+  // Biaya & akrual ditangani jurnal receipt, jadi bill ini murni penagih:
+  // pembayaran lewat VendorPaymentDialog bekerja seperti bill biasa.
+  const receiptBillNumbers = new Set<string>()
+  for (const receipt of db.receipts) {
+    if (receipt.status !== "billed" || receipt.total <= 0) continue
+    const receiptDate = normalizeDate(receipt.date, todayIso())
+    const billDate =
+      receipt.billedDate && receipt.billedDate > receiptDate
+        ? receipt.billedDate
+        : receiptDate
+    const number = receipt.invoiceNumber?.trim() || `BIL-${receipt.number}`
+    if (storedManualNumbers.has(number) || receiptBillNumbers.has(number)) continue
+    receiptBillNumbers.add(number)
+    const id = `${AUTO_BILL_PREFIX}receipt:${receipt.id}`
+    const paid = Math.min(receipt.total, paidAmountForBill(db, id, number))
+    result.push({
+      id,
+      number,
+      vendorId: receipt.vendorId,
+      eventId: receipt.eventId,
+      date: billDate,
+      dueDate: addDays(billDate, 30),
+      amount: receipt.total,
+      paidAmount: paid,
+      status: billStatus(receipt.total, paid),
+      receiptId: receipt.id,
+      auto: true,
+    })
+  }
+
   return result
 }
 
@@ -653,16 +684,26 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
     }
   }
 
-  // 2b. Penerimaan vendor tanpa invoice (accrued) -> PDP / biaya akrual
+  // 2b. Penerimaan vendor tanpa invoice (accrued) -> PDP / biaya akrual.
+  // Receipt billed tetap membentuk jurnal biaya yang sama (biaya timbul saat
+  // penerimaan), ditambah reklasifikasi akrual -> utang vendor saat invoice datang.
   for (const receipt of db.receipts) {
-    if (receipt.status !== "accrued" || receipt.total <= 0) continue
+    if (
+      (receipt.status !== "accrued" && receipt.status !== "billed") ||
+      receipt.total <= 0
+    ) {
+      continue
+    }
     const receiptEvent = receipt.eventId ? eventsById.get(receipt.eventId) : undefined
     const receiptDate = normalizeDate(receipt.date, todayIso())
     add({
       sourceType: "inventory",
       sourceId: `receipt:${receipt.id}`,
       date: receiptEvent ? costAttributionDate(receiptDate, receiptEvent) : receiptDate,
-      description: `Penerimaan tanpa invoice ${receipt.number}`,
+      description:
+        receipt.status === "billed"
+          ? `Penerimaan ${receipt.number}${receipt.invoiceNumber ? ` — invoice ${receipt.invoiceNumber}` : ""}`
+          : `Penerimaan tanpa invoice ${receipt.number}`,
       eventId: receipt.eventId,
       lines: [
         {
@@ -673,6 +714,20 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
         { accountId: ACC.akrual, credit: receipt.total, description: "Biaya akrual" },
       ],
     })
+    if (receipt.status === "billed") {
+      const billDate = normalizeDate(receipt.billedDate, receiptDate)
+      add({
+        sourceType: "inventory",
+        sourceId: `receipt-billed:${receipt.id}`,
+        date: billDate > receiptDate ? billDate : receiptDate,
+        description: `Tagihan vendor untuk ${receipt.number}`,
+        eventId: receipt.eventId,
+        lines: [
+          { accountId: ACC.akrual, debit: receipt.total, description: "Akrual dilunasi tagihan" },
+          { accountId: ACC.utangVendor, credit: receipt.total, description: "Utang vendor" },
+        ],
+      })
+    }
   }
 
   // 3. Biaya eksternal event -> PDP / utang vendor
@@ -865,9 +920,24 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
     })
   }
 
-  // 6. Tagihan vendor manual (tanpa rental/direct/consumable)
+  // 6. Tagihan vendor manual (tanpa rental/direct/consumable/receipt)
+  const billedReceiptNumbers = new Set(
+    db.receipts
+      .filter((receipt) => receipt.status === "billed" && !!receipt.invoiceNumber?.trim())
+      .map((receipt) => receipt.invoiceNumber!.trim())
+  )
   for (const bill of preparedBills) {
-    if (bill.rentalOrderId || bill.directCostId || bill.consumableId) continue
+    if (
+      bill.rentalOrderId ||
+      bill.directCostId ||
+      bill.consumableId ||
+      bill.receiptId ||
+      billedReceiptNumbers.has(bill.number)
+    ) {
+      // Bill dari receipt billed: biaya sudah diakui jurnal receipt dan akrual
+      // sudah direklasifikasi ke 2200 — jangan debit biaya/utang dua kali.
+      continue
+    }
     if (bill.amount <= 0) continue
     add({
       sourceType: "inventory",
@@ -1109,16 +1179,43 @@ function withPaymentState(event: EventRecord, db: Db): EventRecord {
   // BETA-023: kas adalah satu-satunya sumber kebenaran; nilai totalPaid tersimpan
   // yang basi/dobel tidak lagi dipertahankan.
   const totalPaid = fromCash
+  // BETA-044: untuk event yang revenue-nya sudah diakui, status termin mengikuti
+  // termin kontrak saat pengakuan (recognizedTerms), bukan termin hasil revisi
+  // kontrak setelah selesai. Data lama tanpa snapshot: termin terakhir menampung
+  // selisih recognizedRevenue terhadap termin sebelumnya.
+  const recognized = event.recognizedRevenue > 0
+  const termBasis = recognized
+    ? event.recognizedTerms?.length
+      ? event.recognizedTerms
+      : event.paymentTerms.map((term, index, terms) =>
+          index === terms.length - 1
+            ? {
+                ...term,
+                amount: Math.max(
+                  0,
+                  round2(
+                    event.recognizedRevenue -
+                      terms.slice(0, -1).reduce((total, row) => total + row.amount, 0)
+                  )
+                ),
+              }
+            : term
+        )
+    : event.paymentTerms
   let remaining = totalPaid
-  const paymentTerms = event.paymentTerms.map((term) => {
-    if (remaining <= 0) return { ...term, status: "Unpaid" as const }
+  const basisStatuses = termBasis.map((term) => {
+    if (remaining <= 0) return "Unpaid" as const
     if (remaining >= term.amount - 0.005) {
       remaining -= term.amount
-      return { ...term, status: "Paid" as const }
+      return "Paid" as const
     }
     remaining = 0
-    return { ...term, status: "Partial" as const }
+    return "Partial" as const
   })
+  const paymentTerms = event.paymentTerms.map((term, index) => ({
+    ...term,
+    status: basisStatuses[index] ?? "Unpaid",
+  }))
   // BETA-044: patokan lunas = pendapatan yang diakui (bukan contractValue yang
   // bisa direvisi naik setelah Completed). Kontrak 250→280 jt dengan pembayaran
   // 250 jt tetap Paid; selisih revisi tidak menagih piutang fiktif.

@@ -35,7 +35,9 @@ export function eventAssetCost(event: EventRecord, assetUsages: AssetUsage[]) {
  * - potongan deposit rental yang sudah kembali (kerusakan) — didebit ke PDP lalu
  *   tersapu ke HPP/ WIP hangus, bukan overhead (BETA-040);
  * - receipt accrued (PO tanpa invoice) milik event — tetap di PDP sampai event
- *   diakui, lalu masuk HPP (BETA-046). Event belum selesai tidak berubah.
+ *   diakui, lalu masuk HPP (BETA-046). Receipt billed tetap dihitung: biayanya
+ *   sudah diakui saat penerimaan dan hanya liabilitasnya yang berpindah ke utang
+ *   vendor. Event belum selesai tidak berubah.
  */
 export function eventExtraCosts(
   event: EventRecord,
@@ -53,7 +55,9 @@ export function eventExtraCosts(
   const accrued = receipts
     .filter(
       (receipt) =>
-        receipt.eventId === event.id && receipt.status === "accrued" && receipt.total > 0
+        receipt.eventId === event.id &&
+        (receipt.status === "accrued" || receipt.status === "billed") &&
+        receipt.total > 0
     )
     .reduce((total, receipt) => total + roundMoney(receipt.total), 0)
   return roundMoney(deductions + accrued)

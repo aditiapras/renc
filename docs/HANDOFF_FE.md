@@ -54,3 +54,40 @@ Status per 30 Des 2026 (mode seri; BE sudah dikunci). Tidak ada commit/push. Dat
 - Cetak dokumen (BETA-014), CRM (BETA-015), field vendor tambahan (BETA-020) tetap di luar cakupan.
 - Uji BETA-036 memakai data sementara (WD002 Preparation + 2 usage) lalu dipulihkan; data owner tidak berubah.
 - Tombol Export mengunduh CSV per periode aktif di header; belum ada pilihan format lain.
+
+---
+
+## Test 5 — BETA-050 (Dashboard: dua angka margin)
+
+Status per 30 Des 2026 (mode seri, hanya FE). Tidak ada commit/push. Data test 5 di localStorage `renc:db:v1` tidak direset: 102.168 byte, hash `-1548810597`, 1 event, 86 aset, 62 jurnal.
+
+| Item | Status | Perubahan |
+|---|---|---|
+| BETA-050 baris "Gross margin" beda dengan badge | Selesai | `components/dashboard/dashboard-content.tsx`: `grossMarginPercent` kini dihitung dari `summary.events.recognizedRevenue` (bukan `totalContractValue`) dan baris "Gross margin" memakai `formatMargin(recognizedRevenue, recognizedHpp)` sehingga format & angka sama dengan badge ("24,2%"; "—" bila pendapatan 0, tanpa NaN). Kartu Gross Profit di tab Finance juga disamakan: label memakai `formatMargin(revenue, cogs)` (sebelumnya 24% vs badge 24,2%). Nilai Contract Value tetap Rp 80.000.000. |
+
+Catatan pemeriksaan rasio lain di file yang sama:
+- `activeContractPercent` (baris ~81) = kontrak aktif / total kontrak; label "Active event contracts" — memang rasio kontrak, dibiarkan.
+- `revenuePercent` (baris ~271) = pendapatan diakui / total kontrak; label "Recognized from contracts" — memang rasio pengakuan terhadap kontrak, dibiarkan.
+- `marginPercent` tab Finance (baris ~271) = laba kotor / pendapatan diakui, sudah benar; hanya formatnya disamakan.
+
+Verifikasi:
+- `tsc --noEmit -p .`: 4 error lama `.next/types/validator.ts`; tidak ada error di `app/`, `components/`, `lib/`.
+- Dashboard `/dashboard?period=2026-11` sebelum: badge "Margin 24,2%", "Gross margin 23%". Sesudah: badge "Margin 24,2%", "Gross margin 24,2%", Gross Profit Rp 18.117.056, Contract Value Rp 80.000.000. Tab Finance sesudah: "Margin 24,2% / Gross margin 24,2%".
+- Periode tanpa pendapatan (`/dashboard?period=2026-10`): badge "Margin —", "Gross margin —", Rp 0, tanpa NaN.
+- Laporan tidak berubah: P&L Nov Revenue Rp 75.000.000, HPP Rp 56.882.944, Gross Rp 18.117.056, Depreciation Rp 270.833, Net Rp 17.846.222; Neraca 30 Nov Rp 33.425.389 = Rp 850.000 + Rp 32.575.389; 62 jurnal Dr = Cr Rp 414.857.555,54; hash data tetap `-1548810597` (102.168 byte).
+
+---
+
+## Test 6 — BETA-051 (dialog hapus rental berbayar)
+
+Status per 30 Des 2026 (mode seri, hanya FE). Tidak ada commit/push. Data test 6 di localStorage `renc:db:v1` tidak direset: 103.398 byte, hash `-1962954436`, 1 event, 86 aset, 16 bill, 28 kas, 64 jurnal.
+
+| Item | Status | Perubahan |
+|---|---|---|
+| BETA-051 dialog konfirmasi muncul dulu untuk rental berbayar | Selesai | `components/common/confirm-delete-dialog.tsx`: prop opsional `onBeforeOpen?: () => boolean`; bila mengembalikan `false`, dialog tidak dibuka dan `onConfirm` tidak jalan. Komponen lain tidak terpengaruh karena prop opsional. `components/events/event-detail.tsx`: logika `rentalHasPayments(id)` dipakai bersama oleh tombol (`onBeforeOpen`) dan `deleteRental` (pengaman kedua). Klik hapus pada rental berbayar langsung `window.alert("Rental sudah memiliki pembayaran (deposit/tagihan). Gunakan Record Return untuk penyelesaian, bukan hapus.")` tanpa dialog. Rental tanpa pembayaran tetap membuka dialog konfirmasi dan terhapus. |
+
+Verifikasi:
+- `tsc --noEmit -p .`: 4 error lama `.next/types/validator.ts`; tidak ada error di `app/`, `components/`, `lib/`.
+- Uji browser `/events/WD001?tabs=items`: klik tombol hapus pada ketujuh rental (RO202612001–RO202612007, semuanya sudah dibayar) → masing-masing 1 alert penolakan, 0 dialog konfirmasi, rental tetap 7, bill 16, kas 28.
+- Uji rental tanpa pembayaran: disisipkan sementara `RO-TEST-NOPAY` (1 baris, total Rp 100.000) → klik hapus → dialog "Hapus rental ini?" muncul, klik "Hapus" → baris terhapus, rental kembali 7, bill 16, kas 28. Data dipulihkan dari snapshot: 103.398 byte, hash `-1962954436`.
+- Angka laporan tidak berubah: P&L Nov 75.000.000 / 56.882.944 / Net 17.846.222; Neraca 30 Nov 32.575.389 = 0 + 32.575.389; 64 jurnal Dr = Cr Rp 416.557.555,54.

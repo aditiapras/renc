@@ -232,6 +232,16 @@ export interface EventRecord {
   actualHpp: number
   recognizedRevenue: number
   recognizedDate?: string
+  /** Termin pada kontrak saat revenue diakui; status termin mengikuti ini, bukan termin hasil revisi setelah selesai (BETA-044). */
+  recognizedTerms?: PaymentTerm[]
+  /** Snapshot pengakuan sebelum cancel; dipulihkan Undo Cancel (BETA-049). */
+  recognitionBeforeCancel?: {
+    recognizedRevenue: number
+    recognizedDate?: string
+    actualHpp: number
+    dpReceived: number
+    recognizedTerms?: PaymentTerm[]
+  }
   cancelledDate?: string
   cancellationRevenue?: number
   dpReceived: number
@@ -442,6 +452,8 @@ export interface Receipt {
   total: number
   status: "received" | "accrued" | "billed"
   invoiceNumber?: string
+  /** Tanggal invoice vendor diterima; akrual 2300 dialihkan ke utang 2200 tanggal ini (BETA-046). */
+  billedDate?: string
 }
 
 export interface RentalItemLine {
@@ -547,6 +559,8 @@ export interface VendorBill {
   rentalOrderId?: string
   directCostId?: string
   consumableId?: string
+  /** Tagihan yang diturunkan dari receipt billed; biayanya sudah diakui lewat jurnal receipt (BETA-046). */
+  receiptId?: string
   auto?: boolean
 }
 

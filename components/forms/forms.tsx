@@ -810,6 +810,10 @@ export function runStageAction(key: StageKey, eventId: string, note: string, act
         recognizedRevenue: contractValue,
         recognizedDate: actionDate || event.eventDate || today(),
         actualHpp: hpp,
+        // BETA-044: bekukan termin kontrak saat pengakuan; revisi setelah selesai
+        // tidak boleh mengubah status termin yang sudah disepakati.
+        recognizedTerms: event.paymentTerms,
+        recognitionBeforeCancel: undefined,
         activities: [...event.activities, logActivity("Jasa selesai")],
       }
     }
@@ -821,6 +825,8 @@ export function runStageAction(key: StageKey, eventId: string, note: string, act
         recognizedRevenue: 0,
         recognizedDate: undefined,
         actualHpp: 0,
+        recognizedTerms: undefined,
+        recognitionBeforeCancel: undefined,
         activities: [...event.activities, logActivity("Jasa selesai dibatalkan")],
       }
     }
@@ -845,17 +851,36 @@ export function runStageAction(key: StageKey, eventId: string, note: string, act
         statusBeforeStage: before,
         cancelledDate: actionDate || event.eventDate || today(),
         cancellationRevenue: event.dpReceived,
-        recognizedRevenue: event.recognizedRevenue > 0 ? 0 : event.recognizedRevenue,
+        // BETA-049: bekukan seluruh status pengakuan sebelum dinolkan; Undo Cancel
+        // memulihkannya persis (invoice, DP applied, dan jurnal turunan ikut kembali).
+        recognitionBeforeCancel:
+          event.recognizedRevenue > 0
+            ? {
+                recognizedRevenue: event.recognizedRevenue,
+                recognizedDate: event.recognizedDate,
+                actualHpp: event.actualHpp,
+                dpReceived: event.dpReceived,
+                recognizedTerms: event.recognizedTerms,
+              }
+            : undefined,
+        recognizedRevenue: 0,
         recognizedDate: undefined,
         activities: [...event.activities, logActivity("Event dibatalkan (DP hangus)")],
       }
     }
+    const restored = event.recognitionBeforeCancel
     return {
       ...event,
       operationalStatus: event.statusBeforeStage ?? "Inquiry",
       statusBeforeStage: undefined,
       cancelledDate: undefined,
       cancellationRevenue: undefined,
+      recognizedRevenue: restored?.recognizedRevenue ?? event.recognizedRevenue,
+      recognizedDate: restored ? restored.recognizedDate : event.recognizedDate,
+      actualHpp: restored?.actualHpp ?? event.actualHpp,
+      dpReceived: restored?.dpReceived ?? event.dpReceived,
+      recognizedTerms: restored ? restored.recognizedTerms : event.recognizedTerms,
+      recognitionBeforeCancel: undefined,
       activities: [...event.activities, logActivity("Pembatalan event dibatalkan")],
     }
   })
@@ -1295,6 +1320,73 @@ export function ReceiptFormSheet({ trigger }: TriggerProps) {
         if (po) {
           updateCollection("purchaseOrders", (rows) =>
             rows.map((row) => (row.id === po.id ? { ...row, status: "received" as const } : row))
+          )
+        }
+      }}
+    />
+  )
+}
+
+// BETA-046: invoice vendor datang untuk receipt accrued — status menjadi billed,
+// jurnal otomatis mereklasifikasi akrual 2300 -> utang 2200 dan tagihan muncul
+// di Payables & Deposits untuk dibayar seperti bill biasa.
+export function ReceiptBillDialog({
+  receiptId,
+  trigger,
+}: TriggerProps & { receiptId: string }) {
+  return (
+    <SchemaFormDialog
+      trigger={trigger}
+      title="Tandai Receipt Ditagih"
+      description="Catat nomor & tanggal invoice vendor. Akun biaya akrual dialihkan ke utang vendor dan tagihan muncul di Payables."
+      columns={2}
+      fields={[
+        {
+          name: "invoiceNumber",
+          label: "No. Invoice Vendor",
+          placeholder: "mis. INV/2026/001",
+          required: true,
+        },
+        {
+          name: "billedDate",
+          label: "Tanggal Invoice",
+          type: "date",
+          required: true,
+          defaultValue: today(),
+        },
+      ]}
+      submitLabel="Save"
+      onSubmit={(values) => {
+        const invoiceNumber = text(values.invoiceNumber)
+        if (!invoiceNumber) {
+          window.alert("Isi nomor invoice vendor.")
+          return false
+        }
+        const snapshot = getDbSnapshot()
+        const receipt = snapshot.receipts.find((row) => row.id === receiptId)
+        if (!receipt || receipt.status !== "accrued") {
+          window.alert("Receipt tidak ditemukan atau sudah ditagih.")
+          return false
+        }
+        updateCollection("receipts", (rows) =>
+          rows.map((row) =>
+            row.id === receiptId
+              ? {
+                  ...row,
+                  status: "billed" as const,
+                  invoiceNumber,
+                  billedDate: values.billedDate || undefined,
+                }
+              : row
+          )
+        )
+        if (receipt.purchaseOrderId) {
+          updateCollection("purchaseOrders", (rows) =>
+            rows.map((row) =>
+              row.id === receipt.purchaseOrderId && row.status !== "paid"
+                ? { ...row, status: "billed" as const }
+                : row
+            )
           )
         }
       }}

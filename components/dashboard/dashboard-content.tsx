@@ -46,7 +46,7 @@ import {
   getPayableSummary,
   getReceivableSummary,
 } from "@/lib/dummy-data/reports"
-import { formatCompactIDR, formatDate, formatPeriod, formatQty } from "@/lib/format"
+import { formatCompactIDR, formatDate, formatMargin, formatPeriod, formatQty } from "@/lib/format"
 import { lastDayOfMonth } from "@/lib/period"
 
 function useDashboardData() {
@@ -84,11 +84,17 @@ function DashboardEventStats({
     )
     : 0
   const grossProfitValue = summary.events.grossProfit
-  const grossMarginPercent = summary.events.totalContractValue
-    ? Math.round(
-      (grossProfitValue / summary.events.totalContractValue) * 100
-    )
+  // BETA-050: dasar margin = pendapatan diakui (recognized revenue), sama dengan
+  // badge `summary.events.margin`, bukan totalContractValue (nilai kontrak bisa
+  // berbeda setelah revisi setelah selesai). Pendapatan 0 -> "—", tanpa NaN.
+  const recognizedRevenue = summary.events.recognizedRevenue
+  const grossMarginPercent = recognizedRevenue > 0
+    ? Math.round((grossProfitValue / recognizedRevenue) * 100)
     : 0
+  const grossMarginLabel = formatMargin(
+    recognizedRevenue,
+    summary.events.recognizedHpp
+  )
 
   return (
     <div
@@ -220,7 +226,7 @@ function DashboardEventStats({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-muted-foreground">Gross margin</span>
-              <span className="tabular-nums">{grossMarginPercent}%</span>
+              <span className="tabular-nums">{grossMarginLabel}</span>
             </div>
             <Progress
               value={grossMarginPercent}
@@ -268,7 +274,10 @@ function DashboardFinanceStats({
     ? Math.min(100, Math.round((revenue / totalContract) * 100))
     : 0
   const cogsRatio = revenue ? Math.round((cogs / revenue) * 100) : 0
+  // BETA-050: baris Gross margin memakai dasar & format yang sama dengan badge
+  // `finance.profitLoss.margin` (satu desimal, "—" bila pendapatan 0).
   const marginPercent = revenue ? Math.round((grossProfit / revenue) * 100) : 0
+  const marginLabel = formatMargin(revenue, cogs)
   const cashCoverage =
     cash + payableTotal > 0
       ? Math.min(100, Math.round((cash / (cash + payableTotal)) * 100))
@@ -387,7 +396,7 @@ function DashboardFinanceStats({
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="text-muted-foreground">Gross margin</span>
-            <span className="tabular-nums">{marginPercent}%</span>
+            <span className="tabular-nums">{marginLabel}</span>
           </div>
           <Progress
             value={marginPercent}

@@ -19,6 +19,7 @@ export function ConfirmDeleteDialog({
   description = "Data yang dihapus tidak bisa dikembalikan.",
   confirmLabel = "Hapus",
   disabled = false,
+  onBeforeOpen,
   onConfirm,
 }: {
   trigger: React.ReactNode
@@ -26,6 +27,8 @@ export function ConfirmDeleteDialog({
   description?: string
   confirmLabel?: string
   disabled?: boolean
+  /** Dicecek sebelum dialog dibuka. Kembalikan false untuk menolak membuka dialog. */
+  onBeforeOpen?: () => boolean
   onConfirm: () => void
 }) {
   const [open, setOpen] = React.useState(false)
@@ -35,7 +38,9 @@ export function ConfirmDeleteDialog({
       <span
         className="contents"
         onClick={() => {
-          if (!disabled) setOpen(true)
+          if (disabled) return
+          if (onBeforeOpen && !onBeforeOpen()) return
+          setOpen(true)
         }}
       >
         {trigger}

@@ -200,11 +200,11 @@ export function EventDetailView({
   const totalActual = event.recognizedRevenue > 0 ? liveHpp : actualTotal
 
   const eventRentals = rentalOrders.filter((order) => order.eventId === event.id)
-  const deleteRental = (id: string) => {
+  // BETA-025 / BETA-051: rental yang sudah dibayar tidak boleh dihapus — kas deposit dan
+  // pembayaran tagihan akan menjadi yatim. Selesaikan lewat Record Return.
+  const rentalHasPayments = (id: string) => {
     const order = rentalOrders.find((row) => row.id === id)
-    // BETA-025: rental yang sudah dibayar tidak boleh dihapus — kas deposit dan
-    // pembayaran tagihan akan menjadi yatim. Selesaikan lewat Record Return.
-    const hasPayments = getDbSnapshot().cashTransactions.some(
+    return getDbSnapshot().cashTransactions.some(
       (tx) =>
         tx.status === "posted" &&
         tx.type === "payment" &&
@@ -212,10 +212,12 @@ export function EventDetailView({
           tx.description === `Bayar tagihan VB-${order?.number}` ||
           tx.billId === `auto-vb:rental:${id}`)
     )
-    if (hasPayments) {
-      window.alert(
-        "Rental sudah memiliki pembayaran (deposit/tagihan). Gunakan Record Return untuk penyelesaian, bukan hapus."
-      )
+  }
+  const rentalDeleteBlockedMessage =
+    "Rental sudah memiliki pembayaran (deposit/tagihan). Gunakan Record Return untuk penyelesaian, bukan hapus."
+  const deleteRental = (id: string) => {
+    if (rentalHasPayments(id)) {
+      window.alert(rentalDeleteBlockedMessage)
       return
     }
     updateCollection("rentalOrders", (rows) => rows.filter((row) => row.id !== id))
@@ -480,6 +482,13 @@ export function EventDetailView({
                 <ConfirmDeleteDialog
                   title="Hapus rental ini?"
                   description="Rental tanpa pembayaran akan dihapus beserta tagihan & deposit turunannya. Rental yang sudah dibayar tidak bisa dihapus — gunakan Record Return."
+                  onBeforeOpen={() => {
+                    if (rentalHasPayments(row.id)) {
+                      window.alert(rentalDeleteBlockedMessage)
+                      return false
+                    }
+                    return true
+                  }}
                   onConfirm={() => deleteRental(row.id)}
                   trigger={
                     <Button

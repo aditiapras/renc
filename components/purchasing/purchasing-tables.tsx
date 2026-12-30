@@ -13,6 +13,8 @@ import {
   type DataTableFilter,
 } from "@/components/common/data-table"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { ReceiptBillDialog } from "@/components/forms/forms"
 import type {
   PurchaseOrder,
   Receipt,
@@ -157,6 +159,21 @@ const receiptColumns = receiptHelper.columns([
   receiptHelper.accessor("invoiceNumber", {
     header: "Invoice No.",
     cell: (info) => info.getValue() ?? "-",
+  }),
+  receiptHelper.display({
+    id: "actions",
+    header: "",
+    cell: (info) =>
+      info.row.original.status === "accrued" ? (
+        <ReceiptBillDialog
+          receiptId={info.row.original.id}
+          trigger={
+            <Button type="button" variant="outline" size="sm">
+              Bill
+            </Button>
+          }
+        />
+      ) : null,
   }),
 ])
 
