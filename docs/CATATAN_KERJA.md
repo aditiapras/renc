@@ -156,3 +156,50 @@ Keputusan user: semua pengeluaran per event harus menempel ke budget line agar t
 - `DOKUMENTASI_FITUR.md` menyebut penyusutan tidak dialokasikan ke HPP pada rilis awal. Keputusan user sekarang: biaya aset dialokasikan per pemakaian (lihat bagian 5), penyusutan bulanan ditunda.
 - `ALUR_EVENT_DARI_CUSTOMER_SAMPAI_CLOSING.md` memakai angka dan alur yang sudah berubah (misalnya persediaan consumable dan HPP dari mutasi stok).
 - Dokumen proyek menyebut "moving average" untuk consumable. Keputusan user: harga beli per pembelian, dan saat ini sisa tidak dihitung (opsi B). Ini perlu dicocokkan lagi dengan kebijakan akuntansi.
+
+---
+
+## 8. Sesi 30 Desember 2026 — Devin (agen CLI Cognition)
+
+**Siapa:** Devin, agen command line interaktif dari Cognition (model SWE-2 Flash). Bekerja langsung di working tree; commit & push atas permintaan user.
+
+**Yang dikerjakan:**
+
+1. **Audit dokumen vs kode.** Membaca ulang seluruh dokumen QA (`TEST_LOG*.md`, `IMPROVE_PLAN*.md`, `HANDOFF_*.md` — sekarang di `docs/obsolete/`) dan memverifikasi tiap temuan langsung ke kode. Hasil: 5 temuan P0 masih terbuka, 19 temuan baru BETA-021..039 semuanya masih ada.
+
+2. **Rencana perbaikan P0.** Menulis `docs/obsolete/IMPROVE_PLAN_V2.md` (rencana konkret untuk BETA-022..026) lalu mengimplementasikannya:
+   - **BETA-024 (Critical):** `RentalReturnSheet` menolak retur ulang (`status === "returned"` atau `returnDate` terisi); refund deposit dikurangi `alreadyRefunded` dari kas; tombol Record Return disembunyikan untuk rental returned.
+   - **BETA-026:** `DepreciationDialog` validasi format periode (`isPeriod`), skip aset yang sudah punya entri untuk periode itu, dan menolak input tidak valid tanpa menutup dialog.
+   - **BETA-025:** `deleteRental` di event-detail memblokir hapus bila ada kas `Deposit rental {nomor}`, `Bayar tagihan VB-{nomor}`, atau `billId = auto-vb:rental:{id}`.
+   - **BETA-023:** `withPaymentState` memakai `totalPaid = fromCash` (kas satu-satunya sumber; data lama dobel sembuh otomatis); `PaymentFormDialog` hanya menulis `dpReceived`; `markPaidTerm` dihapus.
+   - **BETA-022:** `runStageAction` menerima `actionDate`; `recognizedDate`/`cancelledDate` = tanggal pilihan (fallback `eventDate`, bukan hari ini); field tanggal ditambahkan di `StageConfirm` dan `EventV2ActionMenu`.
+
+3. **Perbaikan semua temuan sisanya (BETA-021, 027..039):**
+   - **BETA-021:** `updateCollection` selalu `load()` localStorage terbaru sebelum menulis — cache tab tidak lagi menulis ulang snapshot basi (anti-resurrect lintas tab).
+   - **BETA-032:** seed `cashAccounts` diisi dari `cashAccounts` di `lib/dummy-data/master.ts` (nama export aktual, bukan `defaultCashAccounts`).
+   - **BETA-033:** helper `todayLocal()` baru di `lib/period.ts` (Asia/Jakarta via `Intl.DateTimeFormat`); menggantikan `today()`/`todayIso()`/`toISOString` inline di forms, derive, dan tabel. Satu-satunya `toISOString` tersisa adalah aritmatika `addDays` (sengaja benar).
+   - **BETA-029:** `EditableCurrencyCell` commit-on-blur, input bertanda `-` ditolak dengan alert; form Consumable & Direct Cost menolak nominal ≤ 0.
+   - **BETA-030:** `AssetFormSheet` menolak kode aset duplikat (case-insensitive).
+   - **BETA-031:** `ConsumableFormSheet` memperingatkan (`confirm`) bila nama+tanggal+nominal identik sudah ada. Tabel inline consumable belum punya cek ini.
+   - **BETA-028:** `deriveCustomerInvoices` — `dueDate` tidak boleh mendahului tanggal invoice.
+   - **BETA-027:** `getEventSummary(db, period, { eventBasis: true })` — kartu By Event menjumlah baris event yang sama dengan tabel; dashboard tetap basis jurnal (default tidak berubah).
+   - **BETA-035:** tabel By Event menandai "Revisi setelah selesai: selisih Rp X" bila `contractValue ≠ recognizedRevenue` pada event Completed.
+   - **BETA-039:** Finance Transactions & Journals difilter periode header `?period=`; dropdown "Periods" lokal dibatasi ke periode aktif.
+   - **BETA-034:** cancel event otomatis menyelesaikan deposit rental `held` — status `returned` + refund penuh ke kas (idempoten). Catatan: Undo Cancel tidak membalik refund otomatis.
+   - **BETA-036:** "Tandai semua kembali" membuka dialog tanggal kembali (default `teardownDate`/`eventDate`) + kondisi opsional.
+   - **BETA-037:** field baru opsional `EventRecord.budgetTarget` menyimpan target budget user; `budgetBaseline` tetap = total baris (BETA-019); InfoStat menampilkan "Target …" + Alert warning bila total baris melebihi target. Event lama tanpa `budgetTarget` tidak bisa memulihkan target yang sudah tertimpa.
+   - **BETA-038:** `VendorPaymentDialog` mewajibkan pilihan rekening (tanpa fallback akun pertama) + konfirmasi bila nominal melebihi saldo rekening per tanggal bayar.
+
+4. **Perbaikan ikutan:** `postedReceiptsForEvent` mengecualikan receipt "Pengembalian deposit …" — refund deposit vendor tidak lagi menggelembungkan `totalPaid`, `paidAmount` invoice, dan `paidBefore` jurnal.
+
+5. **Infrastruktur pendukung:** `schema-form.tsx` — `onSubmit` boleh `return false` agar dialog tetap terbuka saat validasi gagal (sebelumnya selalu tertutup).
+
+6. **Commit & push** (permintaan user): `8173846` (perbaikan kode, 15 file, +418/−106) dan `9c393fe` (pemindahan dokumen ke `docs/obsolete/`: `IMPROVE_PLAN*.md`, `TEST_LOG*.md`, `HANDOFF_*.md`, `screenshots/`).
+
+**Verifikasi:** `node node_modules/typescript/bin/tsc --noEmit -p .` bersih — hanya error `app/layout.tsx(39,50) LayoutProps` bawaan `.next` yang sudah ada sebelumnya. Belum diuji di browser; skenario retest U-20..U-38 ada di `docs/obsolete/IMPROVE_PLAN.md` §8.4.
+
+**Sisa terbuka:**
+- **BETA-018:** tombol Export di Reports masih `SectionAction` tanpa `onClick` (inert).
+- **BETA-014/015:** cetak dokumen & CRM — tetap ditunda owner.
+- **Data lama test-3** masih mengandung artefak korup (refund RO202612001 ganda, deposit RO202612008 ganda, depresiasi Okt ganda, Kas Kecil −Rp 10 jt) yang tidak sembuh sendiri; `totalPaid` dan `dueDate` invoice sudah self-heal via `prepareDb`.
+- **Poin di bagian 6 yang sudah tidak berlaku:** butir 5 (jurnal otomatis) sudah dikerjakan di commit `c9727b8`; butir 8 sebagian tertutup oleh perbaikan BETA-023/024/025.
