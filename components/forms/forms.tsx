@@ -44,6 +44,7 @@ import type {
   PurchaseLine,
   ReceiptLine,
   RentalItemLine,
+  RentalOrder,
   VendorCategory,
 } from "@/lib/dummy-data/types"
 import { formatIDR, formatLabel, QTY_SCALE } from "@/lib/format"
@@ -520,10 +521,43 @@ export type StageKey =
 
 // BETA-034: event batal melepas rental (prepareDb menormalkan status), tetapi deposit
 // vendor yang masih "held" harus diselesaikan — refund penuh ke kas, idempoten.
-function settleCancelledEventRentalDeposits(eventId: string, actionDate?: string) {
+// Snapshot beforeCancel + referensi refund dipakai Undo Cancel untuk membalik
+// semuanya secara auditable (transaksi ditandai reversed, bukan dihapus).
+const CANCEL_REFUND_REFERENCE = "event-cancel-refund"
+const CANCEL_RETURN_NOTE = "Deposit dikembalikan otomatis karena event dibatalkan"
+
+function settleCancelledEventRentalDeposits(
+  eventId: string,
+  actionDate?: string,
+  preCancelOrders?: RentalOrder[]
+) {
   const snapshot = getDbSnapshot()
   const event = snapshot.events.find((row) => row.id === eventId)
   const refundDate = actionDate || event?.eventDate || todayLocal()
+  // Snapshot status SEMUA rental event sebelum cancel: prepareDb menormalkan
+  // reserved/active -> returned untuk event Cancelled, jadi status asli hanya
+  // tersedia sebelum event ditandai batal (ditangkap di runStageAction).
+  if (preCancelOrders) {
+    const priorById = new Map(preCancelOrders.map((order) => [order.id, order]))
+    updateCollection("rentalOrders", (rows) =>
+      rows.map((row) => {
+        if (row.eventId !== eventId || row.beforeCancel) return row
+        const prior = priorById.get(row.id)
+        if (!prior) return row
+        return {
+          ...row,
+          beforeCancel: {
+            status: prior.status,
+            depositStatus: prior.depositStatus,
+            returnDate: prior.returnDate,
+            returnNotes: prior.returnNotes,
+            depositDeduction: prior.depositDeduction,
+            returnCondition: prior.returnCondition,
+          },
+        }
+      })
+    )
+  }
   const held = snapshot.rentalOrders.filter(
     (order) => order.eventId === eventId && order.deposit > 0 && order.depositStatus === "held"
   )
@@ -553,10 +587,18 @@ function settleCancelledEventRentalDeposits(eventId: string, actionDate?: string
         row.id === order.id
           ? {
               ...row,
+              beforeCancel: row.beforeCancel ?? {
+                status: row.status,
+                depositStatus: row.depositStatus,
+                returnDate: row.returnDate,
+                returnNotes: row.returnNotes,
+                depositDeduction: row.depositDeduction,
+                returnCondition: row.returnCondition,
+              },
               status: "returned" as const,
               returnDate: refundDate,
               depositStatus: "returned" as const,
-              returnNotes: "Deposit dikembalikan otomatis karena event dibatalkan",
+              returnNotes: CANCEL_RETURN_NOTE,
             }
           : row
       )
@@ -571,6 +613,7 @@ function settleCancelledEventRentalDeposits(eventId: string, actionDate?: string
         description: `Pengembalian deposit rental ${order.number}`,
         vendorId: order.vendorId,
         eventId: order.eventId,
+        reference: CANCEL_REFUND_REFERENCE,
         status: "posted",
         cashFlowCategory: "operating",
       })
@@ -582,7 +625,150 @@ function settleCancelledEventRentalDeposits(eventId: string, actionDate?: string
   syncEventHpp(eventId)
 }
 
+/**
+ * BETA-034: Undo Cancel mengembalikan rental/deposit ke keadaan sebelum batal dan
+ * membalik refund kas — transaksi ditandai "reversed" (jejak audit, bukan dihapus)
+ * dan jurnal turunannya dibekukan sebagai Reversed + entri reversal Posted.
+ */
+function restoreCancelledEventRentals(eventId: string) {
+  const snapshot = getDbSnapshot()
+  const todayDate = todayLocal()
+  const statusByWindow = (row: RentalOrder): RentalOrder["status"] =>
+    row.startDate <= todayDate && todayDate <= row.endDate ? "active" : "reserved"
+  const restored = snapshot.rentalOrders.filter(
+    (order) =>
+      order.eventId === eventId &&
+      (order.beforeCancel ||
+        // Data lama yang diselesaikan cancel (tanpa snapshot): ditandai returnNotes otomatis.
+        (order.depositStatus === "returned" && order.returnNotes === CANCEL_RETURN_NOTE) ||
+        // Data lama yang hanya dinormalkan cancel (reserved/active -> returned
+        // tanpa jejak return): tidak ada returnDate/kondisi/denda.
+        (order.status === "returned" &&
+          !order.returnDate &&
+          !order.returnCondition &&
+          (order.depositDeduction ?? 0) === 0))
+  )
+  if (restored.length === 0) return
+  const restoredIds = new Set(restored.map((order) => order.id))
+
+  updateCollection("rentalOrders", (rows) =>
+    rows.map((row) => {
+      if (!restoredIds.has(row.id)) return row
+      const { beforeCancel, ...rest } = row
+      if (beforeCancel) {
+        return {
+          ...rest,
+          status: beforeCancel.status,
+          depositStatus: beforeCancel.depositStatus,
+          returnDate: beforeCancel.returnDate,
+          returnNotes: beforeCancel.returnNotes,
+          depositDeduction: beforeCancel.depositDeduction,
+          returnCondition: beforeCancel.returnCondition,
+        }
+      }
+      if (row.returnNotes === CANCEL_RETURN_NOTE) {
+        // Data lama tanpa snapshot: kembalikan ke status wajar berdasarkan tanggal.
+        return {
+          ...rest,
+          status: statusByWindow(row),
+          depositStatus: "held" as const,
+          returnDate: undefined,
+          returnNotes: undefined,
+          depositDeduction: 0,
+          returnCondition: undefined,
+        }
+      }
+      // Hanya status yang dipaksa normalisasi cancel; deposit & catatan return
+      // asli (bila ada) tidak disentuh.
+      return { ...rest, status: statusByWindow(row) }
+    })
+  )
+
+  const refundTxIds = new Set<string>()
+  for (const order of restored) {
+    // Hanya order yang benar-benar diselesaikan cancel (deposit returned +
+    // catatan otomatis) yang punya refund kas untuk dibalik.
+    const settledByCancel =
+      !!order.beforeCancel || order.returnNotes === CANCEL_RETURN_NOTE
+    if (!settledByCancel) continue
+    const legacy = !order.beforeCancel
+    for (const tx of snapshot.cashTransactions) {
+      if (
+        tx.status === "posted" &&
+        tx.type === "receipt" &&
+        tx.eventId === eventId &&
+        tx.description === `Pengembalian deposit rental ${order.number}` &&
+        (tx.reference === CANCEL_REFUND_REFERENCE || (legacy && !tx.reference))
+      ) {
+        refundTxIds.add(tx.id)
+      }
+    }
+  }
+  if (refundTxIds.size === 0) return
+
+  updateCollection("cashTransactions", (rows) =>
+    rows.map((row) =>
+      refundTxIds.has(row.id) ? { ...row, status: "reversed" as const } : row
+    )
+  )
+
+  const reason = "Undo cancel event — refund deposit rental dibalik"
+  const reversalDate = todayDate
+  updateCollection("journalEntries", (rows) => {
+    const additions: JournalEntry[] = []
+    const reversedMap = new Map<string, string>()
+    const usedNumbers = new Set(rows.map((row) => row.number))
+    for (const txId of refundTxIds) {
+      const autoId = `auto:receipt:${txId}`
+      const original = rows.find((row) => row.id === autoId && row.status === "Posted")
+      if (!original) continue
+      const reversalId = createId("je")
+      reversedMap.set(original.id, reversalId)
+      let number = ""
+      let sequence = 0
+      const prefix = `REV${original.period.replace("-", "")}`
+      do {
+        sequence++
+        number = `${prefix}${String(sequence).padStart(3, "0")}`
+      } while (usedNumbers.has(number))
+      usedNumbers.add(number)
+      additions.push({
+        ...original,
+        id: reversalId,
+        number,
+        date: reversalDate,
+        period: reversalDate.slice(0, 7),
+        description: `Reversal: ${reason}`,
+        sourceType: "reversal",
+        sourceId: autoId,
+        status: "Posted",
+        reversedBy: undefined,
+        lines: original.lines.map((line) => ({
+          ...line,
+          debit: line.credit,
+          credit: line.debit,
+        })),
+      })
+    }
+    if (additions.length === 0) return rows
+    return rows
+      .map((row) => {
+        const reversalId = reversedMap.get(row.id)
+        return reversalId
+          ? { ...row, status: "Reversed" as const, reversedBy: reversalId }
+          : row
+      })
+      .concat(additions)
+  })
+}
+
 export function runStageAction(key: StageKey, eventId: string, note: string, actionDate?: string) {
+  // Status rental harus dicatat SEBELUM event ditandai Cancelled: begitu cancelled,
+  // prepareDb menormalkan reserved/active -> returned dan status asli hilang.
+  const preCancelOrders =
+    key === "cancel"
+      ? getDbSnapshot().rentalOrders.filter((order) => order.eventId === eventId)
+      : undefined
   const logActivity = (title: string) => ({
     id: createId("act"),
     date: today(),
@@ -610,7 +796,12 @@ export function runStageAction(key: StageKey, eventId: string, note: string, act
     }
     if (key === "complete") {
       const snapshot = getDbSnapshot()
-      const hpp = eventActual(event, snapshot.assetUsages, snapshot.rentalOrders)
+      const hpp = eventActual(
+        event,
+        snapshot.assetUsages,
+        snapshot.rentalOrders,
+        snapshot.receipts
+      )
       const contractValue = event.contractVersions.at(-1)?.netValue ?? event.contractValue
       return {
         ...event,
@@ -669,7 +860,11 @@ export function runStageAction(key: StageKey, eventId: string, note: string, act
     }
   })
   if (key === "cancel") {
-    settleCancelledEventRentalDeposits(eventId, actionDate)
+    settleCancelledEventRentalDeposits(eventId, actionDate, preCancelOrders)
+  }
+  if (key === "undoCancel") {
+    restoreCancelledEventRentals(eventId)
+    syncEventHpp(eventId)
   }
 }
 
@@ -2278,6 +2473,7 @@ export function DepreciationDialog({ trigger }: TriggerProps) {
               amount: accumulatedDepreciation - asset.accumulatedDepreciation,
               accumulatedAfter: accumulatedDepreciation,
               bookValueAfter: asset.acquisitionCost - accumulatedDepreciation,
+              notes: text(values.notes) || undefined,
             })
             return {
               ...asset,

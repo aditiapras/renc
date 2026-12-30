@@ -36,6 +36,7 @@ import {
 import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog"
 import { syncEventHpp } from "@/lib/event-hpp"
 import { SectionAction, SectionHeader } from "@/components/common/section-header"
+import { downloadCsv } from "@/components/common/export-csv"
 import {
   applyAssetUsageCosts,
   budgetLineActual,
@@ -137,6 +138,7 @@ export function EventDetailView({
   const customerInvoices = useCollection("customerInvoices")
   const journalEntries = useCollection("journalEntries")
   const rentalOrders = useCollection("rentalOrders")
+  const receipts = useCollection("receipts")
   const costCategories = useCollection("costCategories")
   const customers = useCollection("customers")
   const vendors = useCollection("vendors")
@@ -189,12 +191,12 @@ export function EventDetailView({
   const budgetRows = eventUsages.length
     ? [...event.budgetLines, assetCostLine]
     : event.budgetLines
-  const actualTotal = eventActual(event, assetUsages, rentalOrders)
+  const actualTotal = eventActual(event, assetUsages, rentalOrders, receipts)
   const actualOf = (line: EventRecord["budgetLines"][number]) =>
     line.id === assetCostLineId
       ? assetCost
       : budgetLineActual(line, event, rentalOrders)
-  const liveHpp = liveEventHpp(event, assetUsages, rentalOrders)
+  const liveHpp = liveEventHpp(event, assetUsages, rentalOrders, receipts)
   const totalActual = event.recognizedRevenue > 0 ? liveHpp : actualTotal
 
   const eventRentals = rentalOrders.filter((order) => order.eventId === event.id)
@@ -395,6 +397,16 @@ export function EventDetailView({
         actualOf={(line) => budgetLineActual(line, event, rentalOrders)}
         deleteBlockedBy={deleteBlockedBy}
       />
+      {event.budgetTarget != null && baselineTotal > event.budgetTarget && (
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>Baseline Budget terlampaui</AlertTitle>
+          <AlertDescription>
+            Total baseline budget lines {formatIDR(baselineTotal)} melebihi target
+            budget {formatIDR(event.budgetTarget)}.
+          </AlertDescription>
+        </Alert>
+      )}
       {assetCost > 0 && (
         <p className="text-sm text-muted-foreground">
           Biaya pemakaian aset sendiri sebesar {formatIDR(assetCost)} langsung masuk HPP dan tidak ada di tabel ini.
@@ -675,7 +687,16 @@ export function EventDetailView({
               {
                 key: "due",
                 header: "Due Date",
-                cell: (row) => formatDate(row.dueDate),
+                cell: (row) => (
+                  <span className="inline-flex flex-col">
+                    <span>{formatDate(row.dueDate)}</span>
+                    {row.termDueDate && row.termDueDate !== row.dueDate && (
+                      <span className="text-xs text-muted-foreground">
+                        Termin asli {formatDate(row.termDueDate)}
+                      </span>
+                    )}
+                  </span>
+                ),
               },
               {
                 key: "amount",
@@ -767,7 +788,22 @@ export function EventDetailView({
         <SectionHeader
           title="Timeline Aktivitas"
           action={
-            <SectionAction icon={Download}>Export History</SectionAction>
+            <SectionAction
+              icon={Download}
+              onClick={() =>
+                downloadCsv(`riwayat-${event.code}.csv`, [
+                  ["Tanggal", "Aktor", "Aktivitas", "Deskripsi"],
+                  ...event.activities.map((activity) => [
+                    activity.date,
+                    activity.actor,
+                    activity.title,
+                    activity.description,
+                  ]),
+                ])
+              }
+            >
+              Export History
+            </SectionAction>
           }
         />
         <Timeline

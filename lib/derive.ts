@@ -193,9 +193,10 @@ export function rentalBillNumber(rentalNumber: string) {
 export function roundedEventActual(
   event: EventRecord,
   usages: ReturnType<typeof applyAssetUsageCosts>,
-  rentals: Db["rentalOrders"]
+  rentals: Db["rentalOrders"],
+  receipts: Db["receipts"] = []
 ) {
-  return eventActual(event, usages, rentals)
+  return eventActual(event, usages, rentals, receipts)
 }
 
 function paidAmountForBill(db: Db, billId: string, number: string) {
@@ -401,14 +402,17 @@ export function deriveCustomerInvoices(db: Db): CustomerInvoice[] {
     // Jatuh tempo invoice mengikuti termin terakhir (pelunasan); fallback tanggal event.
     const termDueDate =
       event.paymentTerms.at(-1)?.dueDate || event.eventDate || invoiceDate
+    // BETA-028: jatuh tempo invoice tidak boleh mendahului tanggal invoice, tetapi
+    // dueDate termin asli tetap dicatat di termDueDate supaya klaim tidak hilang.
+    const dueDate = termDueDate < invoiceDate ? invoiceDate : termDueDate
     result.push({
       id: `${AUTO_INVOICE_PREFIX}${event.id}`,
       number: `INV-${event.code}`,
       eventId: event.id,
       customerId: event.customerId,
       date: invoiceDate,
-      // BETA-028: jatuh tempo tidak boleh mendahului tanggal invoice (umur tagihan negatif).
-      dueDate: termDueDate < invoiceDate ? invoiceDate : termDueDate,
+      dueDate,
+      termDueDate: termDueDate !== dueDate ? termDueDate : undefined,
       amount,
       paidAmount: paid,
       status,
@@ -652,10 +656,12 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
   // 2b. Penerimaan vendor tanpa invoice (accrued) -> PDP / biaya akrual
   for (const receipt of db.receipts) {
     if (receipt.status !== "accrued" || receipt.total <= 0) continue
+    const receiptEvent = receipt.eventId ? eventsById.get(receipt.eventId) : undefined
+    const receiptDate = normalizeDate(receipt.date, todayIso())
     add({
       sourceType: "inventory",
       sourceId: `receipt:${receipt.id}`,
-      date: normalizeDate(receipt.date, todayIso()),
+      date: receiptEvent ? costAttributionDate(receiptDate, receiptEvent) : receiptDate,
       description: `Penerimaan tanpa invoice ${receipt.number}`,
       eventId: receipt.eventId,
       lines: [
@@ -744,20 +750,29 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
     })
   }
 
-  // 3c. Potongan deposit rental (hanya bila deposit memang sudah dibayar via kas)
+  // 3c. Potongan deposit rental (hanya bila deposit memang sudah dibayar via kas).
+  // Biaya kerusakan milik event -> PDP (tersapu ke HPP/WIP hangus saat event
+  // diakui/dibatalkan), sama seperti biaya langsung — bukan overhead (BETA-040).
   for (const order of db.rentalOrders) {
     const deduction = order.depositDeduction ?? 0
     if (!order.returnDate || deduction <= 0) continue
     const depositPaid = depositPaidForRental(db, order)
     if (depositPaid <= 0) continue
+    const deductionEvent = eventsById.get(order.eventId)
     add({
       sourceType: "inventory",
       sourceId: `deposit-deduction:${order.id}`,
-      date: order.returnDate,
+      date: deductionEvent
+        ? costAttributionDate(order.returnDate, deductionEvent)
+        : order.returnDate,
       description: `Potongan deposit rental ${order.number}`,
       eventId: order.eventId,
       lines: [
-        { accountId: ACC.perawatan, debit: deduction, description: "Potongan deposit (kerusakan)" },
+        {
+          accountId: deductionEvent ? ACC.pdp : ACC.perawatan,
+          debit: deduction,
+          description: "Potongan deposit (kerusakan)",
+        },
         { accountId: ACC.jaminan, credit: deduction, description: "Uang jaminan vendor" },
       ],
     })
@@ -769,7 +784,7 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
   for (const event of db.events) {
     if (event.recognizedRevenue > 0) {
       const date = eventRecognizedDate(event)
-      const hpp = roundedEventActual(event, usages, db.rentalOrders)
+      const hpp = roundedEventActual(event, usages, db.rentalOrders, db.receipts)
       const paidBefore = postedReceiptsForEvent(db, event.id)
         .filter((tx) => tx.date <= date)
         .reduce((total, tx) => total + tx.amount, 0)
@@ -811,7 +826,7 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
           },
         ],
       })
-      const wip = roundedEventActual(event, usages, db.rentalOrders)
+      const wip = roundedEventActual(event, usages, db.rentalOrders, db.receipts)
       if (wip > 0) {
         add({
           sourceType: "service",
@@ -911,18 +926,38 @@ export function depositPaidForRental(db: Db, order: { id: string; vendorId: stri
 function materializeDrafts(db: Db, drafts: Draft[]): JournalEntry[] {
   const entries: JournalEntry[] = []
   const counters = new Map<string, number>()
-  const usedNumbers = new Set(db.journalEntries.map((entry) => entry.number))
+  // Hanya nomor yang benar-benar bertahan di store yang mengunci penomoran:
+  // jurnal manual dan jurnal auto berstatus Reversed (jejak audit). Jurnal auto
+  // yang akan diturunkan ulang TIDAK ikut — nomornya dipertahankan per id di
+  // bawah supaya prepareDb idempoten (tidak ada write-loop lintas tab).
+  const usedNumbers = new Set(
+    db.journalEntries
+      .filter((entry) => !isAutoJournal(entry) || entry.status === "Reversed")
+      .map((entry) => entry.number)
+  )
+  const storedAutoNumbers = new Map<string, string>(
+    db.journalEntries
+      .filter((entry) => isAutoJournal(entry) && entry.status !== "Reversed")
+      .map((entry) => [`auto:${entry.sourceType}:${entry.sourceId}`, entry.number])
+  )
   for (const draft of drafts) {
     const period = periodOfDate(draft.date)
     const prefix = `J${period.replace("-", "")}`
-    let sequence = counters.get(period) ?? 0
+    const autoId = `auto:${draft.sourceType}:${draft.sourceId}`
+    const kept = storedAutoNumbers.get(autoId)
     let number = ""
-    do {
-      sequence++
-      number = `${prefix}${String(sequence).padStart(4, "0")}`
-    } while (usedNumbers.has(number))
-    counters.set(period, sequence)
-    usedNumbers.add(number)
+    if (kept && kept.startsWith(prefix) && !usedNumbers.has(kept)) {
+      number = kept
+      usedNumbers.add(number)
+    } else {
+      let sequence = counters.get(period) ?? 0
+      do {
+        sequence++
+        number = `${prefix}${String(sequence).padStart(4, "0")}`
+      } while (usedNumbers.has(number))
+      counters.set(period, sequence)
+      usedNumbers.add(number)
+    }
     entries.push({
       id: `auto:${draft.sourceType}:${draft.sourceId}`,
       number,
@@ -1054,10 +1089,16 @@ function normalizeAssetForBooks(asset: Db["assets"][number]): Db["assets"][numbe
 function earliestActivityDate(db: Db): string {
   const dates: string[] = []
   for (const tx of db.cashTransactions) dates.push(tx.date)
-  for (const event of db.events) dates.push(event.eventDate)
+  for (const event of db.events) {
+    dates.push(event.eventDate)
+    for (const cost of event.directCosts ?? []) dates.push(cost.date)
+    for (const item of event.consumables ?? []) dates.push(item.date)
+  }
   for (const order of db.rentalOrders) dates.push(order.startDate)
-  for (const cost of db.events.flatMap((event) => event.directCosts ?? [])) dates.push(cost.date)
   for (const usage of db.assetUsages) dates.push(usage.outDate ?? usage.startDate ?? "")
+  for (const receipt of db.receipts) dates.push(receipt.date)
+  for (const order of db.purchaseOrders) dates.push(order.date)
+  for (const entry of db.depreciationEntries) dates.push(`${entry.period}-01`)
   const valid = dates.filter((date) => /^\d{4}-\d{2}/.test(date)).sort()
   return valid[0] ?? todayIso()
 }
@@ -1078,10 +1119,15 @@ function withPaymentState(event: EventRecord, db: Db): EventRecord {
     remaining = 0
     return { ...term, status: "Partial" as const }
   })
+  // BETA-044: patokan lunas = pendapatan yang diakui (bukan contractValue yang
+  // bisa direvisi naik setelah Completed). Kontrak 250→280 jt dengan pembayaran
+  // 250 jt tetap Paid; selisih revisi tidak menagih piutang fiktif.
+  const expectedAmount =
+    event.recognizedRevenue > 0 ? event.recognizedRevenue : event.contractValue
   const paymentStatus: EventRecord["paymentStatus"] =
     event.operationalStatus === "Cancelled"
       ? event.paymentStatus
-      : totalPaid >= event.contractValue && event.contractValue > 0
+      : expectedAmount > 0 && totalPaid >= expectedAmount - 0.005
         ? "Paid"
         : totalPaid > 0
           ? "Partial"
@@ -1090,12 +1136,15 @@ function withPaymentState(event: EventRecord, db: Db): EventRecord {
 }
 
 export function prepareDb(db: Db): Db {
+  // BETA-041: tanggal saldo awal selalu diturunkan dari periode aktivitas
+  // paling awal (bukan tanggal hari ini / nilai basi tersimpan), supaya jurnal
+  // opening masuk periode yang benar dan Neraca memuat Kas & Modal sejak awal.
   const earliest = earliestActivityDate(db)
   const openingPeriod = earliest.slice(0, 7)
   const cashAccounts = db.cashAccounts.map((account) => ({
     ...account,
-    openingPeriod: account.openingPeriod ?? openingPeriod,
-    openingDate: account.openingDate ?? `${openingPeriod}-01`,
+    openingPeriod,
+    openingDate: `${openingPeriod}-01`,
   }))
   const ledgerAccounts: LedgerAccount[] = [
     ...db.ledgerAccounts,
@@ -1139,7 +1188,7 @@ export function prepareDb(db: Db): Db {
   // actualHpp event yang revenue-nya sudah diakui selalu sinkron dengan biaya aktual.
   const syncedEvents = events.map((event) =>
     event.recognizedRevenue > 0
-      ? { ...event, actualHpp: roundedEventActual(event, assetUsages, rentalOrders) }
+      ? { ...event, actualHpp: roundedEventActual(event, assetUsages, rentalOrders, db.receipts) }
       : event
   )
   const base: Db = {

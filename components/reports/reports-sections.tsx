@@ -34,7 +34,6 @@ import {
   getPayableSummary,
   getProfitLoss,
   getReceivableSummary,
-  getReconciliationSummary,
 } from "@/lib/dummy-data/reports"
 import { formatLabel, formatCompactIDR, formatDate, formatIDR, formatMargin, formatPeriod, formatQty } from "@/lib/format"
 import { lastDayOfMonth } from "@/lib/period"
@@ -162,7 +161,12 @@ export function ReportEventsSection() {
             header: "HPP",
             cell: (row) => {
               if (row.operationalStatus === "Cancelled") return "-"
-              const liveHpp = liveEventHpp(row, db.assetUsages, db.rentalOrders)
+              const liveHpp = liveEventHpp(
+                row,
+                db.assetUsages,
+                db.rentalOrders,
+                db.receipts
+              )
               const stale = row.recognizedRevenue > 0 && Math.abs(liveHpp - row.actualHpp) > 0.5
               return (
                 <span className="inline-flex flex-col items-end gap-0.5">
@@ -192,7 +196,10 @@ export function ReportEventsSection() {
             key: "margin",
             header: "Margin",
             cell: (row) =>
-              getEventMargin(row, liveEventHpp(row, db.assetUsages, db.rentalOrders)),
+              getEventMargin(
+                row,
+                liveEventHpp(row, db.assetUsages, db.rentalOrders, db.receipts)
+              ),
             className: "text-right tabular-nums",
           },
           {
@@ -217,7 +224,6 @@ export function ReportBalancesSection() {
   const asOf = lastDayOfMonth(period)
   const receivable = getReceivableSummary(db, asOf)
   const payable = getPayableSummary(db, asOf)
-  const reconciliation = getReconciliationSummary(db)
 
   return (
     <div className="flex flex-col gap-4">
@@ -246,7 +252,7 @@ export function ReportBalancesSection() {
         <StatCard
           title="Vendor Deposits"
           value={formatIDR(payable.openDepositTotal)}
-          description={`${reconciliation.unmatchedCount} unmatched bank transactions`}
+          description={`${payable.openDeposits.length} held`}
           icon={Wallet}
         />
       </div>
@@ -267,7 +273,16 @@ export function ReportBalancesSection() {
             {
               key: "due",
               header: "Due Date",
-              cell: (row) => formatDate(row.dueDate),
+              cell: (row) => (
+                <span className="inline-flex flex-col">
+                  <span>{formatDate(row.dueDate)}</span>
+                  {row.termDueDate && row.termDueDate !== row.dueDate && (
+                    <span className="text-xs text-muted-foreground">
+                      Termin asli {formatDate(row.termDueDate)}
+                    </span>
+                  )}
+                </span>
+              ),
             },
             {
               key: "outstanding",
@@ -597,7 +612,7 @@ export function ReportAssetsSection() {
   const db = useDb()
   const { period } = useReportPeriod()
   const periodDepreciation = depreciationEntries.filter((entry) => entry.period === period)
-  const assetSummary = getAssetSummary(db)
+  const assetSummary = getAssetSummary(db, lastDayOfMonth(period))
 
   return (
     <div className="flex flex-col gap-4">
@@ -657,6 +672,11 @@ export function ReportAssetsSection() {
               header: "Book Value",
               cell: (row) => formatIDR(row.bookValueAfter),
               className: "text-right tabular-nums",
+            },
+            {
+              key: "notes",
+              header: "Catatan",
+              cell: (row) => row.notes || <span className="text-muted-foreground">-</span>,
             },
           ]}
         />

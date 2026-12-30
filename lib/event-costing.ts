@@ -1,4 +1,4 @@
-import type { AssetRecord, AssetUsage, BudgetLine, EventRecord, RentalOrder } from "@/lib/dummy-data/types"
+import type { AssetRecord, AssetUsage, BudgetLine, EventRecord, Receipt, RentalOrder } from "@/lib/dummy-data/types"
 
 /** Pembulatan uang eksplisit: 2 desimal (sen) untuk nilai turunan/biaya aset. */
 export function roundMoney(value: number) {
@@ -30,26 +30,59 @@ export function eventAssetCost(event: EventRecord, assetUsages: AssetUsage[]) {
   )
 }
 
+/**
+ * Biaya level-event di luar budget lines (konsisten dengan jurnal derivasi):
+ * - potongan deposit rental yang sudah kembali (kerusakan) — didebit ke PDP lalu
+ *   tersapu ke HPP/ WIP hangus, bukan overhead (BETA-040);
+ * - receipt accrued (PO tanpa invoice) milik event — tetap di PDP sampai event
+ *   diakui, lalu masuk HPP (BETA-046). Event belum selesai tidak berubah.
+ */
+export function eventExtraCosts(
+  event: EventRecord,
+  rentalOrders: RentalOrder[],
+  receipts: Receipt[] = []
+) {
+  const deductions = rentalOrders
+    .filter(
+      (order) =>
+        order.eventId === event.id &&
+        !!order.returnDate &&
+        (order.depositDeduction ?? 0) > 0
+    )
+    .reduce((total, order) => total + roundMoney(order.depositDeduction ?? 0), 0)
+  const accrued = receipts
+    .filter(
+      (receipt) =>
+        receipt.eventId === event.id && receipt.status === "accrued" && receipt.total > 0
+    )
+    .reduce((total, receipt) => total + roundMoney(receipt.total), 0)
+  return roundMoney(deductions + accrued)
+}
+
 export function eventActual(
   event: EventRecord,
   assetUsages: AssetUsage[],
-  rentalOrders: RentalOrder[]
+  rentalOrders: RentalOrder[],
+  receipts: Receipt[] = []
 ) {
   const lines = event.budgetLines.reduce(
     (total, line) => total + budgetLineActual(line, event, rentalOrders),
     0
   )
-  return roundMoney(roundMoney(lines) + eventAssetCost(event, assetUsages))
+  return roundMoney(
+    roundMoney(lines) + eventAssetCost(event, assetUsages) + eventExtraCosts(event, rentalOrders, receipts)
+  )
 }
 
 /** Live HPP: completed events use the current cost records, not a stale snapshot. */
 export function liveEventHpp(
   event: EventRecord,
   assetUsages: AssetUsage[],
-  rentalOrders: RentalOrder[]
+  rentalOrders: RentalOrder[],
+  receipts: Receipt[] = []
 ) {
   if (event.recognizedRevenue > 0) {
-    return eventActual(event, assetUsages, rentalOrders)
+    return eventActual(event, assetUsages, rentalOrders, receipts)
   }
   return event.actualHpp
 }

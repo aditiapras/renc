@@ -10,7 +10,12 @@ export function syncEventHpp(eventId: string) {
   const db = getDbSnapshot()
   const event = db.events.find((row) => row.id === eventId)
   if (!event || event.recognizedRevenue <= 0) return
-  const actualHpp = roundedEventActual(event, db.assetUsages, db.rentalOrders)
+  const actualHpp = roundedEventActual(
+    event,
+    db.assetUsages,
+    db.rentalOrders,
+    db.receipts
+  )
   if (actualHpp === event.actualHpp) return
   updateCollection("events", (rows) =>
     rows.map((row) => (row.id === eventId ? { ...row, actualHpp } : row))

@@ -34,6 +34,7 @@ const statusLabels: Record<CashTransaction["status"], string> = {
   posted: "Posted",
   draft: "Draft",
   needs_review: "Needs Review",
+  reversed: "Reversed",
 }
 
 type TransactionRow = CashTransaction & {

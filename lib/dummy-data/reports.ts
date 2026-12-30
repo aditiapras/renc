@@ -286,7 +286,8 @@ export function getEventSummary(
   const recognizedHpp = useJournals && period
     ? periodAmount(db, "acchpp", period)
     : periodEvents.reduce(
-        (total, event) => total + liveEventHpp(event, db.assetUsages, db.rentalOrders),
+        (total, event) =>
+          total + liveEventHpp(event, db.assetUsages, db.rentalOrders, db.receipts),
         0
       )
   const cancellationRevenue = useJournals && period
@@ -314,16 +315,36 @@ export function getEventMargin(event: Db["events"][number], liveHpp?: number) {
   return formatMargin(event.contractValue, plannedHpp)
 }
 
-export function getAssetSummary(db: Db) {
+export function getAssetSummary(db: Db, requestedAsOf?: string) {
   db = prepareDb(db)
   const assets = db.assets
   const fixedAssets = assets.filter((asset) => asset.class === "fixed_asset")
   const grossValue = fixedAssets.reduce((total, asset) => total + asset.acquisitionCost, 0)
-  const accumulatedDepreciation = fixedAssets.reduce(
-    (total, asset) => total + asset.accumulatedDepreciation,
-    0
-  )
-  const bookValue = fixedAssets.reduce((total, asset) => total + asset.bookValue, 0)
+  // BETA-045: akumulasi penyusutan = saldo akun 1510 Neraca (penyusutan periodik
+  // + biaya pemakaian aset yang dikreditkan ke 1510), bukan hanya field aset.
+  const asOf = requestedAsOf ?? "9999-12-31"
+  const accumulatedDepreciation = roundMoney(-accountBalance(db, "accakumpenyusutan", asOf))
+  const bookValue = roundMoney(grossValue - accumulatedDepreciation)
+  // Komponen biaya pemakaian aset per aset (untuk tie-out ke 1510).
+  const usageCostByAsset = new Map<string, number>()
+  for (const usage of db.assetUsages) {
+    const cost = usage.allocatedCost ?? 0
+    if (cost > 0) {
+      usageCostByAsset.set(
+        usage.assetId,
+        roundMoney((usageCostByAsset.get(usage.assetId) ?? 0) + cost)
+      )
+    }
+  }
+  const accumulatedByAsset = new Map<string, number>()
+  for (const asset of assets) {
+    accumulatedByAsset.set(
+      asset.id,
+      roundMoney(
+        asset.accumulatedDepreciation + (usageCostByAsset.get(asset.id) ?? 0)
+      )
+    )
+  }
 
   return {
     totalAssets: assets.length,
@@ -332,6 +353,7 @@ export function getAssetSummary(db: Db) {
     grossValue,
     accumulatedDepreciation,
     bookValue,
+    accumulatedByAsset,
     conflictReservations: db.assetUsages.filter((usage) => usage.status === "conflict").length,
     activeReservations: db.assetUsages.filter((usage) => usage.status === "reserved")
       .length,
@@ -441,7 +463,7 @@ export function getDashboardSummary(db: Db, requestedPeriod?: string, requestedA
       reconciliation: getReconciliationSummary(db),
       periodStatus: getPeriodStatus(db, period),
     },
-    assets: getAssetSummary(db),
+    assets: getAssetSummary(db, asOf),
     projection: getCashProjection(db, asOf),
   }
 }

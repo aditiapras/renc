@@ -283,9 +283,9 @@ export function SettingsMasterSection() {
   )
 }
 
-export function SettingsAuditSection() {
-  const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
-  const auditRows = [
+export function buildAuditRows(db: ReturnType<typeof useSettingsData>) {
+  const { events, accountingPeriods, journalEntries } = db
+  return [
     ...events.flatMap((event) =>
       event.activities.map((activity) => ({
         id: `audit-${event.id}-${activity.id}`,
@@ -317,6 +317,11 @@ export function SettingsAuditSection() {
         description: `Period ${formatPeriod(period.period)} closed.`,
       })),
   ].sort((a, b) => b.date.localeCompare(a.date))
+}
+
+export function SettingsAuditSection() {
+  const data = useSettingsData()
+  const auditRows = buildAuditRows(data)
 
   return (
     <div className="flex flex-col gap-4">

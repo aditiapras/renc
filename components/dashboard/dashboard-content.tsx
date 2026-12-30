@@ -482,7 +482,7 @@ function DashboardTabs() {
     ...getDashboardSummary(db, period, asOf),
     events: getEventSummary(db, period),
   }
-  const assets = getAssetSummary(db)
+  const assets = getAssetSummary(db, asOf)
   const receivable = getReceivableSummary(db, asOf)
   const payable = getPayableSummary(db, asOf)
 

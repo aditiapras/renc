@@ -384,6 +384,7 @@ export interface DepreciationEntry {
   amount: number
   accumulatedAfter: number
   bookValueAfter: number
+  notes?: string
 }
 
 export interface RecoveryTarget {
@@ -469,6 +470,15 @@ export interface RentalOrder {
   returnDate?: string
   depositDeduction?: number
   budgetLineId?: string
+  /** Snapshot status sebelum event dibatalkan — dipakai Undo Cancel (BETA-034). */
+  beforeCancel?: {
+    status: RentalOrder["status"]
+    depositStatus: RentalOrder["depositStatus"]
+    returnDate?: string
+    returnNotes?: string
+    depositDeduction?: number
+    returnCondition?: "good" | "damaged"
+  }
 }
 
 export type CashTransactionType =
@@ -494,7 +504,7 @@ export interface CashTransaction {
   customerId?: string
   reference?: string
   billId?: string
-  status: "posted" | "draft" | "needs_review"
+  status: "posted" | "draft" | "needs_review" | "reversed"
   cashFlowCategory: CashFlowCategory
 }
 
@@ -505,6 +515,8 @@ export interface CustomerInvoice {
   customerId: string
   date: string
   dueDate: string
+  /** Jatuh tempo termin terakhir apa adanya; bisa < date bila invoice dibuat setelah termin jatuh tempo (BETA-028). */
+  termDueDate?: string
   amount: number
   paidAmount: number
   status: "unpaid" | "partial" | "paid" | "overdue"

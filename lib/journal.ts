@@ -183,8 +183,8 @@ export function reverseJournalsFor(
 
 // ---------- Sinkronisasi: jurnal otomatis & turunan ditulis ke store ----------
 
-function arraysEqual(a: unknown[], b: unknown[]) {
-  return a.length === b.length && a.every((item, index) => item === b[index])
+function sameJson(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b)
 }
 
 export function syncAutoJournals() {
@@ -197,25 +197,18 @@ export function syncAutoJournals() {
     (entry) => isAutoJournal(entry) && !manual.some((item) => item.id === entry.id)
   )
   const nextJournals = [...manual, ...auto]
-  const journalChanged =
-    nextJournals.length !== db.journalEntries.length ||
-    nextJournals.some((entry, index) => entry !== db.journalEntries[index])
+  // Bandingkan konten, bukan referensi: prepareDb membuat objek baru tiap kali,
+  // jadi perbandingan `!==` akan selalu "berubah" dan picu write-loop lintas tab.
+  const journalChanged = !sameJson(nextJournals, db.journalEntries)
 
-  const billsChanged =
-    !arraysEqual(prepared.vendorBills, db.vendorBills) ||
-    prepared.vendorBills.some((bill, index) => bill !== db.vendorBills[index])
-  const depositsChanged =
-    !arraysEqual(prepared.vendorDeposits, db.vendorDeposits) ||
-    prepared.vendorDeposits.some((deposit, index) => deposit !== db.vendorDeposits[index])
-  const invoicesChanged =
-    !arraysEqual(prepared.customerInvoices, db.customerInvoices) ||
-    prepared.customerInvoices.some((invoice, index) => invoice !== db.customerInvoices[index])
-  const customerDepositsChanged =
-    !arraysEqual(prepared.customerDeposits, db.customerDeposits) ||
-    prepared.customerDeposits.some((deposit, index) => deposit !== db.customerDeposits[index])
-  const ledgerChanged =
-    prepared.ledgerAccounts.length !== db.ledgerAccounts.length ||
-    prepared.ledgerAccounts.some((account, index) => account !== db.ledgerAccounts[index])
+  const billsChanged = !sameJson(prepared.vendorBills, db.vendorBills)
+  const depositsChanged = !sameJson(prepared.vendorDeposits, db.vendorDeposits)
+  const invoicesChanged = !sameJson(prepared.customerInvoices, db.customerInvoices)
+  const customerDepositsChanged = !sameJson(
+    prepared.customerDeposits,
+    db.customerDeposits
+  )
+  const ledgerChanged = !sameJson(prepared.ledgerAccounts, db.ledgerAccounts)
 
   if (ledgerChanged) updateCollection("ledgerAccounts", () => prepared.ledgerAccounts)
   if (journalChanged) updateCollection("journalEntries", () => nextJournals)

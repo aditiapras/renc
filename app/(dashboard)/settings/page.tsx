@@ -16,6 +16,7 @@ import {
 } from "@/components/forms/forms"
 import { TabbedPage } from "@/components/common/tabbed-page"
 import { ResetDataButton } from "@/components/settings/reset-data-button"
+import { AuditTrailExportButton } from "@/components/settings/audit-export-button"
 
 export default function Page() {
   return (
@@ -81,11 +82,7 @@ export default function Page() {
           value: "audit",
           label: "Audit Trail",
           content: <SettingsAuditSection />,
-          action: (
-            <SectionAction icon={Download}>
-              Export Audit Trail
-            </SectionAction>
-          ),
+          action: <AuditTrailExportButton />,
         },
       ]}
     />

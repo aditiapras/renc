@@ -1,5 +1,3 @@
-import { Download } from "lucide-react"
-
 import {
   ReportAssetsSection,
   ReportBalanceSheetSection,
@@ -8,6 +6,7 @@ import {
   ReportEventsSection,
   ReportProfitLossSection,
 } from "@/components/reports/reports-sections"
+import { ReportExportButton } from "@/components/reports/report-export"
 import { SectionAction } from "@/components/common/section-header"
 import { PeriodSelectBar } from "@/components/common/period-select"
 import { TabbedPage } from "@/components/common/tabbed-page"
@@ -24,59 +23,37 @@ export default function Page() {
           value: "events",
           label: "By Event",
           content: <ReportEventsSection />,
-          action: (
-            <SectionAction icon={Download}>
-              Export Event Report
-            </SectionAction>
-          ),
+          action: <ReportExportButton kind="events" />,
         },
         {
           value: "balances",
           label: "Aging",
           content: <ReportBalancesSection />,
-          action: (
-            <SectionAction icon={Download}>
-              Export Aging Report
-            </SectionAction>
-          ),
+          action: <ReportExportButton kind="aging" />,
         },
         {
           value: "profit-loss",
           label: "Profit & Loss",
           content: <ReportProfitLossSection />,
-          action: (
-            <SectionAction icon={Download}>
-              Export Profit & Loss
-            </SectionAction>
-          ),
+          action: <ReportExportButton kind="profit-loss" />,
         },
         {
           value: "balance-sheet",
           label: "Balance Sheet",
           content: <ReportBalanceSheetSection />,
-          action: (
-            <SectionAction icon={Download}>Export Balance Sheet</SectionAction>
-          ),
+          action: <ReportExportButton kind="balance-sheet" />,
         },
         {
           value: "cash-flow",
           label: "Cash Flow",
           content: <ReportCashFlowSection />,
-          action: (
-            <SectionAction icon={Download}>
-              Export Cash Flow
-            </SectionAction>
-          ),
+          action: <ReportExportButton kind="cash-flow" />,
         },
         {
           value: "assets",
           label: "Assets & Recovery",
           content: <ReportAssetsSection />,
-          action: (
-            <SectionAction icon={Download}>
-              Export Asset Report
-            </SectionAction>
-          ),
+          action: <ReportExportButton kind="assets" />,
         },
       ]}
     />

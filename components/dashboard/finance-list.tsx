@@ -23,12 +23,14 @@ const statusLabels: Record<CashTransaction["status"], string> = {
   posted: "Posted",
   draft: "Draft",
   needs_review: "Needs Review",
+  reversed: "Reversed",
 }
 
 const statusStyles: Record<CashTransaction["status"], string> = {
   posted: "bg-emerald-500",
   draft: "bg-muted-foreground/40",
   needs_review: "bg-amber-500",
+  reversed: "bg-red-500",
 }
 
 const typeLabels: Record<CashTransaction["type"], string> = {
@@ -59,7 +61,12 @@ export function FinanceList({ readOnly = false, period }: FinanceListProps) {
   const { cashTransactions, events, getCashAccountById } = useFinanceListData()
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
   const items = cashTransactions
-    .filter((transaction) => transaction.status === "posted")
+    // Tampilkan transaksi Posted dan Reversed agar status pembalikan terlihat
+    // (transaksi reversed tetap jejak audit, bukan dihapus).
+    .filter(
+      (transaction) =>
+        transaction.status === "posted" || transaction.status === "reversed"
+    )
     .filter((transaction) => !period || transaction.date.slice(0, 7) === period)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 6)

@@ -276,7 +276,16 @@ export function ReceivablesSection() {
             {
               key: "due",
               header: "Due Date",
-              cell: (row) => formatDate(row.dueDate),
+              cell: (row) => (
+                <span className="inline-flex flex-col">
+                  <span>{formatDate(row.dueDate)}</span>
+                  {row.termDueDate && row.termDueDate !== row.dueDate && (
+                    <span className="text-xs text-muted-foreground">
+                      Termin asli {formatDate(row.termDueDate)}
+                    </span>
+                  )}
+                </span>
+              ),
             },
             {
               key: "amount",

@@ -46,7 +46,12 @@ function getInitials(name: string) {
 function getMarginLabel(event: Db["events"][number], db: Db) {
   if (event.operationalStatus === "Cancelled") return "-"
   if (event.recognizedRevenue > 0) {
-    const liveHpp = liveEventHpp(event, db.assetUsages, db.rentalOrders)
+    const liveHpp = liveEventHpp(
+      event,
+      db.assetUsages,
+      db.rentalOrders,
+      db.receipts
+    )
     return formatCompactIDR(event.recognizedRevenue - liveHpp)
   }
   return formatCompactIDR(event.contractValue - event.budgetBaseline)

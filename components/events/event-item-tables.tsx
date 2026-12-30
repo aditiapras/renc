@@ -153,12 +153,34 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
   const categoryOptions: Option[] = itemCategories.map((category) => ({ label: category.name, value: category.name }))
   const unitOptions: Option[] = units.map((unit) => ({ label: unit.name, value: unit.name }))
 
+  // BETA-042: tabel inline adalah jalur yang dipakai pengguna; duplikat
+  // (nama + tanggal + nominal sama) harus ditolak seperti ConsumableFormSheet.
+  const validateConsumable = (row: EventConsumable, allRows: EventConsumable[]) => {
+    const name = row.name.trim()
+    if (!name) return "Nama barang wajib diisi."
+    if (row.amount <= 0) return "Nominal consumable harus lebih dari 0."
+    if (!row.date) return "Tanggal consumable wajib diisi."
+    const duplicate = allRows.some(
+      (other) =>
+        other.id !== row.id &&
+        other.name.trim().toLowerCase() === name.toLowerCase() &&
+        other.date === row.date &&
+        Math.abs(other.amount - row.amount) < 0.005
+    )
+    if (duplicate) {
+      return `Consumable "${name}" dengan tanggal dan nominal yang sama sudah ada. Baris duplikat tidak disimpan.`
+    }
+    return undefined
+  }
+
   return (
     <EditableTable
       rows={rows}
       getRowId={(row) => row.id}
       columns={consumableColumns(budgetOptions, categoryOptions, unitOptions)}
       onRowsChange={onRowsChange}
+      validateRow={validateConsumable}
+      commitWhen={(row) => row.name.trim().length > 0 && row.amount > 0}
       action={action}
       title="Consumable Item"
       minWidth="1100px"

@@ -58,6 +58,10 @@ export type EditableTableProps<T> = {
   emptyMessage?: string
   title?: string
   action?: React.ReactNode
+  /** Validasi sebelum perubahan disimpan. Kembalikan pesan error untuk menolak. */
+  validateRow?: (row: T, allRows: T[]) => string | undefined
+  /** Baris baru (pending) hanya disimpan ke parent setelah predikat ini true. */
+  commitWhen?: (row: T) => boolean
 }
 
 const cellInputClass =
@@ -320,25 +324,33 @@ export function EditableTable<T>({
   emptyMessage = "No items yet.",
   title,
   action,
+  validateRow,
+  commitWhen,
 }: EditableTableProps<T>) {
   const [items, setItems] = React.useState<T[]>(() => rows)
   // Baris baru belum disimpan sampai ada perubahan pertama, agar nilai
   // default/placeholder tidak langsung tersimpan permanen.
   const [pendingIds, setPendingIds] = React.useState<Set<string>>(() => new Set())
+  const [validationError, setValidationError] = React.useState<string | null>(null)
 
   // Bandingkan isi baris (bukan referensi array) agar parent yang membuat
-  // array baru tiap render (mis. turunan prepareDb) tidak memicu reset loop.
+  // array baru tiap render (mis. turunan prepareDb / storage event tab lain)
+  // tidak memicu reset loop. Sinkronisasi dari prop TIDAK pernah memanggil
+  // onRowsChange, sehingga dua tab tidak saling menulis balik.
   const rowsKey = React.useMemo(() => JSON.stringify(rows), [rows])
   const lastKeyRef = React.useRef(rowsKey)
   React.useEffect(() => {
     if (lastKeyRef.current === rowsKey) return
     lastKeyRef.current = rowsKey
-    setItems(rows)
-    setPendingIds(new Set())
+    setItems((prev) => (JSON.stringify(prev) === rowsKey ? prev : rows))
+    setPendingIds((prev) => (prev.size === 0 ? prev : new Set()))
   }, [rowsKey, rows])
 
   const commit = (next: T[]) => {
+    const nextKey = JSON.stringify(next)
     setItems(next)
+    // Jangan tulis balik bila isi sama persis dengan prop (tidak ada perubahan nyata).
+    if (nextKey === rowsKey) return
     onRowsChange?.(next)
   }
 
@@ -346,7 +358,28 @@ export function EditableTable<T>({
     const next = items.map((row) =>
       getRowId(row) === id ? { ...row, ...patch } : row
     )
-    if (pendingIds.has(id)) {
+    const updated = next.find((row) => getRowId(row) === id)
+    const wasPending = pendingIds.has(id)
+    const readyToCommit = !wasPending || !commitWhen || (updated ? commitWhen(updated) : false)
+    if (updated && readyToCommit && validateRow) {
+      const error = validateRow(updated, next)
+      if (error) {
+        // Tolak perubahan: tampilkan peringatan, baris tidak disimpan.
+        setValidationError(error)
+        // Baris baru tetap lokal (belum tersimpan ke parent) agar pengguna
+        // bisa memperbaiki isian atau menghapusnya; baris lama tidak diubah.
+        if (wasPending) setItems(next)
+        return
+      }
+    }
+    if (readyToCommit) setValidationError(null)
+    // Baris baru tetap pending sampai lengkap (commitWhen) agar tidak ada
+    // tagihan/jurnal dari baris placeholder yang belum berisi data nyata.
+    if (wasPending && !readyToCommit) {
+      setItems(next)
+      return
+    }
+    if (wasPending) {
       const remaining = new Set(pendingIds)
       remaining.delete(id)
       setPendingIds(remaining)
@@ -357,6 +390,7 @@ export function EditableTable<T>({
   const deleteRow = (id: string) => {
     const row = items.find((item) => getRowId(item) === id)
     if (row && deleteBlockedBy?.(row)) return
+    setValidationError(null)
     if (pendingIds.has(id)) {
       setItems(items.filter((item) => getRowId(item) !== id))
       const remaining = new Set(pendingIds)
@@ -385,6 +419,14 @@ export function EditableTable<T>({
             <span />
           )}
           {action}
+        </div>
+      )}
+      {validationError && (
+        <div
+          role="alert"
+          className="mb-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          {validationError}
         </div>
       )}
       <div className="overflow-x-auto border-t">

@@ -289,6 +289,11 @@ export function AssetDepreciationSection() {
             cell: (row) => formatIDR(row.bookValueAfter),
             className: "text-right tabular-nums",
           },
+          {
+            key: "notes",
+            header: "Catatan",
+            cell: (row) => row.notes || <span className="text-muted-foreground">-</span>,
+          },
         ]}
       />
     </div>
