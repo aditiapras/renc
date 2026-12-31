@@ -1,0 +1,2114 @@
+{
+  "nav": {
+    "mainMenu": "Menu Utama",
+    "dashboard": "Dashboard",
+    "events": "Event",
+    "purchasing": "Purchasing & Vendor",
+    "finance": "Keuangan",
+    "assets": "Aset",
+    "reports": "Laporan",
+    "settings": "Pengaturan"
+  },
+  "language": {
+    "label": "Bahasa",
+    "select": "Pilih Bahasa",
+    "en": "English",
+    "id": "Indonesia"
+  },
+  "header": {
+    "profileSettings": "Profil & Pengaturan",
+    "signOut": "Keluar",
+    "askAi": "Tanya AI"
+  },
+  "search": {
+    "title": "Cari Halaman",
+    "description": "Cari halaman atau modul untuk dibuka.",
+    "placeholder": "Cari halaman...",
+    "empty": "Tidak ada halaman yang cocok.",
+    "group": "Navigasi",
+    "items": {
+      "dashboard": "Dashboard",
+      "events": "Event",
+      "customers": "Customer",
+      "purchasingOverview": "Purchasing & Vendor",
+      "purchaseOrders": "Purchase Order",
+      "receipts": "Penerimaan Barang/Jasa",
+      "rentals": "Rental Vendor",
+      "vendors": "Vendor",
+      "financeOverview": "Keuangan",
+      "transactions": "Transaksi Kas/Bank",
+      "receivables": "Piutang & DP",
+      "payables": "Utang & Deposit",
+      "reconciliation": "Rekonsiliasi Bank",
+      "journals": "Jurnal",
+      "periods": "Periode Akuntansi",
+      "assets": "Aset",
+      "reservations": "Reservasi Aset",
+      "maintenance": "Perawatan Aset",
+      "depreciation": "Depresiasi",
+      "costRecovery": "Pemulihan Biaya",
+      "reports": "Laporan",
+      "profitLoss": "Laporan Laba Rugi",
+      "balanceSheet": "Neraca",
+      "cashFlow": "Arus Kas",
+      "assetRecovery": "Laporan Aset & Pemulihan",
+      "settings": "Pengaturan",
+      "users": "Pengguna & Peran",
+      "accounts": "Akun & Buku Besar",
+      "master": "Data Master",
+      "audit": "Jejak Audit"
+    }
+  },
+  "breadcrumb": {
+    "segments": {
+      "dashboard": "Dashboard",
+      "events": "Event",
+      "customers": "Customer",
+      "purchasing": "Purchasing & Vendor",
+      "orders": "Order",
+      "receipts": "Penerimaan",
+      "rentals": "Rental",
+      "vendors": "Vendor",
+      "finance": "Keuangan",
+      "transactions": "Transaksi",
+      "receivables": "Piutang & DP",
+      "payables": "Utang & Deposit",
+      "reconciliation": "Rekonsiliasi",
+      "journals": "Jurnal",
+      "periods": "Periode",
+      "assets": "Aset",
+      "reservations": "Reservasi",
+      "maintenance": "Perawatan",
+      "depreciation": "Depresiasi",
+      "cost-recovery": "Pemulihan Biaya",
+      "reports": "Laporan",
+      "balances": "Umur Tagihan",
+      "profit-loss": "Laba Rugi",
+      "balance-sheet": "Neraca",
+      "cash-flow": "Arus Kas",
+      "settings": "Pengaturan",
+      "users": "Pengguna",
+      "accounts": "Akun & Buku Besar",
+      "master": "Data Master",
+      "audit": "Jejak Audit"
+    },
+    "tabs": {
+      "dashboard": {
+        "events": "Event",
+        "finance": "Keuangan",
+        "assets": "Aset"
+      },
+      "events": {
+        "events": "Semua Event",
+        "customers": "Customer",
+        "contract": "Kontrak & Termin",
+        "budget": "Anggaran",
+        "items": "Item & Rental",
+        "costing": "Aktual & HPP",
+        "billing": "Invoice & Pembayaran",
+        "history": "Riwayat"
+      },
+      "purchasing": {
+        "overview": "Ringkasan",
+        "orders": "Order",
+        "receipts": "Penerimaan",
+        "rentals": "Rental",
+        "vendors": "Vendor"
+      },
+      "finance": {
+        "overview": "Ringkasan",
+        "transactions": "Transaksi",
+        "receivables": "Piutang & DP",
+        "payables": "Utang & Deposit",
+        "reconciliation": "Rekonsiliasi",
+        "journals": "Jurnal",
+        "periods": "Periode"
+      },
+      "assets": {
+        "list": "Daftar Aset",
+        "reservations": "Reservasi",
+        "maintenance": "Perawatan",
+        "depreciation": "Depresiasi",
+        "cost-recovery": "Pemulihan Biaya",
+        "overview": "Ringkasan",
+        "usage": "Pemakaian"
+      },
+      "reports": {
+        "events": "Per Event",
+        "balances": "Umur Tagihan",
+        "profit-loss": "Laba Rugi",
+        "balance-sheet": "Neraca",
+        "cash-flow": "Arus Kas",
+        "assets": "Aset & Pemulihan"
+      },
+      "settings": {
+        "general": "Umum & Kebijakan",
+        "users": "Pengguna & Peran",
+        "accounts": "Akun & Buku Besar",
+        "master": "Data Master",
+        "audit": "Jejak Audit"
+      }
+    }
+  },
+  "common": {
+    "period": "Periode",
+    "thisPeriod": "periode ini",
+    "selectRow": "Pilih baris",
+    "menu": "Menu",
+    "status": {
+      "inquiry": "Penawaran",
+      "confirmed": "Terkonfirmasi",
+      "preparation": "Persiapan",
+      "in_progress": "Sedang Berjalan",
+      "completed": "Selesai",
+      "cancelled": "Dibatalkan",
+      "draft": "Draf",
+      "needs_review": "Perlu Ditinjau",
+      "closed": "Ditutup",
+      "unpaid": "Belum Dibayar",
+      "partial": "Sebagian",
+      "paid": "Lunas",
+      "overpaid": "Kelebihan Bayar",
+      "overdue": "Jatuh Tempo",
+      "approved": "Disetujui",
+      "posted": "Diposting",
+      "reversed": "Dibalik",
+      "active": "Aktif",
+      "inactive": "Nonaktif",
+      "returned": "Dikembalikan",
+      "reserved": "Direservasi",
+      "conflict": "Bentrok",
+      "out": "Keluar",
+      "billed": "Ditagih",
+      "accrued": "Akrual",
+      "received": "Diterima",
+      "ordered": "Dipesan",
+      "held": "Ditahan",
+      "deducted": "Dipotong",
+      "applied": "Diterapkan",
+      "available": "Tersedia",
+      "in_use": "Digunakan",
+      "maintenance": "Perawatan",
+      "damaged": "Rusak",
+      "lost": "Hilang",
+      "rejected": "Ditolak",
+      "low": "Rendah",
+      "ok": "OK",
+      "routine": "Rutin",
+      "repair": "Perbaikan",
+      "planned": "Direncanakan",
+      "done": "Selesai",
+      "achieved": "Tercapai",
+      "open": "Terbuka",
+      "bank": "Bank",
+      "kas": "Kas",
+      "cash": "Kas"
+    },
+    "statusDimension": {
+      "operational": "Status operasional",
+      "costReview": "Status review biaya",
+      "payment": "Status pembayaran customer",
+      "posting": "Status posting",
+      "general": "Status"
+    },
+    "txType": {
+      "receipt": "Pemasukan",
+      "payment": "Pengeluaran",
+      "transfer": "Transfer",
+      "capital": "Setoran Modal",
+      "dividend": "Dividen"
+    },
+    "eventType": {
+      "Wedding": "Wedding",
+      "Engagement": "Engagement",
+      "Pengajian": "Pengajian",
+      "Lainnya": "Lainnya"
+    },
+    "form": {
+      "cancel": "Batal",
+      "saving": "Menyimpan..."
+    },
+    "confirmDelete": {
+      "title": "Hapus data ini?",
+      "description": "Data yang dihapus tidak bisa dikembalikan.",
+      "confirm": "Hapus"
+    },
+    "editable": {
+      "negativeAmount": "Nominal tidak boleh negatif.",
+      "pickDate": "Pilih tanggal",
+      "selectStatus": "Pilih status",
+      "select": "Pilih",
+      "addItem": "Tambah Item",
+      "noItems": "Belum ada item.",
+      "deleteRowTitle": "Hapus {name}?",
+      "deleteRowFallback": "baris ini",
+      "deleteRowDescription": "Baris ini akan dihapus dari tabel dan tidak bisa dikembalikan."
+    },
+    "table": {
+      "empty": "Tidak ada hasil.",
+      "searchPlaceholder": "Cari...",
+      "selectAllRows": "Pilih semua baris",
+      "selectRow": "Pilih baris",
+      "filterLabel": "Saring {label}",
+      "allOption": "Semua {label}",
+      "rowsPerPage": "Baris per halaman",
+      "pageInfo": "Halaman {page} dari {total}",
+      "previousPage": "Halaman sebelumnya",
+      "nextPage": "Halaman berikutnya"
+    },
+    "simpleTable": {
+      "empty": "Belum ada data."
+    },
+    "tabPlaceholder": "Konten {label} untuk {title} siap diisi pada tahap berikutnya.",
+    "placeholderPage": "Halaman {title} siap diisi pada tahap berikutnya.",
+    "condition": {
+      "good": "Baik",
+      "damaged": "Rusak",
+      "lost": "Hilang"
+    },
+    "vendorCategory": {
+      "florist": "Florist",
+      "tenda": "Tenda",
+      "stage": "Panggung",
+      "lighting": "Lighting",
+      "karpet": "Karpet",
+      "kain": "Kain",
+      "catering": "Catering",
+      "dekorasi": "Dekorasi / Props",
+      "transport": "Transport",
+      "crew": "Crew",
+      "supplier": "Supplier",
+      "rental": "Rental"
+    },
+    "poType": {
+      "consumable": "Consumable",
+      "asset": "Aset",
+      "service": "Jasa",
+      "direct_event": "Direct Event"
+    },
+    "detailPage": {
+      "loading": "Memuat {label}...",
+      "loadingDescription": "Mengambil data dari server.",
+      "notFoundTitle": "{label} {code} tidak ditemukan",
+      "notFoundDescription": "{label} dengan kode tersebut belum ada.",
+      "labels": {
+        "order": "order",
+        "rental": "rental",
+        "vendor": "vendor",
+        "journal": "jurnal",
+        "asset": "aset"
+      },
+      "notFoundLabels": {
+        "order": "Order",
+        "rental": "Rental",
+        "vendor": "Vendor",
+        "journal": "Jurnal",
+        "asset": "Aset"
+      }
+    },
+    "journalSource": {
+      "opening": "Saldo Awal",
+      "receipt": "Pemasukan",
+      "payment": "Pengeluaran",
+      "inventory": "Persediaan",
+      "service": "Jasa",
+      "depreciation": "Depresiasi",
+      "reversal": "Pembalikan",
+      "manual": "Manual"
+    },
+    "assetClass": {
+      "fixed_asset": "Aset Tetap",
+      "operational": "Operasional"
+    },
+    "assetTracking": {
+      "unit": "Unit Serial",
+      "lot": "Grup/Lot"
+    },
+    "userRole": {
+      "owner": "Pemilik",
+      "event_admin": "Admin Event",
+      "warehouse": "Gudang / Lapangan",
+      "finance": "Keuangan",
+      "auditor": "Peninjau / Auditor"
+    },
+    "costGroup": {
+      "consumable": "Consumable",
+      "labor": "Tenaga Kerja",
+      "service": "Jasa",
+      "rental": "Rental",
+      "transport": "Transportasi",
+      "overhead": "Overhead",
+      "asset": "Aset"
+    },
+    "locationType": {
+      "warehouse": "Gudang",
+      "event": "Lokasi Event"
+    },
+    "ledgerAccountType": {
+      "asset": "Aset",
+      "liability": "Liabilitas",
+      "equity": "Ekuitas",
+      "revenue": "Pendapatan",
+      "expense": "Beban"
+    },
+    "normalBalance": {
+      "debit": "Debit",
+      "credit": "Kredit"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Ringkasan operasional event, keuangan, dan aset untuk bisnis dekorasi.",
+    "tabs": {
+      "events": "Event",
+      "finance": "Keuangan"
+    },
+    "readOnlyTitle": "Mode baca-saja",
+    "readOnlyDescription": "Peran Viewer / Auditor hanya bisa melihat data tanpa mengubah transaksi atau menjalankan aksi.",
+    "financeRestrictedTitle": "Akses keuangan dibatasi",
+    "financeRestrictedDescription": "Peran Warehouse / Field tidak bisa melihat posisi kas, pendapatan, HPP, atau saldo akun.",
+    "createEvent": "Buat Event",
+    "recordTransaction": "Catat Transaksi",
+    "recentEvents": "Event Terbaru",
+    "recentTransactions": "Transaksi Terbaru",
+    "events": {
+      "totalEvents": "Total Event",
+      "eventBadge": "{count} event",
+      "registered": "terdaftar",
+      "activeEvents": "Event aktif",
+      "activeCaption": "{active} event aktif dari {total} event.",
+      "viewEvents": "Lihat event",
+      "activeTitle": "Event Aktif",
+      "activeBadge": "{count} aktif",
+      "inProgress": "sedang berjalan",
+      "activeRatio": "Rasio event aktif",
+      "activeHint": "Event yang belum selesai atau dibatalkan.",
+      "manageEvents": "Kelola event",
+      "contractValue": "Nilai Kontrak",
+      "activeBadgeAmount": "{amount} aktif",
+      "activeContracts": "Kontrak event aktif",
+      "contractCaption": "{amount} dari {total} event.",
+      "viewContracts": "Lihat kontrak",
+      "grossProfit": "Laba Kotor",
+      "marginBadge": "Margin {margin}",
+      "grossMargin": "Margin kotor",
+      "grossProfitHint": "Laba kotor dari event yang sudah diakui.",
+      "viewReports": "Lihat laporan"
+    },
+    "finance": {
+      "cashPosition": "Total Posisi Kas",
+      "cashVsPayables": "Kas vs utang terbuka",
+      "cashCaption": "Kas {cash} · Utang {payables}.",
+      "viewFinance": "Lihat keuangan",
+      "recognizedRevenue": "Pendapatan Diakui",
+      "recognizedFromContracts": "Diakui dari kontrak",
+      "recognizedCaption": "Diakui untuk {period}.",
+      "viewProfitLoss": "Lihat laba rugi",
+      "cogs": "HPP",
+      "directCost": "Biaya langsung",
+      "cogsRatio": "Rasio HPP",
+      "cogsCaption": "{ratio}% dari pendapatan diakui.",
+      "viewCosting": "Lihat costing",
+      "grossProfit": "Laba Kotor",
+      "marginBadge": "Margin {margin}",
+      "grossMargin": "Margin kotor",
+      "grossProfitHint": "Laba kotor dari event yang sudah diakui.",
+      "viewReports": "Lihat laporan",
+      "openBalances": "Piutang & Utang Terbuka",
+      "receivablesBadge": "{count} piutang",
+      "receivableShare": "Porsi piutang",
+      "balancesCaption": "Piutang {receivables} · Utang {payables}.",
+      "viewBalances": "Lihat saldo",
+      "customerDeposits": "Deposit Customer",
+      "depositsBadge": "{count} DP",
+      "depositsApplied": "Deposit terpakai",
+      "depositsCaption": "{count} DP belum diterapkan.",
+      "viewDeposits": "Lihat deposit"
+    },
+    "eventList": {
+      "empty": "Tidak ada event pada {period}."
+    },
+    "financeList": {
+      "empty": "Belum ada transaksi kas pada {period}.",
+      "addActionAria": "Tambah aksi untuk {description}"
+    }
+  },
+  "events": {
+    "page": {
+      "title": "Event",
+      "description": "Kelola event wedding dan engagement beserta data master customer.",
+      "tabs": {
+        "all": "Semua Event",
+        "customers": "Customer"
+      },
+      "createEvent": "Buat Event",
+      "addCustomer": "Tambah Customer"
+    },
+    "list": {
+      "columns": {
+        "event": "Event",
+        "customer": "Customer",
+        "type": "Tipe",
+        "date": "Tanggal",
+        "status": "Status",
+        "contractValue": "Nilai Kontrak",
+        "forfeitedDp": "DP Hangus"
+      },
+      "filters": {
+        "operationalStatus": "Status Operasional",
+        "eventType": "Tipe Event"
+      },
+      "searchPlaceholder": "Cari event, customer, venue...",
+      "empty": "Belum ada event.",
+      "customersColumns": {
+        "name": "Nama",
+        "phone": "Telepon",
+        "address": "Alamat",
+        "totalContractValue": "Total Nilai Kontrak"
+      },
+      "customersSearchPlaceholder": "Cari customer...",
+      "customersEmpty": "Belum ada customer."
+    },
+    "customers": {
+      "add": "Tambah Customer",
+      "title": "Tambah Customer",
+      "description": "Tambah customer baru untuk event wedding atau engagement.",
+      "duplicate": "Customer duplikat: nama dan telepon sudah terdaftar sebagai {name}. Ubah nama atau telepon untuk melanjutkan.",
+      "name": "Nama Customer",
+      "namePlaceholder": "Contoh: Andi & Sari",
+      "phone": "Telepon",
+      "email": "Email",
+      "address": "Alamat",
+      "addressPlaceholder": "Alamat customer",
+      "cancel": "Batal",
+      "save": "Simpan Customer"
+    },
+    "detail": {
+      "loadingTitle": "Memuat event {code}",
+      "loadingDescription": "Mengambil data event dari server...",
+      "notFoundTitle": "Event {code} tidak ditemukan",
+      "notFoundDescription": "Event dengan kode tersebut belum ada. Buat event lewat menu Event.",
+      "return": "Kembali",
+      "editEvent": "Ubah Event",
+      "eventDate": "Tanggal event",
+      "createdBy": "Dibuat oleh {actor} pada {date}",
+      "status": "Status",
+      "statusOperational": "Operasional",
+      "statusCostReview": "Review Biaya",
+      "statusPayment": "Pembayaran",
+      "statusPosting": "Posting",
+      "actionMenuAria": "Menu aksi event",
+      "tabs": {
+        "contract": "Kontrak & Termin",
+        "budget": "Anggaran",
+        "items": "Item & Rental",
+        "costing": "Aktual & HPP",
+        "billing": "Invoice & Pembayaran",
+        "history": "Riwayat"
+      },
+      "v2": {
+        "customer": "Customer",
+        "eventDetails": "Detail Event",
+        "eventCode": "Kode Event",
+        "eventType": "Tipe Event",
+        "eventDate": "Tanggal Event",
+        "setupDate": "Tanggal Pasang",
+        "teardownDate": "Tanggal Bongkar",
+        "venue": "Venue",
+        "notes": "Catatan",
+        "financialSummary": "Ringkasan Keuangan",
+        "contractValue": "Nilai Kontrak",
+        "dpReceived": "DP Diterima",
+        "recognizedRevenue": "Pendapatan Diakui",
+        "actualCogs": "HPP Aktual",
+        "grossProfit": "Laba Kotor",
+        "margin": "Margin",
+        "receivables": "Piutang",
+        "cashIn": "Kas Masuk"
+      },
+      "errors": {
+        "saveEvent": "Gagal menyimpan perubahan event.",
+        "saveUsage": "Gagal menyimpan pemakaian aset.",
+        "deleteRental": "Gagal menghapus rental.",
+        "unsavedTitle": "Perubahan belum tersimpan"
+      },
+      "rentalBlocked": "Rental sudah memiliki pembayaran (deposit/tagihan). Gunakan Record Return untuk penyelesaian, bukan hapus.",
+      "budgetLineInUse": "Tidak bisa dihapus karena budget ini sudah dipakai. Hapus dulu pengeluaran yang berkaitan dengan budget ini."
+    },
+    "contract": {
+      "value": "Nilai Kontrak",
+      "totalDiscount": "Total Diskon",
+      "netValue": "Nilai Neto",
+      "latestVersion": "Versi kontrak terakhir: {version}",
+      "versionHistory": "Riwayat Versi Kontrak",
+      "revise": "Revisi Kontrak",
+      "columns": {
+        "version": "Versi",
+        "number": "No. Kontrak",
+        "date": "Tanggal",
+        "original": "Nilai Original",
+        "discount": "Diskon",
+        "net": "Neto",
+        "notes": "Catatan"
+      },
+      "paymentSchedule": "Jadwal Pembayaran",
+      "setTerms": "Atur Termin",
+      "termLabel": "Termin",
+      "termAmount": "Nominal",
+      "termDue": "Jatuh Tempo",
+      "termStatus": "Status",
+      "cancellationPolicyTitle": "Kebijakan Pembatalan",
+      "cancellationPolicy": "DP hangus dan tidak bisa dikembalikan. Bila event dibatalkan, DP yang sudah diterima diakui sebagai pendapatan pembatalan, sedangkan biaya WIP yang terlanjur keluar dibebankan terpisah.",
+      "form": {
+        "trigger": "Revisi Kontrak",
+        "title": "Revisi Kontrak & Termin",
+        "descriptionCompleted": "PERINGATAN: event sudah Completed dan pendapatan sudah diakui. Revisi ini mengubah Nilai Kontrak; selisih terhadap pendapatan diakui dicatat di aktivitas event.",
+        "description": "Simpan versi kontrak baru beserta jadwal pembayaran.",
+        "number": "No. Kontrak / Penawaran",
+        "numberPlaceholder": "mis. CTR-WD004-01",
+        "date": "Tanggal Kontrak",
+        "originalValue": "Nilai Original (Rp)",
+        "discount": "Diskon (Rp)",
+        "netValue": "Nilai Neto (Rp)",
+        "notes": "Catatan Revisi",
+        "dpAmount": "Nominal DP (Rp)",
+        "dpDueDate": "Jatuh Tempo DP",
+        "finalAmount": "Nominal Final Payment (Rp)",
+        "finalAmountHint": "Otomatis: Nilai Neto {net} - DP {dp} = {final}. Total termin harus sama dengan Nilai Neto.",
+        "finalDueDate": "Jatuh Tempo Final Payment",
+        "submit": "Simpan Kontrak",
+        "errors": {
+          "dateRequired": "Tanggal kontrak wajib diisi.",
+          "negative": "Nilai kontrak, diskon, dan net value tidak boleh negatif.",
+          "negativePayments": "Nominal DP dan Final Payment tidak boleh negatif.",
+          "sumMismatch": "Total termin (DP {dp} + Final Payment {final} = {sum}) harus sama dengan Nilai Neto {net}. Sisa yang harus diisi: {diff}."
+        }
+      }
+    },
+    "budget": {
+      "baseline": "Baseline",
+      "revised": "Revisi",
+      "actual": "Aktual",
+      "variance": "Selisih (Aktual - Baseline)",
+      "overBudget": "Melebihi budget",
+      "withinBudget": "Dalam budget",
+      "targetExceededTitle": "Baseline Budget terlampaui",
+      "targetExceeded": "Total baris baseline budget {total} melebihi target budget {target}.",
+      "assetUsageNote": "Biaya pemakaian aset sendiri sebesar {amount} langsung masuk HPP dan tidak ada di tabel ini.",
+      "assetUsageLine": "Biaya pemakaian aset sendiri",
+      "tableTitle": "Budget per Kategori",
+      "addItem": "Tambah Item",
+      "itemPlaceholder": "Nama budget",
+      "categoryPlaceholder": "Pilih kategori",
+      "statusPlanned": "Direncanakan",
+      "columns": {
+        "item": "Item",
+        "category": "Kategori",
+        "status": "Status",
+        "baseline": "Baseline",
+        "revised": "Revisi",
+        "actual": "Aktual",
+        "variance": "Selisih"
+      }
+    },
+    "items": {
+      "vendorRentals": "Rental Vendor",
+      "createRental": "Buat Rental",
+      "rentalsEmpty": "Belum ada rental vendor untuk event ini.",
+      "rentalNumber": "No. Rental",
+      "budgetLine": "Baris Budget",
+      "vendor": "Vendor",
+      "period": "Periode",
+      "total": "Total",
+      "status": "Status",
+      "actions": "Aksi",
+      "deleteRentalTitle": "Hapus rental ini?",
+      "deleteRentalDescription": "Rental tanpa pembayaran akan dihapus beserta tagihan & deposit turunannya. Rental yang sudah dibayar tidak bisa dihapus, gunakan Record Return.",
+      "deleteRentalAria": "Hapus rental",
+      "consumable": {
+        "title": "Item Consumable",
+        "add": "Tambah Consumable",
+        "newItemFallback": "barang baru",
+        "date": "Tanggal",
+        "category": "Kategori",
+        "categoryPlaceholder": "Pilih kategori",
+        "name": "Nama Barang",
+        "namePlaceholder": "Nama barang",
+        "qty": "Qty",
+        "unit": "Satuan",
+        "unitPlaceholder": "Pilih satuan",
+        "budgetLine": "Baris Budget",
+        "budgetLinePlaceholder": "Pilih budget line",
+        "amount": "Nominal",
+        "errors": {
+          "nameRequired": "Nama barang wajib diisi.",
+          "categoryRequired": "Kategori consumable wajib dipilih.",
+          "budgetLineRequired": "Pilih budget line untuk consumable ini.",
+          "amountPositive": "Nominal consumable harus lebih dari 0.",
+          "dateRequired": "Tanggal consumable wajib diisi.",
+          "duplicate": "Consumable \"{name}\" dengan tanggal dan nominal yang sama sudah ada. Baris duplikat tidak disimpan."
+        }
+      },
+      "directCost": {
+        "title": "Direct Cost",
+        "add": "Tambah Direct Cost",
+        "newItemFallback": "biaya baru",
+        "date": "Tanggal",
+        "budgetLine": "Baris Budget",
+        "budgetLinePlaceholder": "Pilih budget line",
+        "description": "Deskripsi",
+        "descriptionPlaceholder": "Deskripsi biaya",
+        "amount": "Nominal",
+        "errors": {
+          "descriptionRequired": "Deskripsi direct cost wajib diisi.",
+          "amountPositive": "Nominal direct cost harus lebih dari 0.",
+          "budgetLineRequired": "Pilih budget line untuk direct cost ini."
+        }
+      },
+      "asset": {
+        "title": "Reservasi & Pemakaian Aset",
+        "add": "Tambah Aset",
+        "empty": "Belum ada reservasi atau pemakaian aset untuk event ini.",
+        "deleteFallback": "aset",
+        "asset": "Aset",
+        "assetPlaceholder": "Pilih aset",
+        "qty": "Qty",
+        "cost": "Biaya (HPP)",
+        "status": "Status",
+        "plannedStart": "Rencana mulai",
+        "plannedEnd": "Rencana selesai",
+        "outActual": "Keluar (aktual)",
+        "returnActual": "Kembali (aktual)",
+        "condition": "Kondisi",
+        "conditionPlaceholder": "Belum diperiksa",
+        "conditionGood": "Baik",
+        "conditionDamaged": "Rusak",
+        "conditionLost": "Hilang",
+        "totalCost": "Total HPP aset: {amount} ({count} baris)",
+        "markAllReturned": "Tandai semua kembali",
+        "markAllTitle": "Tandai semua aset kembali",
+        "markAllDescription": "Isi tanggal kembali aktual dan kondisi untuk semua baris yang belum kembali.",
+        "returnDate": "Tanggal Kembali",
+        "conditionOptional": "Kondisi (opsional)",
+        "conditionKeepPerRow": "Biarkan kondisi per baris",
+        "markAllSubmit": "Tandai kembali"
+      }
+    },
+    "costing": {
+      "baselineBudget": "Anggaran Baseline",
+      "target": "Target {amount}",
+      "actualCogs": "HPP Aktual",
+      "recognized": "Diakui",
+      "stillDraft": "Masih PDP/Draft",
+      "recognizedRevenue": "Pendapatan Diakui",
+      "margin": "Margin",
+      "noRevenue": "Belum ada pendapatan diakui",
+      "costSeparationTitle": "Pemisahan Biaya",
+      "costSeparation": "Biaya langsung yang memenuhi syarat tercatat di WIP sebelum jasa selesai, lalu pindah ke HPP saat jasa selesai. Biaya yang masih berupa budget atau komitmen belum menjadi HPP aktual.",
+      "cogsPerLine": "HPP per Baris Budget",
+      "liveCogs": "HPP live (dari biaya aktual), dipakai laporan & margin",
+      "storedVsActualTitle": "HPP tersimpan vs aktual: selisih {diff}",
+      "storedVsActual": "HPP tersimpan {stored}, HPP aktual sekarang {actual} (selisih {diff}). Laporan memakai HPP aktual. Klik Sinkronkan HPP untuk memperbarui snapshot tersimpan.",
+      "syncCogs": "Sinkronkan HPP",
+      "category": "Kategori",
+      "assetUsageCategory": "Pemakaian Aset",
+      "description": "Deskripsi",
+      "budget": "Budget",
+      "actual": "Aktual",
+      "costStatus": "Status Biaya",
+      "statusCogs": "HPP",
+      "statusDraft": "PDP / Draft",
+      "tableTitle": "Detail Direct Cost",
+      "addItem": "Tambah Item",
+      "statusDraftLabel": "Draf",
+      "statusPdpLabel": "PDP",
+      "statusHppLabel": "HPP",
+      "selectCategory": "Pilih kategori",
+      "selectStatus": "Pilih status",
+      "deleteFallback": "direct cost"
+    },
+    "billing": {
+      "contractValue": "Nilai Kontrak",
+      "forfeitedDp": "DP Hangus (Pendapatan Pembatalan)",
+      "dpReceivedLiability": "DP Diterima (Liabilitas)",
+      "recognizedRevenue": "Pendapatan Diakui",
+      "receivables": "Piutang Usaha",
+      "cashIn": "Kas Masuk",
+      "cancelledTitle": "Event dibatalkan: DP hangus",
+      "cancelledDescription": "DP yang sudah diterima sebesar {amount} diakui sebagai pendapatan pembatalan (bukan pendapatan event dan bukan HPP). Piutang dan liabilitas DP untuk event ini ditutup; biaya WIP yang terlanjur keluar dibebankan terpisah.",
+      "invoices": "Invoice Customer",
+      "invoiceNumber": "No. Invoice",
+      "date": "Tanggal",
+      "dueDate": "Jatuh Tempo",
+      "originalTerm": "Termin asli {date}",
+      "amount": "Nominal",
+      "paid": "Dibayar",
+      "status": "Status",
+      "deposits": "Deposit Customer (DP)",
+      "applied": "Diterapkan",
+      "payments": "Pembayaran Event",
+      "recordPayment": "Catat Pembayaran",
+      "paymentsEmpty": "Belum ada pembayaran tercatat.",
+      "description": "Deskripsi",
+      "type": "Jenis",
+      "reference": "Referensi",
+      "paymentForm": {
+        "trigger": "Catat Pembayaran",
+        "title": "Catat Pembayaran Customer",
+        "description": "Catat pembayaran DP atau pelunasan yang diterima ke rekening kas atau bank.",
+        "type": "Jenis Pembayaran",
+        "typeDp": "Down Payment (DP)",
+        "typeFinal": "Pelunasan",
+        "date": "Tanggal",
+        "amount": "Nominal (Rp)",
+        "account": "Rekening Tujuan",
+        "reference": "Referensi",
+        "referencePlaceholder": "No. referensi transfer",
+        "submit": "Simpan Pembayaran"
+      }
+    },
+    "history": {
+      "timeline": "Timeline Aktivitas",
+      "export": "Ekspor Riwayat",
+      "csvDate": "Tanggal",
+      "csvActor": "Aktor",
+      "csvActivity": "Aktivitas",
+      "csvDescription": "Deskripsi",
+      "relatedJournals": "Jurnal Terkait",
+      "journalsEmpty": "Belum ada jurnal terkait event ini.",
+      "journalNumber": "No. Jurnal",
+      "date": "Tanggal",
+      "description": "Deskripsi",
+      "status": "Status"
+    },
+    "stage": {
+      "confirm": {
+        "label": "Konfirmasi Kontrak",
+        "title": "Konfirmasi Kontrak",
+        "description": "Harga jual dan target biaya akan dikunci sebagai versi kontrak."
+      },
+      "undoConfirm": {
+        "label": "Batalkan Konfirmasi Kontrak",
+        "title": "Batalkan Konfirmasi Kontrak",
+        "description": "Event kembali ke status Penawaran. Riwayat tetap tercatat."
+      },
+      "undoComplete": {
+        "label": "Batalkan Selesai Jasa",
+        "title": "Batalkan Selesai Jasa",
+        "description": "Pendapatan dan HPP yang diakui dikosongkan, dan event kembali ke status sebelum jasa selesai."
+      },
+      "complete": {
+        "label": "Selesaikan Jasa",
+        "title": "Selesaikan Jasa",
+        "description": "Pendapatan diakui dan WIP berpindah ke HPP sesuai kebijakan."
+      },
+      "reopenReview": {
+        "label": "Buka Ulang Review Biaya",
+        "title": "Buka Ulang Review Biaya",
+        "description": "Review biaya dibuka kembali dan status kembali menjadi Perlu Ditinjau."
+      },
+      "closeReview": {
+        "label": "Tutup Review Biaya",
+        "title": "Tutup Review Biaya",
+        "description": "Costing event dikunci setelah review biaya selesai."
+      },
+      "undoCancel": {
+        "label": "Batalkan Pembatalan Event",
+        "title": "Batalkan Pembatalan Event",
+        "description": "Event kembali ke status sebelum dibatalkan, dan pendapatan pembatalan dihapus."
+      },
+      "cancel": {
+        "label": "Batalkan Event (DP Hangus)",
+        "title": "Batalkan Event (DP Hangus)",
+        "description": "Reservasi dilepas, deposit diakui sebagai pendapatan pembatalan, dan biaya WIP yang hangus dibebankan terpisah."
+      }
+    },
+    "forms": {
+      "event": {
+        "createTitle": "Buat Event",
+        "editTitle": "Ubah Event",
+        "createTrigger": "Buat Event",
+        "description": "Isi detail event, jadwal setup dan teardown, venue, serta estimasi nilai kontrak.",
+        "lockedDescription": "Event Completed: Nilai Kontrak terkunci. Gunakan Revisi Kontrak untuk mengubah kontrak.",
+        "submit": "Simpan Event",
+        "customer": "Customer",
+        "type": "Tipe Event",
+        "eventDate": "Tanggal Event",
+        "setupDate": "Tanggal Pasang",
+        "teardownDate": "Tanggal Bongkar",
+        "venue": "Venue",
+        "venuePlaceholder": "Nama venue",
+        "contractValue": "Nilai Kontrak (Rp)",
+        "budgetBaseline": "Baseline Budget (Rp)",
+        "notes": "Catatan",
+        "notesPlaceholder": "Paket, permintaan khusus, dll."
+      },
+      "budgetLine": {
+        "trigger": "Tambah Baris Budget",
+        "title": "Tambah Baris Budget",
+        "description": "Isi kategori, deskripsi, dan nominal budget untuk tiap kategori biaya.",
+        "category": "Kategori Biaya",
+        "descriptionField": "Deskripsi",
+        "baseline": "Baseline (Rp)",
+        "revised": "Revisi (Rp)",
+        "actual": "Aktual (Rp)",
+        "submit": "Simpan Budget",
+        "notFound": "Event tidak ditemukan."
+      },
+      "consumable": {
+        "trigger": "Tambah Consumable",
+        "title": "Tambah Consumable",
+        "description": "Catat barang consumable yang dibeli untuk event ini. Biayanya masuk ke budget line yang dipilih.",
+        "date": "Tanggal",
+        "category": "Kategori Barang",
+        "name": "Nama Barang",
+        "qty": "Qty",
+        "unit": "Satuan",
+        "amount": "Nominal (Rp)",
+        "vendor": "Vendor (opsional)",
+        "budgetLine": "Baris Budget",
+        "notes": "Catatan",
+        "submit": "Simpan Consumable",
+        "notFound": "Event tidak ditemukan.",
+        "errors": {
+          "amountPositive": "Nominal consumable harus lebih dari 0.",
+          "nameRequired": "Nama barang wajib diisi.",
+          "dateRequired": "Tanggal consumable wajib diisi."
+        },
+        "duplicateConfirm": "Consumable \"{name}\" dengan tanggal dan nominal yang sama sudah ada. Tetap simpan?"
+      },
+      "directCost": {
+        "trigger": "Catat Direct Cost",
+        "title": "Catat Direct Cost",
+        "description": "Catat biaya langsung ke budget line yang sudah ada di tab Budget.",
+        "budgetLine": "Baris Budget",
+        "descriptionField": "Deskripsi",
+        "date": "Tanggal",
+        "amount": "Nominal (Rp)",
+        "vendor": "Vendor (opsional)",
+        "notes": "Catatan",
+        "submit": "Simpan Biaya",
+        "notFound": "Event tidak ditemukan.",
+        "errors": {
+          "amountPositive": "Nominal direct cost harus lebih dari 0.",
+          "descriptionRequired": "Deskripsi direct cost wajib diisi.",
+          "dateRequired": "Tanggal direct cost wajib diisi."
+        }
+      },
+      "rental": {
+        "trigger": "Buat Rental",
+        "title": "Buat Rental Order",
+        "description": "Catat rental peralatan vendor beserta periode dan depositnya.",
+        "vendor": "Vendor Rental",
+        "event": "Event",
+        "budgetLine": "Baris Budget",
+        "startDate": "Tanggal Ambil",
+        "endDate": "Tanggal Kembali",
+        "item": "Item Rental",
+        "qty": "Qty",
+        "unitPrice": "Harga Satuan (Rp)",
+        "deposit": "Deposit (Rp)",
+        "submit": "Simpan Rental"
+      },
+      "stageDialog": {
+        "note": "Catatan",
+        "notePlaceholder": "Catatan aksi (opsional)",
+        "actionDate": "Tanggal Pengakuan / Pembatalan",
+        "confirm": "Konfirmasi"
+      }
+    }
+  },
+  "purchasing": {
+    "page": {
+      "title": "Purchasing & Vendor",
+      "description": "Kelola pembelian barang dan jasa, penerimaan bertahap, rental vendor, dan data master vendor.",
+      "tabs": {
+        "overview": "Ringkasan",
+        "orders": "Order",
+        "receipts": "Penerimaan",
+        "rentals": "Rental",
+        "vendors": "Vendor"
+      },
+      "actions": {
+        "createOrder": "Buat Order",
+        "recordReceipt": "Catat Penerimaan",
+        "createRental": "Buat Rental",
+        "addVendor": "Tambah Vendor"
+      }
+    },
+    "list": {
+      "orders": {
+        "columns": {
+          "number": "No. PO",
+          "date": "Tanggal",
+          "vendor": "Vendor",
+          "type": "Tipe",
+          "event": "Event",
+          "status": "Status",
+          "total": "Total"
+        },
+        "filters": {
+          "type": "Tipe",
+          "status": "Status"
+        },
+        "searchPlaceholder": "Cari order atau vendor..."
+      },
+      "receipts": {
+        "columns": {
+          "number": "No. Penerimaan",
+          "date": "Tanggal",
+          "vendor": "Vendor",
+          "po": "No. PO",
+          "event": "Event",
+          "total": "Total",
+          "status": "Status",
+          "invoiceNumber": "No. Invoice"
+        },
+        "notBilledYet": "Belum ditagih (akrual)",
+        "billAction": "Tagihkan",
+        "filters": {
+          "status": "Status"
+        },
+        "searchPlaceholder": "Cari penerimaan atau vendor..."
+      },
+      "rentals": {
+        "columns": {
+          "number": "No. Rental",
+          "vendor": "Vendor",
+          "event": "Event",
+          "period": "Periode",
+          "total": "Total",
+          "deposit": "Deposit",
+          "depositStatus": "Status Deposit",
+          "status": "Status"
+        },
+        "filters": {
+          "status": "Status Rental"
+        },
+        "searchPlaceholder": "Cari rental, vendor, event..."
+      },
+      "vendors": {
+        "columns": {
+          "code": "Kode",
+          "name": "Nama Vendor",
+          "category": "Kategori",
+          "contactName": "Kontak",
+          "phone": "Telepon",
+          "poCount": "Order",
+          "rentalCount": "Rental"
+        },
+        "filters": {
+          "category": "Kategori"
+        },
+        "searchPlaceholder": "Cari vendor, kontak, telepon..."
+      }
+    },
+    "overview": {
+      "stats": {
+        "totalOrders": "Total Order",
+        "poBadge": "{count} PO",
+        "orders": "order",
+        "inProgress": "Sedang berjalan",
+        "unfinished": "{count} order belum selesai.",
+        "viewOrders": "Lihat order",
+        "unbilledReceipts": "Penerimaan Belum Ditagih",
+        "documentsBadge": "{count} dokumen",
+        "accrualDocuments": "Dokumen akrual",
+        "unbilledCount": "{count} penerimaan belum ditagih.",
+        "viewReceipts": "Lihat penerimaan",
+        "activeRentals": "Rental Aktif",
+        "rentalBadge": "{count} rental",
+        "inProgressSubtitle": "sedang berjalan",
+        "rentalInProgress": "Rental berjalan",
+        "notReturned": "{count} rental belum kembali.",
+        "viewRentals": "Lihat rental",
+        "openDeposits": "Deposit Vendor Terbuka",
+        "heldBadge": "{count} ditahan",
+        "heldDeposit": "Deposit ditahan",
+        "heldCaption": "{percent}% deposit masih ditahan.",
+        "viewDeposits": "Lihat deposit"
+      },
+      "unbilledAlertTitle": "Penerimaan belum ditagih (akrual)",
+      "unbilledAlertDescription": "{list}. Liabilitas dicatat sebagai biaya akrual sampai invoice vendor diterima.",
+      "recentOrders": "Order Terbaru",
+      "bills": "Tagihan Vendor (Utang Vendor)",
+      "billsEmpty": "Belum ada tagihan vendor.",
+      "deposits": "Deposit Vendor",
+      "depositsEmpty": "Belum ada deposit vendor.",
+      "activeRentals": "Rental Aktif",
+      "activeRentalsEmpty": "Tidak ada rental aktif.",
+      "columns": {
+        "number": "No. PO",
+        "date": "Tanggal",
+        "vendor": "Vendor",
+        "type": "Tipe",
+        "total": "Total",
+        "status": "Status",
+        "billNumber": "No. Tagihan",
+        "event": "Event",
+        "dueDate": "Jatuh Tempo",
+        "amount": "Nominal",
+        "paid": "Dibayar",
+        "rentalOrder": "Order Rental",
+        "rentalNumber": "No. Rental",
+        "period": "Periode",
+        "deposit": "Deposit"
+      },
+      "recordVendorPayment": "Catat Pembayaran Vendor",
+      "recordVendorDeposit": "Catat Deposit Vendor"
+    },
+    "orderDetail": {
+      "return": "Kembali",
+      "totalOrders": "Total Order",
+      "lineCount": "{count} baris",
+      "received": "Diterima",
+      "receivedNone": "Belum ada",
+      "receiptDocuments": "{count} dokumen penerimaan",
+      "billingStatus": "Status Tagihan",
+      "notBilledYet": "Belum ditagih",
+      "paid": "Lunas",
+      "open": "Terbuka",
+      "relatedBills": "{count} tagihan vendor terkait",
+      "orderLines": "Baris Order",
+      "relatedReceipts": "Penerimaan Terkait",
+      "receiptsEmpty": "Belum ada penerimaan.",
+      "columns": {
+        "description": "Deskripsi",
+        "qty": "Qty",
+        "unitPrice": "Harga Satuan",
+        "total": "Total",
+        "number": "No. Penerimaan",
+        "date": "Tanggal",
+        "status": "Status",
+        "invoice": "No. Invoice"
+      },
+      "orderedOnPrefix": "Dipesan pada",
+      "typeLabel": "Tipe"
+    },
+    "rentalDetail": {
+      "return": "Kembali",
+      "periodTitle": "Periode Rental",
+      "totalRental": "Total Rental",
+      "itemCount": "{count} item",
+      "vendorDeposits": "Deposit Vendor",
+      "rentalItems": "Item Rental",
+      "returnConditionTitle": "Kondisi Pengembalian",
+      "returnCondition": "Kondisi kembali: {condition}{date}{deduction}. {notes}",
+      "returnDate": " pada {date}",
+      "deduction": " · potongan deposit {amount}",
+      "notReturned": "Barang belum dikembalikan. Catat pengembalian, kondisi, dan penyelesaian deposit saat barang kembali.",
+      "columns": {
+        "description": "Deskripsi",
+        "qty": "Qty",
+        "unitPrice": "Harga Satuan",
+        "total": "Total"
+      },
+      "rentalPeriodPrefix": "Periode rental"
+    },
+    "vendorDetail": {
+      "return": "Kembali",
+      "statOrders": "Order",
+      "statReceipts": "Penerimaan",
+      "statRental": "Rental",
+      "openPayables": "Utang Terbuka",
+      "vendorDeposits": "{count} deposit vendor",
+      "purchaseOrders": "Purchase Order",
+      "ordersEmpty": "Belum ada order.",
+      "rental": "Rental",
+      "rentalsEmpty": "Belum ada rental.",
+      "vendorBills": "Tagihan Vendor",
+      "billsEmpty": "Belum ada tagihan.",
+      "columns": {
+        "poNumber": "No. PO",
+        "date": "Tanggal",
+        "type": "Tipe",
+        "total": "Total",
+        "status": "Status",
+        "rentalNumber": "No. Rental",
+        "event": "Event",
+        "billNumber": "No. Tagihan",
+        "amount": "Nominal",
+        "paid": "Dibayar"
+      }
+    },
+    "forms": {
+      "po": {
+        "trigger": "Buat Order",
+        "title": "Buat Purchase Order",
+        "description": "Buat order untuk stok consumable, aset, jasa, atau pembelian langsung event.",
+        "vendor": "Vendor",
+        "type": "Tipe",
+        "eventCode": "Event Terkait",
+        "date": "Tanggal",
+        "descriptionField": "Deskripsi Barang / Jasa",
+        "qty": "Qty",
+        "unit": "Satuan",
+        "unitPlaceholder": "satuan / paket",
+        "unitPrice": "Harga Satuan (Rp)",
+        "notes": "Catatan",
+        "submit": "Simpan Order"
+      },
+      "receipt": {
+        "trigger": "Catat Penerimaan",
+        "title": "Catat Penerimaan Barang / Jasa",
+        "description": "Penerimaan yang datang sebelum invoice dicatat sebagai biaya akrual.",
+        "vendor": "Vendor",
+        "purchaseOrder": "No. PO",
+        "date": "Tanggal Terima",
+        "descriptionField": "Deskripsi",
+        "qty": "Qty Diterima",
+        "unit": "Satuan",
+        "unitPrice": "Harga Satuan (Rp)",
+        "invoiceNumber": "No. Invoice",
+        "invoicePlaceholder": "Kosongkan jika akrual",
+        "status": "Status",
+        "submit": "Simpan Penerimaan"
+      },
+      "receiptBill": {
+        "title": "Tandai Penerimaan Ditagih",
+        "description": "Catat nomor dan tanggal invoice vendor. Akun biaya akrual dialihkan ke utang vendor dan tagihan muncul di Payables.",
+        "invoiceNumber": "No. Invoice Vendor",
+        "invoicePlaceholder": "mis. INV/2026/001",
+        "billedDate": "Tanggal Invoice",
+        "submit": "Simpan",
+        "invoiceRequired": "Isi nomor invoice vendor."
+      },
+      "rentalReturn": {
+        "trigger": "Catat Pengembalian",
+        "title": "Catat Pengembalian & Penyelesaian Deposit",
+        "description": "Catat kondisi barang yang kembali dan penyelesaian deposit vendor.",
+        "returnDate": "Tanggal Kembali",
+        "condition": "Kondisi Barang",
+        "depositStatus": "Status Deposit",
+        "deduction": "Potongan Deposit (Rp)",
+        "notes": "Catatan",
+        "submit": "Simpan Pengembalian"
+      },
+      "vendor": {
+        "trigger": "Tambah Vendor",
+        "title": "Tambah Vendor",
+        "description": "Lengkapi master vendor (florist, tenda, panggung, lighting, karpet, kain, catering, dekorasi/props, transport, crew, supplier).",
+        "name": "Nama Vendor",
+        "category": "Kategori",
+        "contactName": "Nama Kontak",
+        "phone": "Telepon",
+        "address": "Alamat",
+        "submit": "Simpan Vendor"
+      },
+      "vendorBill": {
+        "trigger": "Catat Tagihan Vendor",
+        "title": "Catat Tagihan Vendor",
+        "description": "Catat invoice vendor beserta jatuh tempo dan event terkait.",
+        "vendor": "Vendor",
+        "eventCode": "Event Terkait",
+        "date": "Tanggal Invoice",
+        "dueDate": "Jatuh Tempo",
+        "invoiceNumber": "No. Invoice",
+        "amount": "Nominal (Rp)",
+        "notes": "Catatan",
+        "submit": "Simpan Tagihan"
+      },
+      "vendorPayment": {
+        "trigger": "Catat Pembayaran Vendor",
+        "title": "Catat Pembayaran Vendor",
+        "description": "Catat pembayaran kas/bank ke vendor. Pilih tagihan atau isi nominal manual.",
+        "bill": "Tagihan Vendor",
+        "billOption": "{number} — {vendor} (sisa {amount})",
+        "date": "Tanggal Bayar",
+        "amount": "Nominal (Rp)",
+        "account": "Rekening Sumber",
+        "reference": "Referensi",
+        "referencePlaceholder": "No. transfer / bukti bayar",
+        "notes": "Catatan",
+        "submit": "Simpan Pembayaran",
+        "errorSelectBill": "Pilih tagihan vendor dan nominal pembayaran yang valid.",
+        "errorSelectAccount": "Pilih rekening sumber pembayaran.",
+        "balanceConfirm": "Saldo {account} per {date} hanya {balance}. Tetap simpan pembayaran {amount}?"
+      },
+      "vendorDeposit": {
+        "trigger": "Catat Deposit Vendor",
+        "title": "Catat Deposit Vendor",
+        "description": "Catat uang jaminan/deposit yang dibayarkan ke vendor. Kas keluar dan jurnal jaminan dibuat otomatis.",
+        "vendor": "Vendor",
+        "rentalOrder": "Order Rental (opsional)",
+        "rentalOption": "{number} — deposit {amount}",
+        "date": "Tanggal Bayar",
+        "amount": "Nominal (Rp)",
+        "account": "Rekening Sumber",
+        "reference": "Referensi",
+        "referencePlaceholder": "No. transfer / bukti bayar",
+        "notes": "Catatan",
+        "submit": "Simpan Deposit"
+      }
+    }
+  },
+  "finance": {
+    "page": {
+      "title": "Keuangan",
+      "description": "Antrean review dan posting, transaksi kas dan bank, piutang dan deposit, utang dan deposit, rekonsiliasi, jurnal, dan tutup buku.",
+      "tabs": {
+        "overview": "Ringkasan",
+        "transactions": "Transaksi",
+        "receivables": "Piutang & DP",
+        "payables": "Utang & Deposit",
+        "reconciliation": "Rekonsiliasi",
+        "journals": "Jurnal",
+        "periods": "Periode"
+      },
+      "actions": {
+        "recordTransaction": "Catat Transaksi",
+        "allocatePayment": "Alokasi Pembayaran",
+        "recordVendorPayment": "Catat Pembayaran Vendor",
+        "recordVendorBill": "Catat Tagihan Vendor",
+        "importBankStatement": "Impor Rekening Koran (CSV)",
+        "createManualJournal": "Buat Jurnal Manual",
+        "closePeriod": "Tutup Periode"
+      }
+    },
+    "list": {
+      "transactions": {
+        "columns": {
+          "date": "Tanggal",
+          "description": "Deskripsi",
+          "counterparty": "Pihak Terkait",
+          "type": "Tipe",
+          "account": "Akun",
+          "event": "Event",
+          "amount": "Nominal",
+          "status": "Status"
+        },
+        "filters": {
+          "type": "Jenis Transaksi",
+          "account": "Akun",
+          "status": "Status"
+        },
+        "searchPlaceholder": "Cari transaksi, pihak terkait, referensi..."
+      },
+      "journals": {
+        "columns": {
+          "number": "No. Jurnal",
+          "date": "Tanggal",
+          "period": "Periode",
+          "description": "Deskripsi",
+          "source": "Sumber",
+          "event": "Event",
+          "totalDebit": "Total Debit",
+          "totalCredit": "Total Kredit",
+          "lineCount": "Baris",
+          "status": "Status"
+        },
+        "filters": {
+          "period": "Periode",
+          "status": "Status Posting"
+        },
+        "searchPlaceholder": "Cari jurnal, deskripsi, event...",
+        "empty": "Belum ada entri jurnal. Transaksi kas, pembayaran, dan penyelesaian jasa akan membuat jurnal otomatis.",
+        "summary": "{count} entri jurnal · Total debit {debit} · Total kredit {credit} {status}",
+        "balanced": "(seimbang)",
+        "unbalanced": "(tidak seimbang)"
+      }
+    },
+    "checklist": {
+      "reconciliation": "Rekonsiliasi kas/bank",
+      "aging": "Umur piutang & utang",
+      "deposits": "DP & deposit",
+      "stock": "Stok & PDP",
+      "depreciation": "Depresiasi",
+      "journals": "Jurnal seimbang"
+    },
+    "overview": {
+      "totalCashPosition": "Total Posisi Kas",
+      "balanceAsOf": "Saldo per {date}",
+      "recognizedRevenue": "Pendapatan Diakui",
+      "periodLabel": "Periode {period}",
+      "cogs": "HPP",
+      "cogsDescription": "Biaya langsung event",
+      "grossProfit": "Laba Kotor",
+      "marginLabel": "Margin {margin}",
+      "openBalances": "Piutang & Utang Terbuka",
+      "balancesDescription": "Piutang {receivables} · Utang {payables}",
+      "openDeposits": "Deposit Customer Terbuka",
+      "depositsDescription": "{count} DP belum diterapkan",
+      "unmatchedAlertTitle": "Transaksi Bank Belum Cocok",
+      "unmatchedAlert": "{count} baris rekening koran belum cocok dengan transaksi sistem (mis. {example}).",
+      "openReconciliation": "Buka rekonsiliasi",
+      "balanceByAccount": "Saldo per Akun",
+      "currentPeriodStatus": "Status Periode Berjalan",
+      "noPeriodRow": "Belum ada baris periode tersimpan, periode ini masih Open.",
+      "viewPeriods": "Lihat Periode",
+      "recentTransactions": "Transaksi Terbaru",
+      "columns": {
+        "account": "Akun",
+        "type": "Tipe",
+        "balance": "Saldo",
+        "date": "Tanggal",
+        "description": "Deskripsi",
+        "amount": "Nominal",
+        "status": "Status"
+      }
+    },
+    "receivables": {
+      "openReceivables": "Piutang Customer Terbuka",
+      "unpaidInvoices": "{count} invoice belum dibayar",
+      "depositsTitle": "Deposit Customer (belum diterapkan)",
+      "depositsDescription": "{count} DP belum diterapkan (semua status DP ada di tabel)",
+      "invoices": "Invoice Customer",
+      "invoicesEmpty": "Belum ada invoice customer sampai {date}.",
+      "deposits": "Deposit Customer (DP)",
+      "depositsEmpty": "Belum ada deposit / DP customer sampai {date}.",
+      "originalTerm": "Termin asli {date}",
+      "columns": {
+        "number": "No. Invoice",
+        "event": "Event",
+        "date": "Tanggal",
+        "due": "Jatuh Tempo",
+        "amount": "Nominal",
+        "paid": "Dibayar",
+        "outstanding": "Sisa",
+        "applied": "Diterapkan",
+        "account": "Akun",
+        "status": "Status"
+      }
+    },
+    "payables": {
+      "vendorPayables": "Utang Vendor",
+      "openBills": "{count} tagihan terbuka",
+      "accruedExpenses": "Biaya Akrual",
+      "unbilledReceipts": "{count} penerimaan belum ditagih",
+      "vendorDeposits": "Deposit Vendor",
+      "heldDeposits": "{count} deposit ditahan",
+      "bills": "Tagihan Vendor",
+      "billsEmpty": "Belum ada tagihan vendor sampai {date}.",
+      "unbilled": "Penerimaan Belum Ditagih (Akrual)",
+      "unbilledEmpty": "Belum ada biaya akrual.",
+      "deposits": "Deposit Vendor",
+      "depositsEmpty": "Belum ada deposit vendor sampai {date}.",
+      "cashOut": "Transaksi Kas Keluar",
+      "cashOutEmpty": "Belum ada transaksi kas keluar sampai {date}.",
+      "columns": {
+        "number": "No. Tagihan",
+        "receiptNumber": "No. Penerimaan",
+        "vendor": "Vendor",
+        "event": "Event",
+        "date": "Tanggal",
+        "due": "Jatuh Tempo",
+        "amount": "Nominal",
+        "value": "Nilai",
+        "paid": "Dibayar",
+        "rental": "Order Rental",
+        "description": "Deskripsi",
+        "account": "Akun",
+        "status": "Status"
+      }
+    },
+    "reconciliation": {
+      "totalBankLines": "Total Baris Bank",
+      "matched": "Cocok",
+      "oneToMany": "{count} pencocokan 1-ke-banyak",
+      "unmatched": "Belum Cocok",
+      "unmatchedDescription": "Perlu review Finance",
+      "cashProjection": "Proyeksi Kas",
+      "projectionDescription": "Dari kas {cash}",
+      "bankLines": "Baris Rekening Koran",
+      "cashFunding": "Proyeksi Kebutuhan Kas",
+      "cashFundingEmpty": "Belum ada proyeksi arus kas.",
+      "columns": {
+        "account": "Akun",
+        "date": "Tanggal",
+        "description": "Deskripsi",
+        "reference": "Referensi",
+        "amount": "Nominal",
+        "matched": "Transaksi Sistem",
+        "status": "Status",
+        "label": "Keterangan",
+        "direction": "Arah"
+      },
+      "inflow": "Masuk",
+      "outflow": "Keluar"
+    },
+    "periods": {
+      "closePeriodTitle": "Tutup Periode",
+      "closePeriodDescription": "Periode hanya bisa ditutup setelah checklist rekonsiliasi kas/bank, umur piutang & utang, DP & deposit, stok & PDP, depresiasi, dan jurnal seimbang selesai. Periode yang ditutup membekukan jurnal; buka kembali dengan Reopen Period bila perlu koreksi.",
+      "closedAt": "Ditutup {date}",
+      "notClosed": "Belum ditutup",
+      "noRow": "Belum ada baris periode, masih Open",
+      "reopen": "Buka Kembali Periode"
+    },
+    "journalDetail": {
+      "periodLabel": "Periode {period}",
+      "sourceLabel": "Sumber {source}",
+      "status": "Status",
+      "return": "Kembali",
+      "totalDebit": "Total Debit",
+      "totalCredit": "Total Kredit",
+      "balance": "Keseimbangan",
+      "balanced": "Seimbang",
+      "unbalanced": "Tidak Seimbang",
+      "journalLines": "{count} baris jurnal",
+      "sourceDocTitle": "Dokumen Sumber",
+      "relatedEvent": "Event terkait: ",
+      "sourceId": " · Sumber: {id}",
+      "reversalTitle": "Referensi Pembalikan",
+      "reversedBy": "Jurnal ini dibalik oleh ",
+      "linesTitle": "Baris Debit / Kredit",
+      "columns": {
+        "account": "Akun",
+        "debit": "Debit",
+        "credit": "Kredit",
+        "description": "Keterangan"
+      },
+      "total": "Total"
+    },
+    "forms": {
+      "transaction": {
+        "trigger": "Catat Transaksi",
+        "title": "Catat Transaksi Kas / Bank",
+        "description": "Catat pemasukan, pengeluaran, transfer, setoran modal, atau dividen tanpa entri debit/kredit.",
+        "type": "Jenis Transaksi",
+        "date": "Tanggal",
+        "account": "Akun Sumber / Tujuan",
+        "toAccount": "Akun Tujuan (transfer)",
+        "amount": "Nominal (Rp)",
+        "transferFee": "Biaya Transfer (Rp)",
+        "counterparty": "Pihak Terkait",
+        "counterpartyPlaceholder": "Nama customer / vendor",
+        "eventCode": "Event Terkait",
+        "reference": "Referensi",
+        "referencePlaceholder": "No. bukti / transfer",
+        "descriptionField": "Deskripsi",
+        "submit": "Simpan Transaksi"
+      },
+      "allocation": {
+        "trigger": "Alokasi Pembayaran",
+        "title": "Alokasi Pembayaran Customer",
+        "description": "Terapkan pembayaran ke invoice atau deposit customer.",
+        "target": "Tagihan / DP",
+        "date": "Tanggal",
+        "amount": "Nominal (Rp)",
+        "account": "Akun",
+        "reference": "Referensi",
+        "notes": "Catatan",
+        "submit": "Simpan Alokasi"
+      },
+      "bankImport": {
+        "trigger": "Impor Rekening Koran (CSV)",
+        "title": "Impor Rekening Koran (CSV)",
+        "description": "Unggah file rekening koran untuk dicocokkan dengan transaksi sistem. Format per baris: tanggal (YYYY-MM-DD), keterangan, nominal (negatif untuk keluar). Baris pertama dianggap header.",
+        "account": "Akun Bank",
+        "period": "Periode",
+        "file": "File CSV",
+        "notes": "Catatan",
+        "submit": "Impor"
+      },
+      "bankFee": {
+        "trigger": "Catat Biaya Bank",
+        "title": "Catat Biaya Bank / Selisih",
+        "description": "Catat biaya administrasi bank atau selisih rekonsiliasi.",
+        "date": "Tanggal",
+        "account": "Akun",
+        "descriptionField": "Deskripsi",
+        "amount": "Nominal (Rp)",
+        "submit": "Simpan"
+      },
+      "manualJournal": {
+        "trigger": "Buat Jurnal Manual",
+        "title": "Buat Jurnal Manual",
+        "description": "Jurnal double-entry manual untuk pengguna Finance/Owner dengan bukti dan review.",
+        "date": "Tanggal",
+        "period": "Periode",
+        "descriptionField": "Deskripsi",
+        "debitAccount": "Akun Debit",
+        "creditAccount": "Akun Kredit",
+        "amount": "Nominal (Rp)",
+        "eventCode": "Event Terkait",
+        "submit": "Posting Jurnal"
+      },
+      "reversal": {
+        "trigger": "Balik Jurnal",
+        "title": "Balik Jurnal",
+        "description": "Pembalikan membuat entri lawan; entri asli tetap terlihat di jejak audit.",
+        "date": "Tanggal Pembalikan",
+        "reason": "Alasan Pembalikan",
+        "submit": "Konfirmasi Pembalikan"
+      },
+      "closePeriod": {
+        "trigger": "Tutup Periode",
+        "title": "Tutup Periode Akuntansi",
+        "description": "Pastikan semua item checklist pra-tutup sudah selesai. Periode yang dikunci menolak posting mundur.",
+        "period": "Periode",
+        "closedOption": "{period} (sudah ditutup)",
+        "reason": "Catatan / Alasan",
+        "submit": "Kunci Periode",
+        "periodRequired": "Pilih periode yang akan ditutup.",
+        "alreadyClosed": "Periode {period} sudah ditutup."
+      },
+      "reopenPeriod": {
+        "trigger": "Buka Kembali Periode",
+        "title": "Buka Kembali Periode {period}?",
+        "description": "Periode akan kembali Open sehingga koreksi dan jurnal baru bisa diposting. Jurnal yang sudah ada tetap dipertahankan; setelah reopen laporan dihitung ulang.",
+        "reason": "Alasan Reopen",
+        "reasonPlaceholder": "mis. koreksi jurnal Desember",
+        "submit": "Buka Kembali Periode"
+      }
+    }
+  },
+  "assets": {
+    "page": {
+      "title": "Aset",
+      "description": "Kelola aset yang dapat dipakai ulang (unit serial dan lot hybrid), reservasi, perawatan, depresiasi, dan pemulihan biaya.",
+      "tabs": {
+        "list": "Daftar Aset",
+        "reservations": "Reservasi & Pemakaian",
+        "maintenance": "Perawatan",
+        "depreciation": "Depresiasi",
+        "costRecovery": "Pemulihan Biaya"
+      },
+      "actions": {
+        "addAsset": "Tambah Aset",
+        "addUsage": "Tambah Pemakaian Aset",
+        "scheduleMaintenance": "Jadwalkan Perawatan",
+        "runDepreciation": "Jalankan Depresiasi",
+        "setRecoveryTarget": "Atur Target Pemulihan"
+      }
+    },
+    "list": {
+      "columns": {
+        "code": "Kode",
+        "name": "Nama Aset",
+        "class": "Kelas",
+        "tracking": "Pelacakan",
+        "category": "Kategori",
+        "location": "Lokasi",
+        "condition": "Kondisi",
+        "qty": "Jml",
+        "acquisition": "Nilai Beli",
+        "bookValue": "Nilai Buku"
+      },
+      "filters": {
+        "class": "Kelas",
+        "tracking": "Pelacakan",
+        "condition": "Kondisi"
+      },
+      "searchPlaceholder": "Cari aset, kode, kategori..."
+    },
+    "reservations": {
+      "conflictTitle": "Peringatan Bentrok Jadwal Reservasi",
+      "tableTitle": "Reservasi & Pemakaian Aset",
+      "columns": {
+        "asset": "Aset",
+        "event": "Event",
+        "plan": "Rencana",
+        "out": "Keluar (aktual)",
+        "back": "Kembali (aktual)",
+        "notReturned": "Belum kembali",
+        "qty": "Jml",
+        "status": "Status",
+        "condition": "Kondisi"
+      }
+    },
+    "maintenance": {
+      "totalJobs": "Total Pekerjaan",
+      "plannedCount": "{count} terjadwal",
+      "totalCost": "Total Biaya Perawatan",
+      "costDescription": "Terpisah dari depresiasi dan pemulihan biaya",
+      "eventCost": "Biaya Terkait Event",
+      "eventCostDescription": "Dapat diatribusikan ke event",
+      "columns": {
+        "asset": "Aset",
+        "date": "Tanggal",
+        "type": "Tipe",
+        "description": "Deskripsi",
+        "event": "Event",
+        "cost": "Biaya",
+        "status": "Status"
+      }
+    },
+    "depreciation": {
+      "policyTitle": "Kebijakan Depresiasi",
+      "policyDescription": "Depresiasi garis lurus bulanan dicatat sebagai beban periode bisnis dan tidak dialokasikan ke HPP event pada rilis awal.",
+      "totalPeriod": "Total Depresiasi Periode",
+      "depreciatedAssets": "Aset Disusutkan",
+      "depreciatedAssetsDescription": "Aset · {period}",
+      "endingBook": "Nilai Buku Akhir",
+      "endingBookDescription": "Setelah depresiasi {period}",
+      "empty": "Belum ada entri depresiasi untuk {period}.",
+      "columns": {
+        "asset": "Aset",
+        "period": "Periode",
+        "amount": "Beban Periode",
+        "accumulated": "Akumulasi",
+        "book": "Nilai Buku",
+        "notes": "Catatan"
+      }
+    },
+    "recovery": {
+      "alertTitle": "Indikator Manajemen",
+      "alertDescription": "Pemulihan biaya hanya indikator internal pengembalian modal dan harga. Angka ini tidak masuk ke HPP, jurnal, atau laporan laba rugi. Setelah target mencapai 100%, sisa target menjadi Rp0.",
+      "paybackText": "Target pengembalian modal internal dari pemakaian aset. Tarif internal {tariff} per pakai.",
+      "targetAchieved": "Target Tercapai",
+      "inProgress": "Berjalan",
+      "uses": "{actual} / {target} pakai",
+      "progressRecovery": "Progres pemulihan",
+      "target": "Target",
+      "accumulated": "Akumulasi",
+      "remainingTarget": "Sisa Target",
+      "usage": "Pemakaian",
+      "assetFallback": "Aset"
+    },
+    "detail": {
+      "return": "Kembali",
+      "tabs": {
+        "overview": "Ringkasan",
+        "usage": "Pemakaian",
+        "maintenance": "Perawatan"
+      },
+      "acquired": "Dibeli",
+      "qty": "Jml",
+      "condition": "Kondisi",
+      "editAsset": "Ubah Aset",
+      "addMaintenance": "Tambah Perawatan",
+      "perMonth": "/ bulan",
+      "notDepreciated": "Tidak disusutkan",
+      "fixedAsset": "Aset tetap",
+      "operationalItem": "Barang operasional",
+      "conditionAndLocation": "Kondisi & Lokasi",
+      "columns": {
+        "code": "Kode",
+        "name": "Nama",
+        "category": "Kategori",
+        "class": "Kelas",
+        "tracking": "Pelacakan",
+        "lot": "Lot",
+        "qty": "Jml",
+        "usefulLife": "Umur Pakai",
+        "residual": "Nilai Residu",
+        "serial": "Serial",
+        "condition": "Kondisi",
+        "location": "Lokasi",
+        "date": "Tanggal",
+        "type": "Tipe",
+        "description": "Deskripsi",
+        "event": "Event",
+        "cost": "Biaya",
+        "status": "Status"
+      },
+      "months": "{count} bulan",
+      "serialUnit": "Unit Serial",
+      "costRecovery": "Pemulihan Biaya",
+      "remainingBadge": "{progress}% · sisa {remaining}",
+      "usageHistory": "Riwayat Pemakaian",
+      "usageEmpty": "Belum ada riwayat pemakaian.",
+      "signOut": "Keluar",
+      "back": "Kembali",
+      "returnCondition": "Kondisi Kembali",
+      "maintenanceHistory": "Riwayat Perawatan",
+      "maintenanceEmpty": "Belum ada pekerjaan perawatan.",
+      "acquisitionCost": "Nilai Beli",
+      "accumulatedDepreciation": "Akumulasi Depresiasi",
+      "bookValue": "Nilai Buku",
+      "notReturned": "Belum kembali"
+    },
+    "forms": {
+      "asset": {
+        "addTitle": "Tambah Aset",
+        "editTitle": "Ubah Aset",
+        "description": "Data master aset hybrid lengkap (unit serial atau grup/lot).",
+        "submit": "Simpan Aset",
+        "duplicateCode": "Kode aset \"{code}\" sudah dipakai.",
+        "code": "Kode Aset",
+        "name": "Nama Aset",
+        "class": "Kelas",
+        "tracking": "Pelacakan",
+        "category": "Kategori",
+        "acquisitionDate": "Tanggal Beli",
+        "acquisitionCost": "Nilai Beli (Rp)",
+        "usageCount": "Durasi Pakai (jumlah pemakaian)",
+        "unitPrice": "Harga per Unit Pakai (Rp)",
+        "residualValue": "Nilai Residu (Rp)",
+        "usefulLife": "Umur Pakai (bulan)",
+        "location": "Lokasi",
+        "condition": "Kondisi",
+        "quantity": "Jml",
+        "unit": "Satuan",
+        "lot": "Lot / Serial",
+        "unitPricePlaceholder": "kosong = harga beli / qty"
+      },
+      "import": {
+        "title": "Impor Aset (CSV)",
+        "description": "Kolom per baris: nama aset, kategori, Qty, Unit Price, Durasi Pakai, Nilai Beli, class (opsional: fixed_asset/operational). Baris pertama dianggap header.",
+        "file": "File CSV",
+        "submit": "Impor"
+      },
+      "usage": {
+        "trigger": "Tambah Pemakaian Aset",
+        "title": "Reservasi & Pemakaian Aset",
+        "description": "Rencana pemakaian aset untuk event. Isi tanggal keluar dan kembali saat aset benar-benar digunakan.",
+        "asset": "Aset",
+        "event": "Event",
+        "qty": "Jml",
+        "startDate": "Rencana Mulai",
+        "endDate": "Rencana Selesai",
+        "outDate": "Tanggal Keluar (aktual)",
+        "returnDate": "Tanggal Kembali (aktual)",
+        "conditionOnReturn": "Kondisi Saat Kembali",
+        "notes": "Catatan",
+        "submit": "Simpan"
+      },
+      "maintenance": {
+        "trigger": "Jadwalkan Perawatan",
+        "title": "Jadwalkan Perawatan Aset",
+        "description": "Catat pekerjaan perawatan rutin atau perbaikan beserta biayanya.",
+        "asset": "Aset",
+        "date": "Tanggal",
+        "type": "Tipe",
+        "descriptionField": "Deskripsi",
+        "cost": "Biaya (Rp)",
+        "eventCode": "Event Terkait",
+        "status": "Status",
+        "submit": "Simpan Perawatan"
+      },
+      "depreciation": {
+        "trigger": "Jalankan Depresiasi",
+        "title": "Jalankan Posting Depresiasi",
+        "description": "Depresiasi garis lurus bulanan dicatat sebagai beban periode bisnis.",
+        "period": "Periode",
+        "notes": "Catatan",
+        "submit": "Jalankan",
+        "invalidPeriod": "Format periode tidak valid (YYYY-MM)."
+      },
+      "recovery": {
+        "trigger": "Atur Target Pemulihan",
+        "title": "Atur Target Pemulihan Biaya",
+        "description": "Pemulihan biaya hanya indikator manajemen dan harga. Tidak masuk ke HPP atau jurnal.",
+        "asset": "Aset",
+        "targetAmount": "Target Nominal (Rp)",
+        "targetUses": "Target Jumlah Pakai",
+        "tariffPerUse": "Tarif Internal / Pakai (Rp)",
+        "notes": "Catatan",
+        "submit": "Simpan Target"
+      }
+    }
+  },
+  "reports": {
+    "page": {
+      "title": "Laporan",
+      "description": "Laporan operasional, HPP event, dan laporan keuangan bisnis.",
+      "tabs": {
+        "events": "Per Event",
+        "balances": "Umur Tagihan",
+        "profitLoss": "Laba Rugi",
+        "balanceSheet": "Neraca",
+        "cashFlow": "Arus Kas",
+        "assets": "Aset & Pemulihan"
+      }
+    },
+    "loading": {
+      "loading": "Memuat {label}...",
+      "subtext": "Mengambil data terbaru dari server.",
+      "items": {
+        "events": "laporan event",
+        "aging": "laporan aging",
+        "profitLoss": "laporan laba rugi",
+        "balanceSheet": "neraca",
+        "cashFlow": "laporan arus kas",
+        "assets": "laporan aset"
+      }
+    },
+    "events": {
+      "intro": "Event dengan tanggal acara di {period}.",
+      "contractValue": "Nilai Kontrak",
+      "contractDescription": "{count} event · {period}",
+      "recognizedRevenue": "Pendapatan Diakui",
+      "serviceCompleted": "Jasa selesai",
+      "recognizedCogs": "HPP Diakui",
+      "directEventCost": "Biaya langsung event",
+      "grossProfit": "Laba Kotor",
+      "marginLabel": "Margin {margin}",
+      "cancellationRevenue": "Pendapatan Pembatalan",
+      "forfeitedDp": "DP hangus event batal",
+      "empty": "Tidak ada event di {period}.",
+      "revision": "Revisi {amount}",
+      "diff": "Selisih {amount}",
+      "syncCogs": "Sinkronkan HPP",
+      "forfeitedDpColumn": "DP Hangus",
+      "columns": {
+        "code": "Kode",
+        "customer": "Customer",
+        "type": "Tipe",
+        "status": "Status",
+        "contract": "Nilai Kontrak",
+        "revenue": "Pendapatan Diakui",
+        "hpp": "HPP",
+        "margin": "Margin",
+        "cancel": "DP Hangus"
+      }
+    },
+    "aging": {
+      "intro": "Saldo terbuka per {date}.",
+      "openReceivables": "Piutang Terbuka",
+      "invoiceCount": "{count} tagihan",
+      "openDeposits": "Deposit Customer Terbuka",
+      "dpCount": "{count} DP",
+      "payablesAccruals": "Utang & Akrual",
+      "billAccrualCount": "{bills} tagihan · {accruals} akrual",
+      "vendorDeposits": "Deposit Vendor",
+      "heldCount": "{count} ditahan",
+      "invoiceDetails": "Detail Invoice Customer",
+      "invoiceEmpty": "Tidak ada piutang terbuka.",
+      "payableDetails": "Detail Utang Vendor",
+      "payableEmpty": "Tidak ada utang vendor terbuka.",
+      "originalTerm": "Termin asli {date}",
+      "columns": {
+        "number": "No. Invoice",
+        "billNumber": "No. Tagihan",
+        "event": "Event",
+        "vendor": "Vendor",
+        "due": "Jatuh Tempo",
+        "outstanding": "Sisa",
+        "status": "Status"
+      }
+    },
+    "profitLoss": {
+      "intro": "Laba rugi periode {period}.",
+      "revenue": "Pendapatan",
+      "hpp": "HPP",
+      "grossProfit": "Laba Kotor",
+      "overhead": "Overhead Operasional",
+      "depreciation": "Beban Depresiasi",
+      "netProfit": "Laba Bersih Periode",
+      "marginLabel": "Margin {margin}",
+      "reconTitle": "Rekonsiliasi Depresiasi",
+      "reconDescription": "Depresiasi sebesar {amount} pada {period} dicatat sebagai beban periode bisnis dan tidak dialokasikan ke HPP event pada rilis awal.",
+      "component": "Komponen",
+      "amount": "Nominal",
+      "rows": {
+        "revenue": "Pendapatan ({period})",
+        "hpp": "HPP",
+        "grossProfit": "Laba Kotor",
+        "overhead": "Overhead Operasional",
+        "depreciation": "Beban Depresiasi",
+        "netProfit": "Laba Bersih Periode"
+      }
+    },
+    "balanceSheet": {
+      "totalAssets": "Total Aset",
+      "asOf": "Per {date}",
+      "totalLiabilities": "Total Liabilitas",
+      "totalEquity": "Total Ekuitas",
+      "balancedTitle": "Aset = Liabilitas + Ekuitas (seimbang)",
+      "unbalancedTitle": "Neraca tidak seimbang",
+      "difference": " · Selisih {amount}",
+      "assets": "Aset",
+      "liabilities": "Liabilitas",
+      "equity": "Ekuitas",
+      "account": "Akun",
+      "balance": "Saldo",
+      "noLiabilities": "Tidak ada liabilitas."
+    },
+    "cashFlow": {
+      "intro": "Arus kas periode {period}, saldo per {date}.",
+      "operating": "Arus Kas Operasional",
+      "investing": "Arus Kas Investasi",
+      "financing": "Arus Kas Pendanaan",
+      "netIncrease": "Kenaikan Kas Bersih",
+      "opening": "Saldo Awal",
+      "ending": "Saldo Akhir",
+      "balanceByAccount": "Saldo per Akun",
+      "projection": "Proyeksi Kebutuhan Kas",
+      "projectionEmpty": "Belum ada proyeksi.",
+      "columns": {
+        "account": "Akun",
+        "balance": "Saldo",
+        "date": "Tanggal",
+        "label": "Keterangan",
+        "amount": "Nominal"
+      }
+    },
+    "assetsReport": {
+      "acquisitionCost": "Nilai Beli",
+      "fixedAssetsCount": "{count} aset tetap",
+      "accumulatedDepreciation": "Akumulasi Depresiasi",
+      "bookValue": "Nilai Buku",
+      "targetAchieved": "Target Tercapai",
+      "fromRecovery": "Dari target pemulihan biaya",
+      "schedule": "Jadwal Depresiasi",
+      "scheduleEmpty": "Belum ada depresiasi untuk {period}.",
+      "costRecovery": "Pemulihan Biaya",
+      "recoveryFooter": "Akumulasi {accumulated} · sisa {remaining}",
+      "columns": {
+        "asset": "Aset",
+        "period": "Periode",
+        "amount": "Beban",
+        "accumulated": "Akumulasi",
+        "book": "Nilai Buku",
+        "notes": "Catatan"
+      }
+    },
+    "export": {
+      "events": "Ekspor Laporan Event",
+      "aging": "Ekspor Laporan Aging",
+      "profitLoss": "Ekspor Laba Rugi",
+      "balanceSheet": "Ekspor Neraca",
+      "cashFlow": "Ekspor Arus Kas",
+      "assets": "Ekspor Laporan Aset",
+      "loading": "Memuat data...",
+      "loadingTitle": "Menunggu data selesai dimuat"
+    }
+  },
+  "settings": {
+    "page": {
+      "title": "Pengaturan",
+      "description": "Profil bisnis, kebijakan aktif, pengguna dan peran, akun dan bagan akun, data master, dan jejak audit.",
+      "tabs": {
+        "general": "Umum & Kebijakan",
+        "users": "Pengguna & Peran",
+        "accounts": "Akun & Buku Besar",
+        "master": "Data Master",
+        "audit": "Jejak Audit"
+      },
+      "actions": {
+        "savePolicies": "Simpan Kebijakan",
+        "addUser": "Tambah Pengguna",
+        "addAccount": "Tambah Akun",
+        "addMaster": "Tambah Data Master"
+      }
+    },
+    "general": {
+      "businessEntity": "Entitas Bisnis",
+      "entityDescription": "1 entitas bisnis aktif",
+      "timezoneDescription": "Waktu bisnis & posting",
+      "capitalizationThreshold": "Ambang Kapitalisasi",
+      "capitalizationDescription": "Di atas nominal ini dikapitalisasi sebagai aset tetap",
+      "activeUsers": "Pengguna Aktif",
+      "usersDescription": "{customers} customer · {vendors} vendor",
+      "alertTitle": "Kebijakan Aktif",
+      "alertDescription": "Kebijakan di bawah ini disetujui owner dan menjadi dasar perhitungan laporan.",
+      "parameter": "Parameter",
+      "activeValue": "Nilai Aktif",
+      "rows": {
+        "currency": "Mata Uang",
+        "timezone": "Zona waktu bisnis",
+        "capitalization": "Ambang kapitalisasi aset",
+        "dpPolicy": "Kebijakan Pembatalan",
+        "dpPolicyValue": "DP hangus, tanpa refund",
+        "depreciation": "Perlakuan depresiasi",
+        "depreciationValue": "Beban periode bisnis (tidak dialokasikan ke HPP event)",
+        "revenue": "Pengakuan pendapatan",
+        "revenueValue": "Saat jasa selesai dan hak menagih sudah tanpa syarat",
+        "authorization": "Otorisasi",
+        "authorizationValue": "Owner boleh menyetujui sendiri transaksi sensitif"
+      }
+    },
+    "users": {
+      "columns": {
+        "name": "Nama",
+        "email": "Email",
+        "role": "Peran",
+        "status": "Status"
+      }
+    },
+    "accounts": {
+      "cashTitle": "Akun Kas / Bank",
+      "coaTitle": "Bagan Akun (CoA)",
+      "accountName": "Nama Akun",
+      "normalBalance": "Saldo Normal",
+      "columns": {
+        "code": "Kode",
+        "name": "Nama",
+        "type": "Tipe",
+        "opening": "Saldo Awal"
+      }
+    },
+    "master": {
+      "locations": "Lokasi",
+      "locationName": "Nama Lokasi",
+      "units": "Satuan & Konversi",
+      "baseUnit": "Satuan Dasar",
+      "conversion": "Konversi",
+      "categories": "Kategori Biaya & Barang",
+      "categoryName": "Nama Kategori",
+      "group": "Grup",
+      "columns": {
+        "code": "Kode",
+        "name": "Nama",
+        "type": "Tipe"
+      }
+    },
+    "forms": {
+      "policies": {
+        "trigger": "Simpan Kebijakan",
+        "title": "Profil Bisnis & Kebijakan Aktif",
+        "description": "Parameter operasional yang memengaruhi perhitungan laporan.",
+        "timezone": "Zona Waktu",
+        "capitalizationThreshold": "Ambang Kapitalisasi (Rp)",
+        "dpPolicy": "Kebijakan Pembatalan",
+        "dpPolicyOption": "DP Hangus, Tanpa Refund",
+        "depreciationTreatment": "Perlakuan Depresiasi",
+        "depreciationOption": "Beban Periode Bisnis",
+        "revenueRecognition": "Pengakuan Pendapatan",
+        "revenueOption": "Saat Jasa Selesai",
+        "inventoryValuation": "Penilaian Persediaan",
+        "inventoryOption": "Rata-rata Bergerak",
+        "submit": "Simpan Kebijakan"
+      },
+      "user": {
+        "trigger": "Tambah Pengguna",
+        "title": "Tambah Pengguna",
+        "description": "Buat akun pengguna dan tetapkan peran aksesnya.",
+        "name": "Nama",
+        "email": "Email",
+        "role": "Peran",
+        "status": "Status",
+        "active": "Aktif",
+        "inactive": "Nonaktif",
+        "submit": "Simpan Pengguna",
+        "authPending": "Kelola pengguna akan tersedia setelah integrasi autentikasi."
+      },
+      "account": {
+        "trigger": "Tambah Akun",
+        "title": "Tambah Akun",
+        "description": "Tambah akun kas/bank atau akun buku besar.",
+        "code": "Kode Akun",
+        "name": "Nama Akun",
+        "type": "Tipe",
+        "openingBalance": "Saldo Awal (Rp)",
+        "submit": "Simpan Akun"
+      },
+      "master": {
+        "trigger": "Tambah Data Master",
+        "title": "Tambah Data Master",
+        "description": "Tambah lokasi gudang, satuan dan konversi, atau kategori biaya/barang.",
+        "masterType": "Tipe Master Data",
+        "locationType": "Tipe Lokasi",
+        "typeGroup": "Tipe / Grup",
+        "groupPlaceholder": "Pilih grup",
+        "conversionFactor": "Faktor Konversi",
+        "code": "Kode",
+        "name": "Nama",
+        "notes": "Catatan",
+        "submit": "Simpan Data Master",
+        "masterOptions": {
+          "location": "Lokasi",
+          "unit": "Satuan & Konversi",
+          "category": "Kategori Biaya / Barang",
+          "itemCategory": "Kategori Barang"
+        },
+        "locationOptions": {
+          "warehouse": "Gudang",
+          "event": "Lokasi Event"
+        },
+        "codeRequired": "Kode wajib diisi.",
+        "nameRequired": "Nama wajib diisi.",
+        "groupInvalid": "Grup kategori tidak dikenal. Pilih salah satu dari daftar yang tersedia."
+      },
+      "reset": {
+        "title": "Reset data tidak tersedia dari sini",
+        "description": "Data aplikasi sekarang tersimpan di backend Convex. Reset seluruh data tidak lagi dilakukan dari browser; gunakan dashboard Convex atau minta tim backend bila memang perlu mengosongkan data.",
+        "confirm": "Mengerti",
+        "alert": "Data tersimpan di Convex. Reset dari browser sudah dinonaktifkan.",
+        "trigger": "Reset Data"
+      },
+      "auditExport": "Ekspor Jejak Audit"
+    }
+  }
+}

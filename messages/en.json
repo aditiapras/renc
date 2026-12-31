@@ -1,0 +1,2114 @@
+{
+  "nav": {
+    "mainMenu": "Main Menu",
+    "dashboard": "Dashboard",
+    "events": "Events",
+    "purchasing": "Purchasing & Vendors",
+    "finance": "Finance",
+    "assets": "Assets",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "language": {
+    "label": "Language",
+    "select": "Select Language",
+    "en": "English",
+    "id": "Indonesia"
+  },
+  "header": {
+    "profileSettings": "Profile & Settings",
+    "signOut": "Sign out",
+    "askAi": "Ask AI"
+  },
+  "search": {
+    "title": "Search Pages",
+    "description": "Search pages or modules to open.",
+    "placeholder": "Search pages...",
+    "empty": "No matching pages.",
+    "group": "Navigation",
+    "items": {
+      "dashboard": "Dashboard",
+      "events": "Event",
+      "customers": "Customers",
+      "purchasingOverview": "Purchasing & Vendors",
+      "purchaseOrders": "Purchase Orders",
+      "receipts": "Goods/Service Receipts",
+      "rentals": "Vendor Rentals",
+      "vendors": "Vendors",
+      "financeOverview": "Finance",
+      "transactions": "Cash/Bank Transactions",
+      "receivables": "Receivables & DP",
+      "payables": "Payables & Deposits",
+      "reconciliation": "Bank Reconciliation",
+      "journals": "Journals",
+      "periods": "Accounting Periods",
+      "assets": "Assets",
+      "reservations": "Asset Reservations",
+      "maintenance": "Asset Maintenance",
+      "depreciation": "Depreciation",
+      "costRecovery": "Cost Recovery",
+      "reports": "Reports",
+      "profitLoss": "Profit & Loss Report",
+      "balanceSheet": "Balance Sheet",
+      "cashFlow": "Cash Flow",
+      "assetRecovery": "Asset & Recovery Report",
+      "settings": "Settings",
+      "users": "Users & Roles",
+      "accounts": "Accounts & Ledger",
+      "master": "Master Data",
+      "audit": "Audit Trail"
+    }
+  },
+  "breadcrumb": {
+    "segments": {
+      "dashboard": "Dashboard",
+      "events": "Event",
+      "customers": "Customers",
+      "purchasing": "Purchasing & Vendors",
+      "orders": "Orders",
+      "receipts": "Receipts",
+      "rentals": "Rentals",
+      "vendors": "Vendors",
+      "finance": "Finance",
+      "transactions": "Transactions",
+      "receivables": "Receivables & DP",
+      "payables": "Payables & Deposits",
+      "reconciliation": "Reconciliation",
+      "journals": "Journals",
+      "periods": "Periods",
+      "assets": "Assets",
+      "reservations": "Reservations",
+      "maintenance": "Maintenance",
+      "depreciation": "Depreciation",
+      "cost-recovery": "Cost Recovery",
+      "reports": "Reports",
+      "balances": "Aging",
+      "profit-loss": "Profit & Loss",
+      "balance-sheet": "Balance Sheet",
+      "cash-flow": "Cash Flow",
+      "settings": "Settings",
+      "users": "Users",
+      "accounts": "Accounts & Ledger",
+      "master": "Master Data",
+      "audit": "Audit Trail"
+    },
+    "tabs": {
+      "dashboard": {
+        "events": "Events",
+        "finance": "Finance",
+        "assets": "Assets"
+      },
+      "events": {
+        "events": "All Events",
+        "customers": "Customers",
+        "contract": "Contract & Terms",
+        "budget": "Budget",
+        "items": "Items & Rentals",
+        "costing": "Actuals & COGS",
+        "billing": "Invoices & Payments",
+        "history": "History"
+      },
+      "purchasing": {
+        "overview": "Overview",
+        "orders": "Orders",
+        "receipts": "Receipts",
+        "rentals": "Rentals",
+        "vendors": "Vendors"
+      },
+      "finance": {
+        "overview": "Overview",
+        "transactions": "Transactions",
+        "receivables": "Receivables & DP",
+        "payables": "Payables & Deposits",
+        "reconciliation": "Reconciliation",
+        "journals": "Journals",
+        "periods": "Periods"
+      },
+      "assets": {
+        "list": "Asset List",
+        "reservations": "Reservations",
+        "maintenance": "Maintenance",
+        "depreciation": "Depreciation",
+        "cost-recovery": "Cost Recovery",
+        "overview": "Overview",
+        "usage": "Usage"
+      },
+      "reports": {
+        "events": "By Event",
+        "balances": "Aging",
+        "profit-loss": "Profit & Loss",
+        "balance-sheet": "Balance Sheet",
+        "cash-flow": "Cash Flow",
+        "assets": "Assets & Recovery"
+      },
+      "settings": {
+        "general": "General & Policies",
+        "users": "Users & Roles",
+        "accounts": "Accounts & Ledger",
+        "master": "Master Data",
+        "audit": "Audit Trail"
+      }
+    }
+  },
+  "common": {
+    "period": "Period",
+    "thisPeriod": "this period",
+    "selectRow": "Select row",
+    "menu": "Menu",
+    "status": {
+      "inquiry": "Inquiry",
+      "confirmed": "Confirmed",
+      "preparation": "Preparation",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "draft": "Draft",
+      "needs_review": "Needs Review",
+      "closed": "Closed",
+      "unpaid": "Unpaid",
+      "partial": "Partial",
+      "paid": "Paid",
+      "overpaid": "Overpaid",
+      "overdue": "Overdue",
+      "approved": "Approved",
+      "posted": "Posted",
+      "reversed": "Reversed",
+      "active": "Active",
+      "inactive": "Inactive",
+      "returned": "Returned",
+      "reserved": "Reserved",
+      "conflict": "Conflict",
+      "out": "Out",
+      "billed": "Billed",
+      "accrued": "Accrued",
+      "received": "Received",
+      "ordered": "Ordered",
+      "held": "Held",
+      "deducted": "Deducted",
+      "applied": "Applied",
+      "available": "Available",
+      "in_use": "In Use",
+      "maintenance": "Maintenance",
+      "damaged": "Damaged",
+      "lost": "Lost",
+      "rejected": "Rejected",
+      "low": "Low",
+      "ok": "OK",
+      "routine": "Routine",
+      "repair": "Repair",
+      "planned": "Planned",
+      "done": "Done",
+      "achieved": "Achieved",
+      "open": "Open",
+      "bank": "Bank",
+      "kas": "Cash",
+      "cash": "Cash"
+    },
+    "statusDimension": {
+      "operational": "Operational status",
+      "costReview": "Cost review status",
+      "payment": "Customer payment status",
+      "posting": "Posting status",
+      "general": "Status"
+    },
+    "txType": {
+      "receipt": "Income",
+      "payment": "Expense",
+      "transfer": "Transfer",
+      "capital": "Capital Contribution",
+      "dividend": "Dividend"
+    },
+    "eventType": {
+      "Wedding": "Wedding",
+      "Engagement": "Engagement",
+      "Pengajian": "Pengajian",
+      "Lainnya": "Other"
+    },
+    "form": {
+      "cancel": "Cancel",
+      "saving": "Saving..."
+    },
+    "confirmDelete": {
+      "title": "Delete this item?",
+      "description": "Deleted data cannot be restored.",
+      "confirm": "Delete"
+    },
+    "editable": {
+      "negativeAmount": "Amount cannot be negative.",
+      "pickDate": "Pick date",
+      "selectStatus": "Select status",
+      "select": "Select",
+      "addItem": "Add Item",
+      "noItems": "No items yet.",
+      "deleteRowTitle": "Delete {name}?",
+      "deleteRowFallback": "this row",
+      "deleteRowDescription": "This row will be removed from the table and cannot be undone."
+    },
+    "table": {
+      "empty": "No results.",
+      "searchPlaceholder": "Search...",
+      "selectAllRows": "Select all rows",
+      "selectRow": "Select row",
+      "filterLabel": "Filter {label}",
+      "allOption": "All {label}",
+      "rowsPerPage": "Rows per page",
+      "pageInfo": "Page {page} of {total}",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
+    },
+    "simpleTable": {
+      "empty": "No data yet."
+    },
+    "tabPlaceholder": "{label} content for {title} is ready to be filled in the next stage.",
+    "placeholderPage": "The {title} page is ready to be filled in the next stage.",
+    "condition": {
+      "good": "Good",
+      "damaged": "Damaged",
+      "lost": "Lost"
+    },
+    "vendorCategory": {
+      "florist": "Florist",
+      "tenda": "Tent",
+      "stage": "Stage",
+      "lighting": "Lighting",
+      "karpet": "Carpet",
+      "kain": "Fabric",
+      "catering": "Catering",
+      "dekorasi": "Decoration / Props",
+      "transport": "Transport",
+      "crew": "Crew",
+      "supplier": "Supplier",
+      "rental": "Rental"
+    },
+    "poType": {
+      "consumable": "Consumable",
+      "asset": "Asset",
+      "service": "Service",
+      "direct_event": "Direct Event"
+    },
+    "detailPage": {
+      "loading": "Loading {label}...",
+      "loadingDescription": "Fetching data from the server.",
+      "notFoundTitle": "{label} {code} not found",
+      "notFoundDescription": "No {label} with that code exists yet.",
+      "labels": {
+        "order": "order",
+        "rental": "rental",
+        "vendor": "vendor",
+        "journal": "journal",
+        "asset": "asset"
+      },
+      "notFoundLabels": {
+        "order": "Order",
+        "rental": "Rental",
+        "vendor": "Vendor",
+        "journal": "Journal",
+        "asset": "Asset"
+      }
+    },
+    "journalSource": {
+      "opening": "Opening",
+      "receipt": "Receipt",
+      "payment": "Payment",
+      "inventory": "Inventory",
+      "service": "Service",
+      "depreciation": "Depreciation",
+      "reversal": "Reversal",
+      "manual": "Manual"
+    },
+    "assetClass": {
+      "fixed_asset": "Fixed Asset",
+      "operational": "Operational"
+    },
+    "assetTracking": {
+      "unit": "Serial Unit",
+      "lot": "Group/Lot"
+    },
+    "userRole": {
+      "owner": "Owner",
+      "event_admin": "Event Admin",
+      "warehouse": "Warehouse / Field",
+      "finance": "Finance",
+      "auditor": "Viewer / Auditor"
+    },
+    "costGroup": {
+      "consumable": "Consumable",
+      "labor": "Labor",
+      "service": "Service",
+      "rental": "Rental",
+      "transport": "Transport",
+      "overhead": "Overhead",
+      "asset": "Asset"
+    },
+    "locationType": {
+      "warehouse": "Warehouse",
+      "event": "Event Location"
+    },
+    "ledgerAccountType": {
+      "asset": "Asset",
+      "liability": "Liability",
+      "equity": "Equity",
+      "revenue": "Revenue",
+      "expense": "Expense"
+    },
+    "normalBalance": {
+      "debit": "Debit",
+      "credit": "Credit"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Operational summary of events, finance, and assets for the decoration business.",
+    "tabs": {
+      "events": "Events",
+      "finance": "Finance"
+    },
+    "readOnlyTitle": "Read-only mode",
+    "readOnlyDescription": "The Viewer / Auditor role can only view data without changing transactions or running actions.",
+    "financeRestrictedTitle": "Finance access restricted",
+    "financeRestrictedDescription": "The Warehouse / Field role cannot view cash position, revenue, COGS, or account balances.",
+    "createEvent": "Create Event",
+    "recordTransaction": "Record Transaction",
+    "recentEvents": "Recent Events",
+    "recentTransactions": "Recent Transactions",
+    "events": {
+      "totalEvents": "Total Events",
+      "eventBadge": "{count, plural, one {# event} other {# events}}",
+      "registered": "registered",
+      "activeEvents": "Active events",
+      "activeCaption": "{active} active events out of {total} {total, plural, one {event} other {events}}.",
+      "viewEvents": "View events",
+      "activeTitle": "Active Events",
+      "activeBadge": "{count} active",
+      "inProgress": "in progress",
+      "activeRatio": "Active event ratio",
+      "activeHint": "Events not yet completed or cancelled.",
+      "manageEvents": "Manage events",
+      "contractValue": "Contract Value",
+      "activeBadgeAmount": "{amount} active",
+      "activeContracts": "Active event contracts",
+      "contractCaption": "{amount} of {total} {total, plural, one {event} other {events}}.",
+      "viewContracts": "View contracts",
+      "grossProfit": "Gross Profit",
+      "marginBadge": "Margin {margin}",
+      "grossMargin": "Gross margin",
+      "grossProfitHint": "Gross profit from recognized events.",
+      "viewReports": "View reports"
+    },
+    "finance": {
+      "cashPosition": "Total Cash Position",
+      "cashVsPayables": "Cash vs open payables",
+      "cashCaption": "Cash {cash} · Payables {payables}.",
+      "viewFinance": "View finance",
+      "recognizedRevenue": "Recognized Revenue",
+      "recognizedFromContracts": "Recognized from contracts",
+      "recognizedCaption": "Recognized for {period}.",
+      "viewProfitLoss": "View profit & loss",
+      "cogs": "COGS",
+      "directCost": "Direct cost",
+      "cogsRatio": "COGS ratio",
+      "cogsCaption": "{ratio}% of recognized revenue.",
+      "viewCosting": "View costing",
+      "grossProfit": "Gross Profit",
+      "marginBadge": "Margin {margin}",
+      "grossMargin": "Gross margin",
+      "grossProfitHint": "Gross profit from recognized events.",
+      "viewReports": "View reports",
+      "openBalances": "Open Receivables & Payables",
+      "receivablesBadge": "{count, plural, one {# receivable} other {# receivables}}",
+      "receivableShare": "Receivable share",
+      "balancesCaption": "Receivables {receivables} · Payables {payables}.",
+      "viewBalances": "View balances",
+      "customerDeposits": "Customer Deposits",
+      "depositsBadge": "{count} DP",
+      "depositsApplied": "Deposits applied",
+      "depositsCaption": "{count} unapplied DP.",
+      "viewDeposits": "View deposits"
+    },
+    "eventList": {
+      "empty": "No events in {period}."
+    },
+    "financeList": {
+      "empty": "No cash transactions in {period}.",
+      "addActionAria": "Add action for {description}"
+    }
+  },
+  "events": {
+    "page": {
+      "title": "Event",
+      "description": "Manage wedding and engagement events and customer master data.",
+      "tabs": {
+        "all": "All Events",
+        "customers": "Customers"
+      },
+      "createEvent": "Create Event",
+      "addCustomer": "Add Customer"
+    },
+    "list": {
+      "columns": {
+        "event": "Event",
+        "customer": "Customer",
+        "type": "Type",
+        "date": "Date",
+        "status": "Status",
+        "contractValue": "Contract Value",
+        "forfeitedDp": "Forfeited DP"
+      },
+      "filters": {
+        "operationalStatus": "Operational Status",
+        "eventType": "Event Type"
+      },
+      "searchPlaceholder": "Search events, customers, venues...",
+      "empty": "No events yet.",
+      "customersColumns": {
+        "name": "Name",
+        "phone": "Phone",
+        "address": "Address",
+        "totalContractValue": "Total Contract Value"
+      },
+      "customersSearchPlaceholder": "Search customers...",
+      "customersEmpty": "No customers yet."
+    },
+    "customers": {
+      "add": "Add Customer",
+      "title": "Add Customer",
+      "description": "Add a new customer for a wedding or engagement event.",
+      "duplicate": "Duplicate customer: this name and phone are already registered as {name}. Change the name or phone to continue.",
+      "name": "Customer Name",
+      "namePlaceholder": "Example: Andi & Sari",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "addressPlaceholder": "Customer address",
+      "cancel": "Cancel",
+      "save": "Save Customer"
+    },
+    "detail": {
+      "loadingTitle": "Loading event {code}",
+      "loadingDescription": "Fetching event data from the server...",
+      "notFoundTitle": "Event {code} not found",
+      "notFoundDescription": "No event with that code exists yet. Create one from the Event menu.",
+      "return": "Return",
+      "editEvent": "Edit Event",
+      "eventDate": "Event date",
+      "createdBy": "Created by {actor} on {date}",
+      "status": "Status",
+      "statusOperational": "Operational",
+      "statusCostReview": "Cost Review",
+      "statusPayment": "Payment",
+      "statusPosting": "Posting",
+      "actionMenuAria": "Event action menu",
+      "tabs": {
+        "contract": "Contract & Terms",
+        "budget": "Budget",
+        "items": "Items & Rentals",
+        "costing": "Actuals & COGS",
+        "billing": "Invoices & Payments",
+        "history": "History"
+      },
+      "v2": {
+        "customer": "Customer",
+        "eventDetails": "Event Details",
+        "eventCode": "Event Code",
+        "eventType": "Event Type",
+        "eventDate": "Event Date",
+        "setupDate": "Setup Date",
+        "teardownDate": "Teardown Date",
+        "venue": "Venue",
+        "notes": "Notes",
+        "financialSummary": "Financial Summary",
+        "contractValue": "Contract Value",
+        "dpReceived": "DP Received",
+        "recognizedRevenue": "Recognized Revenue",
+        "actualCogs": "Actual COGS",
+        "grossProfit": "Gross Profit",
+        "margin": "Margin",
+        "receivables": "Receivables",
+        "cashIn": "Cash In"
+      },
+      "errors": {
+        "saveEvent": "Failed to save event changes.",
+        "saveUsage": "Failed to save asset usage.",
+        "deleteRental": "Failed to delete rental.",
+        "unsavedTitle": "Changes not saved yet"
+      },
+      "rentalBlocked": "This rental already has payments (deposit/bill). Use Record Return to settle it instead of deleting.",
+      "budgetLineInUse": "Cannot delete because this budget line is already in use. Remove the related expenses first."
+    },
+    "contract": {
+      "value": "Contract Value",
+      "totalDiscount": "Total Discount",
+      "netValue": "Net Value",
+      "latestVersion": "Latest contract version: {version}",
+      "versionHistory": "Contract Version History",
+      "revise": "Revise Contract",
+      "columns": {
+        "version": "Version",
+        "number": "Contract No.",
+        "date": "Date",
+        "original": "Original Value",
+        "discount": "Discount",
+        "net": "Net",
+        "notes": "Notes"
+      },
+      "paymentSchedule": "Payment Schedule",
+      "setTerms": "Set Terms",
+      "termLabel": "Term",
+      "termAmount": "Amount",
+      "termDue": "Due Date",
+      "termStatus": "Status",
+      "cancellationPolicyTitle": "Cancellation Policy",
+      "cancellationPolicy": "DP is forfeited and non-refundable. If the event is cancelled, the DP already received is recognized as cancellation revenue, while WIP costs already incurred are expensed separately.",
+      "form": {
+        "trigger": "Revise Contract",
+        "title": "Revise Contract & Terms",
+        "descriptionCompleted": "WARNING: this event is Completed and revenue has been recognized. This revision changes the Contract Value; the difference against recognized revenue is recorded in the event activity log.",
+        "description": "Save a new contract version with the payment schedule.",
+        "number": "Contract / Quotation No.",
+        "numberPlaceholder": "e.g. CTR-WD004-01",
+        "date": "Contract Date",
+        "originalValue": "Original Value (Rp)",
+        "discount": "Discount (Rp)",
+        "netValue": "Net Value (Rp)",
+        "notes": "Revision Notes",
+        "dpAmount": "DP Amount (Rp)",
+        "dpDueDate": "DP Due Date",
+        "finalAmount": "Final Payment Amount (Rp)",
+        "finalAmountHint": "Automatic: Net Value {net} - DP {dp} = {final}. Total terms must equal the Net Value.",
+        "finalDueDate": "Final Payment Due Date",
+        "submit": "Save Contract",
+        "errors": {
+          "dateRequired": "Contract date is required.",
+          "negative": "Contract value, discount, and net value cannot be negative.",
+          "negativePayments": "DP and Final Payment amounts cannot be negative.",
+          "sumMismatch": "Total terms (DP {dp} + Final Payment {final} = {sum}) must equal the Net Value {net}. Remaining to fill: {diff}."
+        }
+      }
+    },
+    "budget": {
+      "baseline": "Baseline",
+      "revised": "Revised",
+      "actual": "Actual",
+      "variance": "Variance (Actual - Baseline)",
+      "overBudget": "Over budget",
+      "withinBudget": "Within budget",
+      "targetExceededTitle": "Baseline Budget exceeded",
+      "targetExceeded": "Total baseline budget lines {total} exceed the budget target {target}.",
+      "assetUsageNote": "Own asset usage cost of {amount} goes straight to COGS and is not shown in this table.",
+      "assetUsageLine": "Own asset usage cost",
+      "tableTitle": "Budget by Category",
+      "addItem": "Add Item",
+      "itemPlaceholder": "Budget name",
+      "categoryPlaceholder": "Select category",
+      "statusPlanned": "Planned",
+      "columns": {
+        "item": "Item",
+        "category": "Category",
+        "status": "Status",
+        "baseline": "Baseline",
+        "revised": "Revised",
+        "actual": "Actual",
+        "variance": "Variance"
+      }
+    },
+    "items": {
+      "vendorRentals": "Vendor Rentals",
+      "createRental": "Create Rental",
+      "rentalsEmpty": "No vendor rentals for this event yet.",
+      "rentalNumber": "Rental No.",
+      "budgetLine": "Budget Line",
+      "vendor": "Vendor",
+      "period": "Period",
+      "total": "Total",
+      "status": "Status",
+      "actions": "Actions",
+      "deleteRentalTitle": "Delete this rental?",
+      "deleteRentalDescription": "A rental without payments will be deleted along with its generated bills and deposits. A rental that has been paid cannot be deleted; use Record Return.",
+      "deleteRentalAria": "Delete rental",
+      "consumable": {
+        "title": "Consumable Item",
+        "add": "Add Consumable",
+        "newItemFallback": "new item",
+        "date": "Date",
+        "category": "Category",
+        "categoryPlaceholder": "Select category",
+        "name": "Item Name",
+        "namePlaceholder": "Item name",
+        "qty": "Qty",
+        "unit": "Unit",
+        "unitPlaceholder": "Select unit",
+        "budgetLine": "Budget Line",
+        "budgetLinePlaceholder": "Select budget line",
+        "amount": "Amount",
+        "errors": {
+          "nameRequired": "Item name is required.",
+          "categoryRequired": "Consumable category is required.",
+          "budgetLineRequired": "Select a budget line for this consumable.",
+          "amountPositive": "Consumable amount must be greater than 0.",
+          "dateRequired": "Consumable date is required.",
+          "duplicate": "Consumable \"{name}\" with the same date and amount already exists. Duplicate row not saved."
+        }
+      },
+      "directCost": {
+        "title": "Direct Cost",
+        "add": "Add Direct Cost",
+        "newItemFallback": "new cost",
+        "date": "Date",
+        "budgetLine": "Budget Line",
+        "budgetLinePlaceholder": "Select budget line",
+        "description": "Description",
+        "descriptionPlaceholder": "Cost description",
+        "amount": "Amount",
+        "errors": {
+          "descriptionRequired": "Direct cost description is required.",
+          "amountPositive": "Direct cost amount must be greater than 0.",
+          "budgetLineRequired": "Select a budget line for this direct cost."
+        }
+      },
+      "asset": {
+        "title": "Asset Reservation & Usage",
+        "add": "Add Asset",
+        "empty": "No asset reservations or usage for this event yet.",
+        "deleteFallback": "asset",
+        "asset": "Asset",
+        "assetPlaceholder": "Select asset",
+        "qty": "Qty",
+        "cost": "Cost (COGS)",
+        "status": "Status",
+        "plannedStart": "Planned start",
+        "plannedEnd": "Planned end",
+        "outActual": "Out (actual)",
+        "returnActual": "Return (actual)",
+        "condition": "Condition",
+        "conditionPlaceholder": "Not inspected",
+        "conditionGood": "Good",
+        "conditionDamaged": "Damaged",
+        "conditionLost": "Lost",
+        "totalCost": "Total asset COGS: {amount} ({count} rows)",
+        "markAllReturned": "Mark all returned",
+        "markAllTitle": "Mark all assets returned",
+        "markAllDescription": "Fill in the actual return date and condition for every row that has not been returned yet.",
+        "returnDate": "Return Date",
+        "conditionOptional": "Condition (optional)",
+        "conditionKeepPerRow": "Leave per-row condition",
+        "markAllSubmit": "Mark returned"
+      }
+    },
+    "costing": {
+      "baselineBudget": "Baseline Budget",
+      "target": "Target {amount}",
+      "actualCogs": "Actual COGS",
+      "recognized": "Recognized",
+      "stillDraft": "Still PDP/Draft",
+      "recognizedRevenue": "Recognized Revenue",
+      "margin": "Margin",
+      "noRevenue": "No revenue recognized yet",
+      "costSeparationTitle": "Cost Separation",
+      "costSeparation": "Eligible direct costs sit in WIP before the service is complete, then move to COGS when the service is complete. Costs that are still budget or commitments are not actual COGS yet.",
+      "cogsPerLine": "COGS per Budget Line",
+      "liveCogs": "Live COGS (from actual costs), used by reports & margin",
+      "storedVsActualTitle": "Stored vs actual COGS: difference {diff}",
+      "storedVsActual": "Stored COGS {stored}, current actual COGS {actual} (difference {diff}). Reports use actual COGS. Click Sync COGS to refresh the stored snapshot.",
+      "syncCogs": "Sync COGS",
+      "category": "Category",
+      "assetUsageCategory": "Asset Usage",
+      "description": "Description",
+      "budget": "Budget",
+      "actual": "Actual",
+      "costStatus": "Cost Status",
+      "statusCogs": "COGS",
+      "statusDraft": "PDP / Draft",
+      "tableTitle": "Direct Cost Details",
+      "addItem": "Add Item",
+      "statusDraftLabel": "Draft",
+      "statusPdpLabel": "PDP",
+      "statusHppLabel": "COGS",
+      "selectCategory": "Select category",
+      "selectStatus": "Select status",
+      "deleteFallback": "direct cost"
+    },
+    "billing": {
+      "contractValue": "Contract Value",
+      "forfeitedDp": "Forfeited DP (Cancellation Revenue)",
+      "dpReceivedLiability": "DP Received (Liability)",
+      "recognizedRevenue": "Recognized Revenue",
+      "receivables": "Accounts Receivable",
+      "cashIn": "Cash In",
+      "cancelledTitle": "Event cancelled: DP forfeited",
+      "cancelledDescription": "The DP already received of {amount} is recognized as cancellation revenue (not event revenue and not COGS). Receivables and DP liability for this event are closed; WIP costs already incurred are expensed separately.",
+      "invoices": "Customer Invoices",
+      "invoiceNumber": "Invoice No.",
+      "date": "Date",
+      "dueDate": "Due Date",
+      "originalTerm": "Original term {date}",
+      "amount": "Amount",
+      "paid": "Paid",
+      "status": "Status",
+      "deposits": "Customer Deposits (DP)",
+      "applied": "Applied",
+      "payments": "Event Payments",
+      "recordPayment": "Record Payment",
+      "paymentsEmpty": "No payments recorded yet.",
+      "description": "Description",
+      "type": "Type",
+      "reference": "Reference",
+      "paymentForm": {
+        "trigger": "Record Payment",
+        "title": "Record Customer Payment",
+        "description": "Record a deposit or final payment received into a cash or bank account.",
+        "type": "Payment Type",
+        "typeDp": "Down Payment (DP)",
+        "typeFinal": "Final Payment",
+        "date": "Date",
+        "amount": "Amount (Rp)",
+        "account": "Destination Account",
+        "reference": "Reference",
+        "referencePlaceholder": "Transfer reference no.",
+        "submit": "Save Payment"
+      }
+    },
+    "history": {
+      "timeline": "Activity Timeline",
+      "export": "Export History",
+      "csvDate": "Date",
+      "csvActor": "Actor",
+      "csvActivity": "Activity",
+      "csvDescription": "Description",
+      "relatedJournals": "Related Journals",
+      "journalsEmpty": "No journals linked to this event yet.",
+      "journalNumber": "Journal No.",
+      "date": "Date",
+      "description": "Description",
+      "status": "Status"
+    },
+    "stage": {
+      "confirm": {
+        "label": "Confirm Contract",
+        "title": "Confirm Contract",
+        "description": "Selling price and cost target will be locked as the contract version."
+      },
+      "undoConfirm": {
+        "label": "Undo Confirm Contract",
+        "title": "Undo Confirm Contract",
+        "description": "The event returns to Inquiry status. History stays recorded."
+      },
+      "undoComplete": {
+        "label": "Undo Complete Service",
+        "title": "Undo Complete Service",
+        "description": "Recognized revenue and COGS are cleared, and the event returns to its status before service completion."
+      },
+      "complete": {
+        "label": "Complete Service",
+        "title": "Complete Service",
+        "description": "Revenue is recognized and WIP moves to COGS under policy."
+      },
+      "reopenReview": {
+        "label": "Reopen Cost Review",
+        "title": "Reopen Cost Review",
+        "description": "Cost review is reopened and the status returns to Needs Review."
+      },
+      "closeReview": {
+        "label": "Close Cost Review",
+        "title": "Close Cost Review",
+        "description": "Event costing is locked once cost review is complete."
+      },
+      "undoCancel": {
+        "label": "Undo Cancel Event",
+        "title": "Undo Cancel Event",
+        "description": "The event returns to its status before cancellation, and cancellation revenue is removed."
+      },
+      "cancel": {
+        "label": "Cancel Event (DP Forfeited)",
+        "title": "Cancel Event (DP Forfeited)",
+        "description": "Reservations are released, the deposit is recognized as cancellation revenue, and forfeited WIP costs are expensed separately."
+      }
+    },
+    "forms": {
+      "event": {
+        "createTitle": "Create Event",
+        "editTitle": "Edit Event",
+        "createTrigger": "Create Event",
+        "description": "Fill in event details, setup and teardown schedule, venue, and estimated contract value.",
+        "lockedDescription": "Event Completed: Contract Value is locked. Use Revise Contract to change the contract.",
+        "submit": "Save Event",
+        "customer": "Customer",
+        "type": "Event Type",
+        "eventDate": "Event Date",
+        "setupDate": "Setup Date",
+        "teardownDate": "Teardown Date",
+        "venue": "Venue",
+        "venuePlaceholder": "Venue name",
+        "contractValue": "Contract Value (Rp)",
+        "budgetBaseline": "Baseline Budget (Rp)",
+        "notes": "Notes",
+        "notesPlaceholder": "Package, special requirements, etc."
+      },
+      "budgetLine": {
+        "trigger": "Add Budget Line",
+        "title": "Add Budget Line",
+        "description": "Fill in the category, description, and budget amount for each cost category.",
+        "category": "Cost Category",
+        "descriptionField": "Description",
+        "baseline": "Baseline (Rp)",
+        "revised": "Revised (Rp)",
+        "actual": "Actual (Rp)",
+        "submit": "Save Budget",
+        "notFound": "Event not found."
+      },
+      "consumable": {
+        "trigger": "Add Consumable",
+        "title": "Add Consumable",
+        "description": "Record consumable items bought for this event. The cost goes into the selected budget line.",
+        "date": "Date",
+        "category": "Item Category",
+        "name": "Item Name",
+        "qty": "Qty",
+        "unit": "Unit",
+        "amount": "Amount (Rp)",
+        "vendor": "Vendor (optional)",
+        "budgetLine": "Budget Line",
+        "notes": "Notes",
+        "submit": "Save Consumable",
+        "notFound": "Event not found.",
+        "errors": {
+          "amountPositive": "Consumable amount must be greater than 0.",
+          "nameRequired": "Item name is required.",
+          "dateRequired": "Consumable date is required."
+        },
+        "duplicateConfirm": "Consumable \"{name}\" with the same date and amount already exists. Save anyway?"
+      },
+      "directCost": {
+        "trigger": "Record Direct Cost",
+        "title": "Record Direct Cost",
+        "description": "Record a direct cost against an existing budget line in the Budget tab.",
+        "budgetLine": "Budget Line",
+        "descriptionField": "Description",
+        "date": "Date",
+        "amount": "Amount (Rp)",
+        "vendor": "Vendor (optional)",
+        "notes": "Notes",
+        "submit": "Save Cost",
+        "notFound": "Event not found.",
+        "errors": {
+          "amountPositive": "Direct cost amount must be greater than 0.",
+          "descriptionRequired": "Direct cost description is required.",
+          "dateRequired": "Direct cost date is required."
+        }
+      },
+      "rental": {
+        "trigger": "Create Rental",
+        "title": "Create Rental Order",
+        "description": "Record a vendor equipment rental with its period and deposit.",
+        "vendor": "Vendor Rentals",
+        "event": "Event",
+        "budgetLine": "Budget Line",
+        "startDate": "Pickup Date",
+        "endDate": "Return Date",
+        "item": "Rental Item",
+        "qty": "Qty",
+        "unitPrice": "Unit Price (Rp)",
+        "deposit": "Deposit (Rp)",
+        "submit": "Save Rental"
+      },
+      "stageDialog": {
+        "note": "Notes",
+        "notePlaceholder": "Action note (optional)",
+        "actionDate": "Recognition / Cancellation Date",
+        "confirm": "Confirm"
+      }
+    }
+  },
+  "purchasing": {
+    "page": {
+      "title": "Purchasing & Vendors",
+      "description": "Manage goods and service purchases, partial receipts, vendor rentals, and vendor master data.",
+      "tabs": {
+        "overview": "Overview",
+        "orders": "Orders",
+        "receipts": "Receipts",
+        "rentals": "Rentals",
+        "vendors": "Vendors"
+      },
+      "actions": {
+        "createOrder": "Create Order",
+        "recordReceipt": "Record Receipt",
+        "createRental": "Create Rental",
+        "addVendor": "Add Vendor"
+      }
+    },
+    "list": {
+      "orders": {
+        "columns": {
+          "number": "PO Number",
+          "date": "Date",
+          "vendor": "Vendor",
+          "type": "Type",
+          "event": "Event",
+          "status": "Status",
+          "total": "Total"
+        },
+        "filters": {
+          "type": "Type",
+          "status": "Status"
+        },
+        "searchPlaceholder": "Search orders or vendors..."
+      },
+      "receipts": {
+        "columns": {
+          "number": "Receipt No.",
+          "date": "Date",
+          "vendor": "Vendor",
+          "po": "PO Number",
+          "event": "Event",
+          "total": "Total",
+          "status": "Status",
+          "invoiceNumber": "Invoice No."
+        },
+        "notBilledYet": "Not billed yet (accrued)",
+        "billAction": "Bill",
+        "filters": {
+          "status": "Status"
+        },
+        "searchPlaceholder": "Search receipts or vendors..."
+      },
+      "rentals": {
+        "columns": {
+          "number": "Rental No.",
+          "vendor": "Vendor",
+          "event": "Event",
+          "period": "Period",
+          "total": "Total",
+          "deposit": "Deposit",
+          "depositStatus": "Deposit Status",
+          "status": "Status"
+        },
+        "filters": {
+          "status": "Rental Status"
+        },
+        "searchPlaceholder": "Search rentals, vendors, events..."
+      },
+      "vendors": {
+        "columns": {
+          "code": "Code",
+          "name": "Vendor Name",
+          "category": "Category",
+          "contactName": "Contact",
+          "phone": "Phone",
+          "poCount": "Orders",
+          "rentalCount": "Rental"
+        },
+        "filters": {
+          "category": "Category"
+        },
+        "searchPlaceholder": "Search vendors, contacts, phones..."
+      }
+    },
+    "overview": {
+      "stats": {
+        "totalOrders": "Total Orders",
+        "poBadge": "{count} PO",
+        "orders": "orders",
+        "inProgress": "In progress",
+        "unfinished": "{count} unfinished orders.",
+        "viewOrders": "View orders",
+        "unbilledReceipts": "Unbilled Receipts",
+        "documentsBadge": "{count} documents",
+        "accrualDocuments": "Accrual documents",
+        "unbilledCount": "{count} unbilled receipts.",
+        "viewReceipts": "View receipts",
+        "activeRentals": "Active Rentals",
+        "rentalBadge": "{count} rental",
+        "inProgressSubtitle": "in progress",
+        "rentalInProgress": "Rental in progress",
+        "notReturned": "{count} rentals have not been returned.",
+        "viewRentals": "View rentals",
+        "openDeposits": "Open Vendor Deposits",
+        "heldBadge": "{count} held",
+        "heldDeposit": "Held deposit",
+        "heldCaption": "{percent}% of deposits still held.",
+        "viewDeposits": "View deposits"
+      },
+      "unbilledAlertTitle": "Unbilled receipts (accrual)",
+      "unbilledAlertDescription": "{list}. The liability is recorded as accrued expense until the vendor invoice arrives.",
+      "recentOrders": "Recent Orders",
+      "bills": "Vendor Bills (Payables)",
+      "billsEmpty": "No vendor bills yet.",
+      "deposits": "Vendor Deposits",
+      "depositsEmpty": "No vendor deposits yet.",
+      "activeRentals": "Active Rentals",
+      "activeRentalsEmpty": "No active rentals.",
+      "columns": {
+        "number": "PO Number",
+        "date": "Date",
+        "vendor": "Vendor",
+        "type": "Type",
+        "total": "Total",
+        "status": "Status",
+        "billNumber": "Bill No.",
+        "event": "Event",
+        "dueDate": "Due Date",
+        "amount": "Amount",
+        "paid": "Paid",
+        "rentalOrder": "Rental Order",
+        "rentalNumber": "Rental No.",
+        "period": "Period",
+        "deposit": "Deposit"
+      },
+      "recordVendorPayment": "Record Vendor Payment",
+      "recordVendorDeposit": "Record Vendor Deposit"
+    },
+    "orderDetail": {
+      "return": "Return",
+      "totalOrders": "Total Order",
+      "lineCount": "{count} lines",
+      "received": "Received",
+      "receivedNone": "None yet",
+      "receiptDocuments": "{count} receipt documents",
+      "billingStatus": "Billing Status",
+      "notBilledYet": "Not billed yet",
+      "paid": "Paid",
+      "open": "Open",
+      "relatedBills": "{count} related vendor bills",
+      "orderLines": "Order Lines",
+      "relatedReceipts": "Related Receipts",
+      "receiptsEmpty": "No receipts yet.",
+      "columns": {
+        "description": "Description",
+        "qty": "Qty",
+        "unitPrice": "Unit Price",
+        "total": "Total",
+        "number": "Receipt No.",
+        "date": "Date",
+        "status": "Status",
+        "invoice": "Invoice No."
+      },
+      "orderedOnPrefix": "Ordered on",
+      "typeLabel": "Type"
+    },
+    "rentalDetail": {
+      "return": "Return",
+      "periodTitle": "Rental Period",
+      "totalRental": "Total Rental",
+      "itemCount": "{count} items",
+      "vendorDeposits": "Vendor Deposits",
+      "rentalItems": "Rental Items",
+      "returnConditionTitle": "Return Condition",
+      "returnCondition": "Return condition: {condition}{date}{deduction}. {notes}",
+      "returnDate": " on {date}",
+      "deduction": " · deposit deduction {amount}",
+      "notReturned": "Items have not been returned yet. Record the return, condition, and deposit settlement when they come back.",
+      "columns": {
+        "description": "Description",
+        "qty": "Qty",
+        "unitPrice": "Unit Price",
+        "total": "Total"
+      },
+      "rentalPeriodPrefix": "Rental period"
+    },
+    "vendorDetail": {
+      "return": "Return",
+      "statOrders": "Orders",
+      "statReceipts": "Receipts",
+      "statRental": "Rental",
+      "openPayables": "Open Payables",
+      "vendorDeposits": "{count} vendor deposits",
+      "purchaseOrders": "Purchase Orders",
+      "ordersEmpty": "No orders yet.",
+      "rental": "Rental",
+      "rentalsEmpty": "No rentals yet.",
+      "vendorBills": "Vendor Bills",
+      "billsEmpty": "No bills yet.",
+      "columns": {
+        "poNumber": "PO Number",
+        "date": "Date",
+        "type": "Type",
+        "total": "Total",
+        "status": "Status",
+        "rentalNumber": "Rental No.",
+        "event": "Event",
+        "billNumber": "Bill No.",
+        "amount": "Amount",
+        "paid": "Paid"
+      }
+    },
+    "forms": {
+      "po": {
+        "trigger": "Create Order",
+        "title": "Create Purchase Order",
+        "description": "Create an order for consumable stock, assets, services, or direct event purchases.",
+        "vendor": "Vendors",
+        "type": "Type",
+        "eventCode": "Related Event",
+        "date": "Date",
+        "descriptionField": "Goods / Service Description",
+        "qty": "Qty",
+        "unit": "Unit",
+        "unitPlaceholder": "unit / bundle",
+        "unitPrice": "Unit Price (Rp)",
+        "notes": "Notes",
+        "submit": "Save Order"
+      },
+      "receipt": {
+        "trigger": "Record Receipt",
+        "title": "Record Goods / Service Receipt",
+        "description": "Receipts received before the invoice arrive are recorded as accrued expense.",
+        "vendor": "Vendors",
+        "purchaseOrder": "PO Number",
+        "date": "Receipt Date",
+        "descriptionField": "Description",
+        "qty": "Qty Received",
+        "unit": "Unit",
+        "unitPrice": "Unit Price (Rp)",
+        "invoiceNumber": "Invoice No.",
+        "invoicePlaceholder": "Leave blank if accrued",
+        "status": "Status",
+        "submit": "Save Receipt"
+      },
+      "receiptBill": {
+        "title": "Mark Receipt as Billed",
+        "description": "Record the vendor invoice number and date. The accrual expense account moves to vendor payables and the bill appears in Payables.",
+        "invoiceNumber": "Vendor Invoice No.",
+        "invoicePlaceholder": "e.g. INV/2026/001",
+        "billedDate": "Invoice Date",
+        "submit": "Save",
+        "invoiceRequired": "Enter the vendor invoice number."
+      },
+      "rentalReturn": {
+        "trigger": "Record Return",
+        "title": "Record Return & Deposit Settlement",
+        "description": "Record returned item condition and vendor deposit settlement.",
+        "returnDate": "Return Date",
+        "condition": "Item Condition",
+        "depositStatus": "Deposit Status",
+        "deduction": "Deposit Deduction (Rp)",
+        "notes": "Notes",
+        "submit": "Save Return"
+      },
+      "vendor": {
+        "trigger": "Add Vendor",
+        "title": "Add Vendor",
+        "description": "Complete the vendor master data (florist, tent, stage, lighting, carpet, fabric, catering, decoration/props, transport, crew, supplier).",
+        "name": "Vendor Name",
+        "category": "Category",
+        "contactName": "Contact Name",
+        "phone": "Phone",
+        "address": "Address",
+        "submit": "Save Vendor"
+      },
+      "vendorBill": {
+        "trigger": "Record Vendor Bill",
+        "title": "Record Vendor Bill",
+        "description": "Record a vendor invoice with its due date and related event.",
+        "vendor": "Vendors",
+        "eventCode": "Related Event",
+        "date": "Invoice Date",
+        "dueDate": "Due Date",
+        "invoiceNumber": "Invoice No.",
+        "amount": "Amount (Rp)",
+        "notes": "Notes",
+        "submit": "Save Bill"
+      },
+      "vendorPayment": {
+        "trigger": "Record Vendor Payment",
+        "title": "Record Vendor Payment",
+        "description": "Record a cash/bank payment to a vendor. Pick a bill or enter the amount manually.",
+        "bill": "Vendor Bill",
+        "billOption": "{number} — {vendor} (remaining {amount})",
+        "date": "Payment Date",
+        "amount": "Amount (Rp)",
+        "account": "Source Account",
+        "reference": "Reference",
+        "referencePlaceholder": "Transfer no. / payment proof",
+        "notes": "Notes",
+        "submit": "Save Payment",
+        "errorSelectBill": "Select a vendor bill and a valid payment amount.",
+        "errorSelectAccount": "Select the payment source account.",
+        "balanceConfirm": "The {account} balance as of {date} is only {balance}. Save the {amount} payment anyway?"
+      },
+      "vendorDeposit": {
+        "trigger": "Record Vendor Deposit",
+        "title": "Record Vendor Deposit",
+        "description": "Record the deposit paid to a vendor. The cash outflow and deposit journal are created automatically.",
+        "vendor": "Vendor",
+        "rentalOrder": "Rental Order (optional)",
+        "rentalOption": "{number} — deposit {amount}",
+        "date": "Payment Date",
+        "amount": "Amount (Rp)",
+        "account": "Source Account",
+        "reference": "Reference",
+        "referencePlaceholder": "Transfer no. / payment proof",
+        "notes": "Notes",
+        "submit": "Save Deposit"
+      }
+    }
+  },
+  "finance": {
+    "page": {
+      "title": "Finance",
+      "description": "Review and posting queue, cash and bank transactions, receivables and deposits, payables and deposits, reconciliation, journals, and period close.",
+      "tabs": {
+        "overview": "Overview",
+        "transactions": "Transactions",
+        "receivables": "Receivables & DP",
+        "payables": "Payables & Deposits",
+        "reconciliation": "Reconciliation",
+        "journals": "Journals",
+        "periods": "Periods"
+      },
+      "actions": {
+        "recordTransaction": "Record Transaction",
+        "allocatePayment": "Allocate Payment",
+        "recordVendorPayment": "Record Vendor Payment",
+        "recordVendorBill": "Record Vendor Bill",
+        "importBankStatement": "Import Bank Statement (CSV)",
+        "createManualJournal": "Create Manual Journal",
+        "closePeriod": "Close Period"
+      }
+    },
+    "list": {
+      "transactions": {
+        "columns": {
+          "date": "Date",
+          "description": "Description",
+          "counterparty": "Counterparty",
+          "type": "Type",
+          "account": "Account",
+          "event": "Event",
+          "amount": "Amount",
+          "status": "Status"
+        },
+        "filters": {
+          "type": "Transaction Type",
+          "account": "Account",
+          "status": "Status"
+        },
+        "searchPlaceholder": "Search transactions, counterparties, references..."
+      },
+      "journals": {
+        "columns": {
+          "number": "Journal No.",
+          "date": "Date",
+          "period": "Period",
+          "description": "Description",
+          "source": "Source",
+          "event": "Event",
+          "totalDebit": "Total Debit",
+          "totalCredit": "Total Credit",
+          "lineCount": "Lines",
+          "status": "Status"
+        },
+        "filters": {
+          "period": "Periods",
+          "status": "Posting Status"
+        },
+        "searchPlaceholder": "Search journals, descriptions, events...",
+        "empty": "No journal entries yet. Cash transactions, payments, and service completion create journals automatically.",
+        "summary": "{count} journal entries · Total debit {debit} · Total credit {credit} {status}",
+        "balanced": "(balanced)",
+        "unbalanced": "(unbalanced)"
+      }
+    },
+    "checklist": {
+      "reconciliation": "Cash/bank reconciliation",
+      "aging": "Receivables & payables aging",
+      "deposits": "DP & deposits",
+      "stock": "Stock & WIP",
+      "depreciation": "Depreciation",
+      "journals": "Journals balanced"
+    },
+    "overview": {
+      "totalCashPosition": "Total Cash Position",
+      "balanceAsOf": "Balance as of {date}",
+      "recognizedRevenue": "Recognized Revenue",
+      "periodLabel": "{period} period",
+      "cogs": "COGS",
+      "cogsDescription": "Direct event cost",
+      "grossProfit": "Gross Profit",
+      "marginLabel": "Margin {margin}",
+      "openBalances": "Open Receivables & Payables",
+      "balancesDescription": "Receivables {receivables} · Payables {payables}",
+      "openDeposits": "Open Customer Deposits",
+      "depositsDescription": "{count} unapplied DP",
+      "unmatchedAlertTitle": "Unmatched Bank Transaction",
+      "unmatchedAlert": "{count} bank statement lines have no matching system transaction (e.g. {example}).",
+      "openReconciliation": "Open reconciliation",
+      "balanceByAccount": "Balance by Account",
+      "currentPeriodStatus": "Current Period Status",
+      "noPeriodRow": "No period row saved yet, this period is still Open.",
+      "viewPeriods": "View Periods",
+      "recentTransactions": "Recent Transactions",
+      "columns": {
+        "account": "Account",
+        "type": "Type",
+        "balance": "Balance",
+        "date": "Date",
+        "description": "Description",
+        "amount": "Amount",
+        "status": "Status"
+      }
+    },
+    "receivables": {
+      "openReceivables": "Open Customer Receivables",
+      "unpaidInvoices": "{count} unpaid invoices",
+      "depositsTitle": "Customer Deposits (unapplied)",
+      "depositsDescription": "{count} unapplied DP (all DP statuses are in the table)",
+      "invoices": "Customer Invoices",
+      "invoicesEmpty": "No customer invoices up to {date}.",
+      "deposits": "Customer Deposits (DP)",
+      "depositsEmpty": "No customer deposits/DP up to {date}.",
+      "originalTerm": "Original term {date}",
+      "columns": {
+        "number": "Invoice No.",
+        "event": "Event",
+        "date": "Date",
+        "due": "Due Date",
+        "amount": "Amount",
+        "paid": "Paid",
+        "outstanding": "Outstanding",
+        "applied": "Applied",
+        "account": "Account",
+        "status": "Status"
+      }
+    },
+    "payables": {
+      "vendorPayables": "Vendor Payables",
+      "openBills": "{count} open bills",
+      "accruedExpenses": "Accrued Expenses",
+      "unbilledReceipts": "{count} unbilled receipts",
+      "vendorDeposits": "Vendor Deposits",
+      "heldDeposits": "{count} held deposits",
+      "bills": "Vendor Bills",
+      "billsEmpty": "No vendor bills up to {date}.",
+      "unbilled": "Unbilled Receipts (Accrual)",
+      "unbilledEmpty": "No accrued expenses.",
+      "deposits": "Vendor Deposits",
+      "depositsEmpty": "No vendor deposits up to {date}.",
+      "cashOut": "Cash Out Transactions",
+      "cashOutEmpty": "No cash out transactions up to {date}.",
+      "columns": {
+        "number": "Bill No.",
+        "receiptNumber": "Receipt No.",
+        "vendor": "Vendor",
+        "event": "Event",
+        "date": "Date",
+        "due": "Due Date",
+        "amount": "Amount",
+        "value": "Value",
+        "paid": "Paid",
+        "rental": "Rental Order",
+        "description": "Description",
+        "account": "Account",
+        "status": "Status"
+      }
+    },
+    "reconciliation": {
+      "totalBankLines": "Total Bank Lines",
+      "matched": "Matched",
+      "oneToMany": "{count} one-to-many matches",
+      "unmatched": "Unmatched",
+      "unmatchedDescription": "Needs Finance review",
+      "cashProjection": "Cash Projection",
+      "projectionDescription": "From cash {cash}",
+      "bankLines": "Bank Statement Lines",
+      "cashFunding": "Cash Funding Projection",
+      "cashFundingEmpty": "No cash flow projection.",
+      "columns": {
+        "account": "Account",
+        "date": "Date",
+        "description": "Description",
+        "reference": "Reference",
+        "amount": "Amount",
+        "matched": "System Transaction",
+        "status": "Status",
+        "label": "Description",
+        "direction": "Direction"
+      },
+      "inflow": "Inflow",
+      "outflow": "Outflow"
+    },
+    "periods": {
+      "closePeriodTitle": "Close Period",
+      "closePeriodDescription": "A period closes only after the cash/bank, receivables/payables, DP and deposit, stock and WIP, depreciation, and journal balance checklists are done. A closed period freezes journals; reopen it with Reopen Period when a correction is needed.",
+      "closedAt": "Closed {date}",
+      "notClosed": "Not closed yet",
+      "noRow": "No period row yet, still Open",
+      "reopen": "Reopen Period"
+    },
+    "journalDetail": {
+      "periodLabel": "Period {period}",
+      "sourceLabel": "Source {source}",
+      "status": "Status",
+      "return": "Return",
+      "totalDebit": "Total Debit",
+      "totalCredit": "Total Credit",
+      "balance": "Balance",
+      "balanced": "Balanced",
+      "unbalanced": "Unbalanced",
+      "journalLines": "{count} journal lines",
+      "sourceDocTitle": "Source Document",
+      "relatedEvent": "Related event: ",
+      "sourceId": " · Source: {id}",
+      "reversalTitle": "Reversal Reference",
+      "reversedBy": "This journal was reversed by ",
+      "linesTitle": "Debit / Credit Lines",
+      "columns": {
+        "account": "Account",
+        "debit": "Debit",
+        "credit": "Credit",
+        "description": "Description"
+      },
+      "total": "Total"
+    },
+    "forms": {
+      "transaction": {
+        "trigger": "Record Transaction",
+        "title": "Record Cash / Bank Transaction",
+        "description": "Record income, expense, transfer, capital contribution, or dividend without debit/credit entry.",
+        "type": "Transaction Type",
+        "date": "Date",
+        "account": "Source / Destination Account",
+        "toAccount": "Destination Account (transfer)",
+        "amount": "Amount (Rp)",
+        "transferFee": "Transfer Fee (Rp)",
+        "counterparty": "Counterparty",
+        "counterpartyPlaceholder": "Customer / vendor name",
+        "eventCode": "Related Event",
+        "reference": "Reference",
+        "referencePlaceholder": "Receipt / transfer no.",
+        "descriptionField": "Description",
+        "submit": "Save Transaction"
+      },
+      "allocation": {
+        "trigger": "Allocate Payment",
+        "title": "Allocate Customer Payment",
+        "description": "Apply the payment to an invoice or customer deposit.",
+        "target": "Invoice / DP",
+        "date": "Date",
+        "amount": "Amount (Rp)",
+        "account": "Account",
+        "reference": "Reference",
+        "notes": "Notes",
+        "submit": "Save Allocation"
+      },
+      "bankImport": {
+        "trigger": "Import Bank Statement (CSV)",
+        "title": "Import Bank Statement (CSV)",
+        "description": "Upload a bank statement file to match system transactions. Format per row: date (YYYY-MM-DD), description, amount (negative for outgoing). The first row is treated as a header.",
+        "account": "Bank Account",
+        "period": "Period",
+        "file": "CSV File",
+        "notes": "Notes",
+        "submit": "Import"
+      },
+      "bankFee": {
+        "trigger": "Record Bank Fee",
+        "title": "Record Bank Fee / Difference",
+        "description": "Record bank administration fees or reconciliation differences.",
+        "date": "Date",
+        "account": "Account",
+        "descriptionField": "Description",
+        "amount": "Amount (Rp)",
+        "submit": "Save"
+      },
+      "manualJournal": {
+        "trigger": "Create Manual Journal",
+        "title": "Create Manual Journal",
+        "description": "Manual double-entry journal for authorized Finance/Owner users with evidence and review.",
+        "date": "Date",
+        "period": "Period",
+        "descriptionField": "Description",
+        "debitAccount": "Debit Account",
+        "creditAccount": "Credit Account",
+        "amount": "Amount (Rp)",
+        "eventCode": "Related Event",
+        "submit": "Post Journal"
+      },
+      "reversal": {
+        "trigger": "Reverse Journal",
+        "title": "Reverse Journal",
+        "description": "A reversal creates an offsetting entry; the original entry remains visible in the audit trail.",
+        "date": "Reversal Date",
+        "reason": "Reversal Reason",
+        "submit": "Confirm Reversal"
+      },
+      "closePeriod": {
+        "trigger": "Close Period",
+        "title": "Close Accounting Period",
+        "description": "Make sure every pre-close checklist item is done. A locked period rejects backdated postings.",
+        "period": "Period",
+        "closedOption": "{period} (closed)",
+        "reason": "Notes / Reason",
+        "submit": "Lock Period",
+        "periodRequired": "Select a period to close.",
+        "alreadyClosed": "Period {period} is already closed."
+      },
+      "reopenPeriod": {
+        "trigger": "Reopen Period",
+        "title": "Reopen Period {period}?",
+        "description": "The period returns to Open so corrections and new journals can be posted. Existing journals are kept; reports are recalculated after reopening.",
+        "reason": "Reopen Reason",
+        "reasonPlaceholder": "e.g. December journal correction",
+        "submit": "Reopen Period"
+      }
+    }
+  },
+  "assets": {
+    "page": {
+      "title": "Assets",
+      "description": "Manage reusable assets (hybrid serial units and lots), reservations, maintenance, depreciation, and cost recovery.",
+      "tabs": {
+        "list": "Asset List",
+        "reservations": "Reservation & Usage",
+        "maintenance": "Maintenance",
+        "depreciation": "Depreciation",
+        "costRecovery": "Cost Recovery"
+      },
+      "actions": {
+        "addAsset": "Add Asset",
+        "addUsage": "Add Asset Usage",
+        "scheduleMaintenance": "Schedule Maintenance",
+        "runDepreciation": "Run Depreciation",
+        "setRecoveryTarget": "Set Recovery Target"
+      }
+    },
+    "list": {
+      "columns": {
+        "code": "Code",
+        "name": "Asset Name",
+        "class": "Class",
+        "tracking": "Tracking",
+        "category": "Category",
+        "location": "Location",
+        "condition": "Condition",
+        "qty": "Qty",
+        "acquisition": "Acquisition",
+        "bookValue": "Book Value"
+      },
+      "filters": {
+        "class": "Class",
+        "tracking": "Tracking",
+        "condition": "Condition"
+      },
+      "searchPlaceholder": "Search assets, codes, categories..."
+    },
+    "reservations": {
+      "conflictTitle": "Reservation Schedule Conflict Warning",
+      "tableTitle": "Asset Reservation & Usage",
+      "columns": {
+        "asset": "Assets",
+        "event": "Event",
+        "plan": "Plan",
+        "out": "Out (actual)",
+        "back": "Back (actual)",
+        "notReturned": "Not returned yet",
+        "qty": "Qty",
+        "status": "Status",
+        "condition": "Condition"
+      }
+    },
+    "maintenance": {
+      "totalJobs": "Total Jobs",
+      "plannedCount": "{count} scheduled",
+      "totalCost": "Total Maintenance Cost",
+      "costDescription": "Separate from depreciation and cost recovery",
+      "eventCost": "Event-Related Cost",
+      "eventCostDescription": "Attributable to events",
+      "columns": {
+        "asset": "Assets",
+        "date": "Date",
+        "type": "Type",
+        "description": "Description",
+        "event": "Event",
+        "cost": "Cost",
+        "status": "Status"
+      }
+    },
+    "depreciation": {
+      "policyTitle": "Depreciation Policy",
+      "policyDescription": "Monthly straight-line depreciation is recorded as a business period expense and is not allocated to event COGS in the initial release.",
+      "totalPeriod": "Total Period Depreciation",
+      "depreciatedAssets": "Depreciated Assets",
+      "depreciatedAssetsDescription": "Assets · {period}",
+      "endingBook": "Ending Book Value",
+      "endingBookDescription": "After depreciation {period}",
+      "empty": "No depreciation entries for {period}.",
+      "columns": {
+        "asset": "Assets",
+        "period": "Period",
+        "amount": "Period Expense",
+        "accumulated": "Accumulated",
+        "book": "Book Value",
+        "notes": "Notes"
+      }
+    },
+    "recovery": {
+      "alertTitle": "Management Indicator",
+      "alertDescription": "Cost recovery is an internal payback and pricing indicator only. These numbers do not enter COGS, journals, or the income statement. After the target reaches 100%, the remaining target becomes Rp0.",
+      "paybackText": "Internal payback target from asset usage. Internal rate {tariff} per use.",
+      "targetAchieved": "Target Achieved",
+      "inProgress": "In Progress",
+      "uses": "{actual} / {target} uses",
+      "progressRecovery": "Progress recovery",
+      "target": "Target",
+      "accumulated": "Accumulated",
+      "remainingTarget": "Remaining Target",
+      "usage": "Usage",
+      "assetFallback": "Assets"
+    },
+    "detail": {
+      "return": "Return",
+      "tabs": {
+        "overview": "Overview",
+        "usage": "Usage",
+        "maintenance": "Maintenance"
+      },
+      "acquired": "Acquired",
+      "qty": "Qty",
+      "condition": "Condition",
+      "editAsset": "Edit Asset",
+      "addMaintenance": "Add Maintenance",
+      "perMonth": "/ month",
+      "notDepreciated": "Not depreciated",
+      "fixedAsset": "Fixed asset",
+      "operationalItem": "Operational item",
+      "conditionAndLocation": "Condition & Location",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "category": "Category",
+        "class": "Class",
+        "tracking": "Tracking",
+        "lot": "Lot",
+        "qty": "Qty",
+        "usefulLife": "Useful Life",
+        "residual": "Residual Value",
+        "serial": "Serial",
+        "condition": "Condition",
+        "location": "Location",
+        "date": "Date",
+        "type": "Type",
+        "description": "Description",
+        "event": "Event",
+        "cost": "Cost",
+        "status": "Status"
+      },
+      "months": "{count} months",
+      "serialUnit": "Serial Unit",
+      "costRecovery": "Cost Recovery",
+      "remainingBadge": "{progress}% · remaining {remaining}",
+      "usageHistory": "Usage History",
+      "usageEmpty": "No usage history yet.",
+      "signOut": "Sign out",
+      "back": "Back",
+      "returnCondition": "Return Condition",
+      "maintenanceHistory": "Maintenance History",
+      "maintenanceEmpty": "No maintenance jobs yet.",
+      "acquisitionCost": "Acquisition Cost",
+      "accumulatedDepreciation": "Accumulated Depreciation",
+      "bookValue": "Book Value",
+      "notReturned": "Not returned yet"
+    },
+    "forms": {
+      "asset": {
+        "addTitle": "Add Asset",
+        "editTitle": "Edit Asset",
+        "description": "Complete hybrid asset master data (serial unit or group/lot).",
+        "submit": "Save Asset",
+        "duplicateCode": "Asset code \"{code}\" is already in use.",
+        "code": "Asset Code",
+        "name": "Asset Name",
+        "class": "Class",
+        "tracking": "Tracking",
+        "category": "Category",
+        "acquisitionDate": "Purchase Date",
+        "acquisitionCost": "Acquisition Cost (Rp)",
+        "usageCount": "Usage Count (number of uses)",
+        "unitPrice": "Price per Use (Rp)",
+        "residualValue": "Residual Value (Rp)",
+        "usefulLife": "Useful Life (months)",
+        "location": "Location",
+        "condition": "Condition",
+        "quantity": "Qty",
+        "unit": "Unit",
+        "lot": "Lot / Serial",
+        "unitPricePlaceholder": "empty = purchase price / qty"
+      },
+      "import": {
+        "title": "Import Assets (CSV)",
+        "description": "Columns per row: asset name, category, Qty, Unit Price, Usage Count, Purchase Cost, class (optional: fixed_asset/operational). The first row is treated as a header.",
+        "file": "CSV File",
+        "submit": "Import"
+      },
+      "usage": {
+        "trigger": "Add Asset Usage",
+        "title": "Asset Reservation & Usage",
+        "description": "Planned asset usage for an event. Fill in the actual out and return dates when the asset is really used.",
+        "asset": "Asset",
+        "event": "Event",
+        "qty": "Qty",
+        "startDate": "Planned Start",
+        "endDate": "Planned End",
+        "outDate": "Out Date (actual)",
+        "returnDate": "Return Date (actual)",
+        "conditionOnReturn": "Condition on Return",
+        "notes": "Notes",
+        "submit": "Save"
+      },
+      "maintenance": {
+        "trigger": "Schedule Maintenance",
+        "title": "Schedule Asset Maintenance",
+        "description": "Record routine maintenance or repair work and its cost.",
+        "asset": "Asset",
+        "date": "Date",
+        "type": "Type",
+        "descriptionField": "Description",
+        "cost": "Cost (Rp)",
+        "eventCode": "Related Event",
+        "status": "Status",
+        "submit": "Save Maintenance"
+      },
+      "depreciation": {
+        "trigger": "Run Depreciation",
+        "title": "Run Depreciation Posting",
+        "description": "Monthly straight-line depreciation is recorded as a business period expense.",
+        "period": "Period",
+        "notes": "Notes",
+        "submit": "Run",
+        "invalidPeriod": "Invalid period format (YYYY-MM)."
+      },
+      "recovery": {
+        "trigger": "Set Recovery Target",
+        "title": "Set Cost Recovery Target",
+        "description": "Cost recovery is a management and pricing indicator only. It does not enter COGS or journals.",
+        "asset": "Asset",
+        "targetAmount": "Target Amount (Rp)",
+        "targetUses": "Target Usage Count",
+        "tariffPerUse": "Internal Rate per Use (Rp)",
+        "notes": "Notes",
+        "submit": "Save Target"
+      }
+    }
+  },
+  "reports": {
+    "page": {
+      "title": "Reports",
+      "description": "Operational reports, event COGS, and business financial statements.",
+      "tabs": {
+        "events": "By Event",
+        "balances": "Aging",
+        "profitLoss": "Profit & Loss",
+        "balanceSheet": "Balance Sheet",
+        "cashFlow": "Cash Flow",
+        "assets": "Assets & Recovery"
+      }
+    },
+    "loading": {
+      "loading": "Loading {label}...",
+      "subtext": "Fetching latest data from server.",
+      "items": {
+        "events": "event report",
+        "aging": "aging report",
+        "profitLoss": "profit & loss report",
+        "balanceSheet": "balance sheet",
+        "cashFlow": "cash flow report",
+        "assets": "asset report"
+      }
+    },
+    "events": {
+      "intro": "Events with event date in {period}.",
+      "contractValue": "Contract Value",
+      "contractDescription": "{count} events · {period}",
+      "recognizedRevenue": "Recognized Revenue",
+      "serviceCompleted": "Service completed",
+      "recognizedCogs": "Recognized COGS",
+      "directEventCost": "Direct event cost",
+      "grossProfit": "Gross Profit",
+      "marginLabel": "Margin {margin}",
+      "cancellationRevenue": "Cancellation Revenue",
+      "forfeitedDp": "Forfeited DP from cancelled events",
+      "empty": "No events in {period}.",
+      "revision": "Revision {amount}",
+      "diff": "Diff {amount}",
+      "syncCogs": "Sync COGS",
+      "forfeitedDpColumn": "Forfeited DP",
+      "columns": {
+        "code": "Code",
+        "customer": "Customer",
+        "type": "Type",
+        "status": "Status",
+        "contract": "Contract Value",
+        "revenue": "Recognized Revenue",
+        "hpp": "COGS",
+        "margin": "Margin",
+        "cancel": "Forfeited DP"
+      }
+    },
+    "aging": {
+      "intro": "Open balances as of {date}.",
+      "openReceivables": "Open Receivables",
+      "invoiceCount": "{count} invoices",
+      "openDeposits": "Open Customer Deposits",
+      "dpCount": "{count} DP",
+      "payablesAccruals": "Payables & Accruals",
+      "billAccrualCount": "{bills} bills · {accruals} accruals",
+      "vendorDeposits": "Vendor Deposits",
+      "heldCount": "{count} held",
+      "invoiceDetails": "Customer Invoice Details",
+      "invoiceEmpty": "No open receivables.",
+      "payableDetails": "Vendor Payables Details",
+      "payableEmpty": "No open vendor payables.",
+      "originalTerm": "Original term {date}",
+      "columns": {
+        "number": "Invoice No.",
+        "billNumber": "Bill No.",
+        "event": "Event",
+        "vendor": "Vendor",
+        "due": "Due Date",
+        "outstanding": "Outstanding",
+        "status": "Status"
+      }
+    },
+    "profitLoss": {
+      "intro": "Profit and loss for period {period}.",
+      "revenue": "Revenue",
+      "hpp": "COGS",
+      "grossProfit": "Gross Profit",
+      "overhead": "Operational Overhead",
+      "depreciation": "Depreciation Expense",
+      "netProfit": "Net Profit for Period",
+      "marginLabel": "Margin {margin}",
+      "reconTitle": "Depreciation Reconciliation",
+      "reconDescription": "Depreciation of {amount} in {period} is recorded as a business period expense and is not allocated to event COGS in the initial release.",
+      "component": "Component",
+      "amount": "Amount",
+      "rows": {
+        "revenue": "Revenue ({period})",
+        "hpp": "COGS",
+        "grossProfit": "Gross Profit",
+        "overhead": "Operational Overhead",
+        "depreciation": "Depreciation Expense",
+        "netProfit": "Net Profit for Period"
+      }
+    },
+    "balanceSheet": {
+      "totalAssets": "Total Assets",
+      "asOf": "As of {date}",
+      "totalLiabilities": "Total Liabilities",
+      "totalEquity": "Total Equity",
+      "balancedTitle": "Assets = Liabilities + Equity (balanced)",
+      "unbalancedTitle": "Balance sheet is not balanced",
+      "difference": " · Difference {amount}",
+      "assets": "Assets",
+      "liabilities": "Liabilities",
+      "equity": "Equity",
+      "account": "Account",
+      "balance": "Balance",
+      "noLiabilities": "No liabilities."
+    },
+    "cashFlow": {
+      "intro": "Cash flow for period {period}, balance as of {date}.",
+      "operating": "Operating Cash Flow",
+      "investing": "Investing Cash Flow",
+      "financing": "Financing Cash Flow",
+      "netIncrease": "Net Cash Increase",
+      "opening": "Opening Balance",
+      "ending": "Ending Balance",
+      "balanceByAccount": "Balance by Account",
+      "projection": "Cash Funding Projection",
+      "projectionEmpty": "No projection.",
+      "columns": {
+        "account": "Account",
+        "balance": "Balance",
+        "date": "Date",
+        "label": "Description",
+        "amount": "Amount"
+      }
+    },
+    "assetsReport": {
+      "acquisitionCost": "Acquisition Cost",
+      "fixedAssetsCount": "{count} fixed assets",
+      "accumulatedDepreciation": "Accumulated Depreciation",
+      "bookValue": "Book Value",
+      "targetAchieved": "Targets Achieved",
+      "fromRecovery": "From cost recovery targets",
+      "schedule": "Depreciation Schedule",
+      "scheduleEmpty": "No depreciation for {period}.",
+      "costRecovery": "Cost Recovery",
+      "recoveryFooter": "Accumulated {accumulated} · remaining {remaining}",
+      "columns": {
+        "asset": "Assets",
+        "period": "Period",
+        "amount": "Expense",
+        "accumulated": "Accumulated",
+        "book": "Book Value",
+        "notes": "Notes"
+      }
+    },
+    "export": {
+      "events": "Export Event Report",
+      "aging": "Export Aging Report",
+      "profitLoss": "Export Profit & Loss",
+      "balanceSheet": "Export Balance Sheet",
+      "cashFlow": "Export Cash Flow",
+      "assets": "Export Asset Report",
+      "loading": "Loading data...",
+      "loadingTitle": "Waiting for data to finish loading"
+    }
+  },
+  "settings": {
+    "page": {
+      "title": "Settings",
+      "description": "Business profile, active policies, users and roles, accounts and chart of accounts, master data, and audit trail.",
+      "tabs": {
+        "general": "General & Policies",
+        "users": "Users & Roles",
+        "accounts": "Accounts & Ledger",
+        "master": "Master Data",
+        "audit": "Audit Trail"
+      },
+      "actions": {
+        "savePolicies": "Save Policies",
+        "addUser": "Add User",
+        "addAccount": "Add Account",
+        "addMaster": "Add Master Data"
+      }
+    },
+    "general": {
+      "businessEntity": "Business Entity",
+      "entityDescription": "1 active business entity",
+      "timezoneDescription": "Business & posting time",
+      "capitalizationThreshold": "Capitalization Threshold",
+      "capitalizationDescription": "Above this amount is capitalized as a fixed asset",
+      "activeUsers": "Active Users",
+      "usersDescription": "{customers} customers · {vendors} vendors",
+      "alertTitle": "Active Policies",
+      "alertDescription": "The policies below are approved by the owner and used as the basis for report calculations.",
+      "parameter": "Parameter",
+      "activeValue": "Active Value",
+      "rows": {
+        "currency": "Currency",
+        "timezone": "Business timezone",
+        "capitalization": "Asset capitalization threshold",
+        "dpPolicy": "Cancellation Policy",
+        "dpPolicyValue": "DP forfeited, no refund",
+        "depreciation": "Depreciation treatment",
+        "depreciationValue": "Business period expense (not allocated to event COGS)",
+        "revenue": "Revenue recognition",
+        "revenueValue": "When service is complete and the right to invoice is unconditional",
+        "authorization": "Authorization",
+        "authorizationValue": "Owner may self-approve sensitive transactions"
+      }
+    },
+    "users": {
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status"
+      }
+    },
+    "accounts": {
+      "cashTitle": "Cash / Bank Accounts",
+      "coaTitle": "Chart of Accounts (CoA)",
+      "accountName": "Account Name",
+      "normalBalance": "Normal Balance",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "type": "Type",
+        "opening": "Opening Balance"
+      }
+    },
+    "master": {
+      "locations": "Locations",
+      "locationName": "Location Name",
+      "units": "Units & Conversion",
+      "baseUnit": "Base Unit",
+      "conversion": "Conversion",
+      "categories": "Cost & Item Categories",
+      "categoryName": "Category Name",
+      "group": "Group",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "type": "Type"
+      }
+    },
+    "forms": {
+      "policies": {
+        "trigger": "Save Policies",
+        "title": "Business Profile & Active Policies",
+        "description": "Operational parameters that affect report calculations.",
+        "timezone": "Timezone",
+        "capitalizationThreshold": "Capitalization Threshold (Rp)",
+        "dpPolicy": "Cancellation Policy",
+        "dpPolicyOption": "DP Forfeited, No Refund",
+        "depreciationTreatment": "Depreciation Treatment",
+        "depreciationOption": "Business Period Expense",
+        "revenueRecognition": "Revenue Recognition",
+        "revenueOption": "On Service Completion",
+        "inventoryValuation": "Inventory Valuation",
+        "inventoryOption": "Moving Average",
+        "submit": "Save Policies"
+      },
+      "user": {
+        "trigger": "Add User",
+        "title": "Add User",
+        "description": "Create a user account and assign its access role.",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "active": "Active",
+        "inactive": "Inactive",
+        "submit": "Save User",
+        "authPending": "User management will be available after authentication integration."
+      },
+      "account": {
+        "trigger": "Add Account",
+        "title": "Add Account",
+        "description": "Add a cash/bank account or ledger account.",
+        "code": "Account Code",
+        "name": "Account Name",
+        "type": "Type",
+        "openingBalance": "Opening Balance (Rp)",
+        "submit": "Save Account"
+      },
+      "master": {
+        "trigger": "Add Master Data",
+        "title": "Add Master Data",
+        "description": "Add a warehouse location, unit and conversion, or cost/item category.",
+        "masterType": "Master Type",
+        "locationType": "Location Type",
+        "typeGroup": "Type / Group",
+        "groupPlaceholder": "Select group",
+        "conversionFactor": "Conversion Factor",
+        "code": "Code",
+        "name": "Name",
+        "notes": "Notes",
+        "submit": "Save Master",
+        "masterOptions": {
+          "location": "Location",
+          "unit": "Units & Conversion",
+          "category": "Cost / Item Category",
+          "itemCategory": "Item Category"
+        },
+        "locationOptions": {
+          "warehouse": "Warehouse",
+          "event": "Event Location"
+        },
+        "codeRequired": "Code is required.",
+        "nameRequired": "Name is required.",
+        "groupInvalid": "Unknown category group. Pick one from the list."
+      },
+      "reset": {
+        "title": "Data reset is not available here",
+        "description": "App data is now stored in the Convex backend. Resetting all data can no longer be done from the browser; use the Convex dashboard or contact the backend team if you really need to clear data.",
+        "confirm": "Got it",
+        "alert": "Data is stored in Convex. Browser reset has been disabled.",
+        "trigger": "Reset Data"
+      },
+      "auditExport": "Export Audit Trail"
+    }
+  }
+}
