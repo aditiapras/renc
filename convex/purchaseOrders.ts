@@ -128,7 +128,7 @@ async function assertNumberFree(
 /** Nomor PO default: PO<YYYYMM><seq> — parity PurchaseOrderFormSheet. */
 async function nextPoNumber(ctx: MutationCtx, date: string) {
   const numbers = await existingNumbers(ctx, "purchaseOrders");
-  return nextSequentialNumber(`PO${yyyymmOf(date)}`, numbers);
+  return nextSequentialNumber(`PO${yyyymmOf(date)}`, numbers, 4);
 }
 
 export const create = mutation({

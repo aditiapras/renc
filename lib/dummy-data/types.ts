@@ -218,7 +218,7 @@ export interface EventRecord {
   customerId: string
   customerName: string
   venue: string
-  type: "Wedding" | "Engagement"
+  type: "Wedding" | "Engagement" | "Pengajian" | "Lainnya"
   eventDate: string
   setupDate: string
   teardownDate: string

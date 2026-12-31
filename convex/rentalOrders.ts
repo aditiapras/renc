@@ -55,7 +55,7 @@ function buildLines(
 
 async function nextRentalNumber(ctx: MutationCtx) {
   const numbers = await existingNumbers(ctx, "rentalOrders");
-  return nextSequentialNumber(`RO${yyyymmOf(today())}`, numbers);
+  return nextSequentialNumber(`RO${yyyymmOf(today())}`, numbers, 4);
 }
 
 async function defaultCashAccountId(ctx: MutationCtx): Promise<string> {

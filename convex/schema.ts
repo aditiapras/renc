@@ -98,7 +98,12 @@ export const ledgerAccountType = v.union(
 
 export const normalBalance = v.union(v.literal("debit"), v.literal("credit"));
 
-export const eventType = v.union(v.literal("Wedding"), v.literal("Engagement"));
+export const eventType = v.union(
+  v.literal("Wedding"),
+  v.literal("Engagement"),
+  v.literal("Pengajian"),
+  v.literal("Lainnya")
+);
 
 export const paymentTermStatus = v.union(
   v.literal("Unpaid"),

@@ -5,7 +5,7 @@ import type { Doc } from "./_generated/dataModel";
 import { vendorCategory } from "./schema";
 import { isDerivedId, newId, requireText, round2 } from "./lib/common";
 
-/** vendors — code unik (index by_code), mis. "VND001". */
+/** vendors — code unik (index by_code), mis. "1050001". */
 
 export const list = query({
   args: { category: v.optional(vendorCategory) },
