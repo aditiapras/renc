@@ -42,3 +42,5 @@ next-env.d.ts
 
 # logs
 dev-server*.log
+
+assets-import.csv
