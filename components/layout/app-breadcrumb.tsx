@@ -12,7 +12,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import { useDb, type Db } from "@/lib/store"
+import { useDb } from "@/lib/convex-data"
+import type { Db } from "@/lib/store"
 
 const segmentLabels: Record<string, string> = {
   dashboard: "Dashboard",

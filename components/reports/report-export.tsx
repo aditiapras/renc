@@ -20,7 +20,7 @@ import {
 import { liveEventHpp } from "@/lib/event-costing"
 import { formatDate, formatIDR, formatPeriod } from "@/lib/format"
 import { lastDayOfMonth } from "@/lib/period"
-import { useDb } from "@/lib/store"
+import { useDb, useDbLoading } from "@/lib/convex-data"
 
 export type ReportExportKind =
   | "events"
@@ -44,6 +44,7 @@ const exportConfig: Record<
 
 export function ReportExportButton({ kind }: { kind: ReportExportKind }) {
   const db = useDb()
+  const loading = useDbLoading()
   const { period } = useReportPeriod()
   const config = exportConfig[kind]
 
@@ -288,8 +289,13 @@ export function ReportExportButton({ kind }: { kind: ReportExportKind }) {
   }
 
   return (
-    <SectionAction icon={Download} onClick={handleExport}>
-      {config.label}
+    <SectionAction
+      icon={Download}
+      onClick={handleExport}
+      disabled={loading}
+      title={loading ? "Menunggu data selesai dimuat" : undefined}
+    >
+      {loading ? "Memuat data..." : config.label}
     </SectionAction>
   )
 }

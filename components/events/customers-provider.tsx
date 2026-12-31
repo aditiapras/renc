@@ -2,12 +2,14 @@
 
 import * as React from "react"
 
-import { updateCollection, useCollection } from "@/lib/store"
+import { useCustomers as useConvexCustomers } from "@/lib/convex-data"
+import { mutate } from "@/lib/convex-client"
+import { api } from "@/convex/_generated/api"
 import type { Customer } from "@/lib/dummy-data/types"
 
 type CustomersContextValue = {
   customers: Customer[]
-  addCustomer: (customer: Customer) => void
+  addCustomer: (customer: Customer) => Promise<void>
 }
 
 const CustomersContext = React.createContext<CustomersContextValue | null>(null)
@@ -17,13 +19,21 @@ export function CustomersProvider({
 }: {
   children: React.ReactNode
 }) {
-  const customers = useCollection("customers")
+  const customers = useConvexCustomers()
 
   const value = React.useMemo<CustomersContextValue>(
     () => ({
       customers,
-      addCustomer: (customer) =>
-        updateCollection("customers", (rows) => [...rows, customer]),
+      addCustomer: async (customer) => {
+        await mutate(api.customers.create, {
+          id: customer.id,
+          name: customer.name,
+          phone: customer.phone,
+          email: customer.email,
+          address: customer.address,
+          avatarUrl: customer.avatarUrl,
+        })
+      },
     }),
     [customers]
   )

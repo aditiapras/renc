@@ -4,7 +4,6 @@ import { RotateCcw } from "lucide-react"
 
 import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog"
 import { Button } from "@/components/ui/button"
-import { resetStore } from "@/lib/store"
 
 export function ResetDataButton() {
   return (
@@ -15,10 +14,12 @@ export function ResetDataButton() {
           Reset Data
         </Button>
       }
-      title="Reset semua data?"
-      description="Semua data yang tersimpan di browser ini akan dihapus dan kembali ke kondisi awal. Tindakan ini tidak bisa dibatalkan."
-      confirmLabel="Reset"
-      onConfirm={resetStore}
+      title="Reset data tidak tersedia dari sini"
+      description="Data aplikasi sekarang tersimpan di backend Convex. Reset seluruh data tidak lagi dilakukan dari browser; gunakan dashboard Convex atau minta tim backend bila memang perlu mengosongkan data."
+      confirmLabel="Mengerti"
+      onConfirm={() => {
+        window.alert("Data tersimpan di Convex. Reset dari browser sudah dinonaktifkan.")
+      }}
     />
   )
 }

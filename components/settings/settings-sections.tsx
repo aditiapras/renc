@@ -1,6 +1,6 @@
 "use client"
 
-import { useDb } from "@/lib/store"
+import { useDb } from "@/lib/convex-data"
 import { SimpleTable } from "@/components/common/simple-table"
 import { StatusBadge } from "@/components/common/status-badge"
 import { Timeline } from "@/components/common/timeline"

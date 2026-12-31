@@ -17,8 +17,12 @@ import { useReportPeriod } from "@/components/common/period-select"
 import { Badge } from "@/components/ui/badge"
 import type { CashTransaction, JournalEntry } from "@/lib/dummy-data/types"
 import { formatDate, formatIDR } from "@/lib/format"
-import { useCollection, useDb } from "@/lib/store"
-import { prepareDb } from "@/lib/derive"
+import {
+  useCashAccounts,
+  useCashTransactions,
+  useEvents,
+  useJournalEntries,
+} from "@/lib/convex-data"
 import { cn } from "cn"
 import { formatLabel } from "@/lib/format"
 
@@ -89,8 +93,8 @@ const txColumns = txHelper.columns([
 ])
 
 export function FinanceTransactionsTable() {
-  const cashTransactions = useCollection("cashTransactions")
-  const cashAccounts = useCollection("cashAccounts")
+  const cashTransactions = useCashTransactions()
+  const cashAccounts = useCashAccounts()
   // BETA-039: daftar transaksi mengikuti periode aktif di header (?period=).
   const { period } = useReportPeriod()
   const rows = React.useMemo<TransactionRow[]>(
@@ -209,13 +213,12 @@ const journalColumns = journalHelper.columns([
 ])
 
 export function JournalsTable() {
-  const journalEntries = useCollection("journalEntries")
-  const events = useCollection("events")
-  const db = useDb()
+  const journalEntries = useJournalEntries()
+  const events = useEvents()
   // BETA-039: daftar jurnal mengikuti periode aktif di header (?period=).
   const { period } = useReportPeriod()
-  // Satu sumber: prepareDb(db) = jurnal manual + jurnal otomatis turunan transaksi.
-  const effectiveEntries = React.useMemo(() => prepareDb(db).journalEntries, [db])
+  // Satu sumber: jurnal manual + jurnal otomatis sudah ditulis derive.sync di server.
+  const effectiveEntries = journalEntries
   const periodEntries = React.useMemo(
     () => effectiveEntries.filter((journal) => journal.period === period),
     [effectiveEntries, period]

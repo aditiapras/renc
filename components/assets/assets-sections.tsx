@@ -34,7 +34,15 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { useCollection, useDb } from "@/lib/store"
+import {
+  useAssets,
+  useAssetUsages,
+  useDepreciationEntries,
+  useEvents,
+  useLocations,
+  useMaintenanceJobs,
+  useRecoveryTargets,
+} from "@/lib/convex-data"
 import type { AssetRecord } from "@/lib/dummy-data/types"
 import { formatLabel, formatDate, formatIDR, formatPeriod } from "@/lib/format"
 import { getBadgeVariant } from "@/components/common/badge-variants"
@@ -45,13 +53,13 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function useAssetData() {
-  const assets = useCollection("assets")
-  const assetUsages = useCollection("assetUsages")
-  const maintenanceJobs = useCollection("maintenanceJobs")
-  const depreciationEntries = useCollection("depreciationEntries")
-  const recoveryTargets = useCollection("recoveryTargets")
-  const events = useCollection("events")
-  const locations = useCollection("locations")
+  const assets = useAssets()
+  const assetUsages = useAssetUsages()
+  const maintenanceJobs = useMaintenanceJobs()
+  const depreciationEntries = useDepreciationEntries()
+  const recoveryTargets = useRecoveryTargets()
+  const events = useEvents()
+  const locations = useLocations()
   const getLocationById = (id: string) => locations.find((location) => location.id === id)
   const assetName = (assetId: string) => {
     const asset = assets.find((item) => item.id === assetId)

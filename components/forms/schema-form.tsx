@@ -36,15 +36,25 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { errorMessage } from "@/lib/convex-client"
 
 export type FormFieldDef = {
   name: string
   label: string
   type?: "text" | "email" | "number" | "date" | "textarea" | "select" | "file"
-  placeholder?: string
-  options?: Array<{ label: string; value: string }>
+  placeholder?: string | ((values: Record<string, string>) => string)
+  /** Petunjuk singkat di bawah field; boleh dihitung dari nilai form. */
+  hint?: string | ((values: Record<string, string>) => string | undefined)
+  // BETA-055: opsi boleh bergantung pada nilai field lain (mis. jenis master data).
+  options?:
+    | Array<{ label: string; value: string; disabled?: boolean }>
+    | ((values: Record<string, string>) => Array<{ label: string; value: string; disabled?: boolean }>)
+  /** Field hanya tampil bila predikat nilai form terpenuhi. */
+  when?: (values: Record<string, string>) => boolean
   defaultValue?: string
   required?: boolean
+  readOnly?: boolean
   span?: 1 | 2
 }
 
@@ -53,7 +63,19 @@ export type SchemaFormProps = {
   title: string
   description?: string
   fields: FormFieldDef[]
-  onSubmit?: (values: Record<string, string>) => void | false
+  // Boleh async (mutasi Convex); `false` atau Promise<false> menolak menutup form.
+  onSubmit?: (values: Record<string, string>) => void | boolean | Promise<void | boolean>
+  /** Validasi ramah sebelum submit; kembalikan pesan untuk menahan form. */
+  validate?: (values: Record<string, string>) => string | undefined
+  /**
+   * Hitung field turunan dari nilai form (mis. Final Payment = Net Value - DP).
+   * Dijalankan setelah setiap perubahan field dan saat form dibuka; menerima
+   * nilai baru dan nilai sebelumnya agar bisa tahu field mana yang berubah.
+   */
+  derive?: (
+    values: Record<string, string>,
+    previous?: Record<string, string>
+  ) => Record<string, string>
   submitLabel?: string
   className?: string
   columns?: 1 | 2
@@ -86,14 +108,27 @@ function FormFields({
   columns?: 1 | 2
 }) {
   const idPrefix = React.useId()
+  const visibleFields = fields.filter(
+    (field) => !field.when || field.when(values)
+  )
 
   return (
     <FieldGroup
       className={cn(columns === 2 && "grid grid-cols-1 gap-3 sm:grid-cols-2")}
     >
-      {fields.map((field) => {
+      {visibleFields.map((field) => {
         const id = `${idPrefix}-${field.name}`
         const value = values[field.name] ?? ""
+        const options =
+          typeof field.options === "function"
+            ? field.options(values)
+            : field.options
+        const placeholder =
+          typeof field.placeholder === "function"
+            ? field.placeholder(values)
+            : field.placeholder
+        const hint =
+          typeof field.hint === "function" ? field.hint(values) : field.hint
 
         return (
           <Field
@@ -106,8 +141,9 @@ function FormFields({
                 id={id}
                 value={value}
                 onChange={(event) => setField(field.name, event.target.value)}
-                placeholder={field.placeholder}
+                placeholder={placeholder}
                 required={field.required}
+                readOnly={field.readOnly}
                 rows={3}
               />
             ) : field.type === "select" ? (
@@ -120,18 +156,19 @@ function FormFields({
                 <SelectTrigger id={id} className="w-full bg-background">
                   <SelectValue>
                     {(selected) =>
-                      field.options?.find((option) => option.value === selected)
+                      options?.find((option) => option.value === selected)
                         ?.label ??
-                      field.placeholder ??
+                      placeholder ??
                       "Select"
                     }
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="p-1">
-                  {field.options?.map((option) => (
+                  {options?.map((option) => (
                     <SelectItem
                       key={option.value}
                       value={option.value}
+                      disabled={option.disabled}
                       className="text-muted-foreground data-[selected]:text-foreground data-[highlighted]:text-foreground"
                     >
                       {option.label}
@@ -156,10 +193,12 @@ function FormFields({
                 type={field.type ?? "text"}
                 value={value}
                 onChange={(event) => setField(field.name, event.target.value)}
-                placeholder={field.placeholder}
+                placeholder={placeholder}
                 required={field.required}
+                readOnly={field.readOnly}
               />
             )}
+            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           </Field>
         )
       })}
@@ -169,10 +208,15 @@ function FormFields({
 
 function useSchemaFormState(
   fields: FormFieldDef[],
-  onSubmit?: (values: Record<string, string>) => void | false,
+  onSubmit: ((values: Record<string, string>) => void | boolean | Promise<void | boolean>) | undefined,
   initialValues?: Record<string, string>,
   controlledOpen?: boolean,
-  controlledOnOpenChange?: (open: boolean) => void
+  controlledOnOpenChange?: (open: boolean) => void,
+  validate?: (values: Record<string, string>) => string | undefined,
+  derive?: (
+    values: Record<string, string>,
+    previous?: Record<string, string>
+  ) => Record<string, string>
 ) {
   const [internalOpen, setInternalOpen] = React.useState(false)
   const open = controlledOpen ?? internalOpen
@@ -183,21 +227,66 @@ function useSchemaFormState(
   const [values, setValues] = React.useState<Record<string, string>>(() =>
     buildInitialValues(fields, initialValues)
   )
+  const [submitting, setSubmitting] = React.useState(false)
+  const [formError, setFormError] = React.useState<string | null>(null)
 
-  const setField = (name: string, value: string) =>
-    setValues((prev) => ({ ...prev, [name]: value }))
+  const resetValues = () => {
+    const base = buildInitialValues(fields, initialValues)
+    setValues(derive ? { ...base, ...derive(base) } : base)
+  }
+
+  const setField = (name: string, value: string) => {
+    setFormError(null)
+    setValues((prev) => {
+      const next = { ...prev, [name]: value }
+      return derive ? { ...next, ...derive(next, prev) } : next
+    })
+  }
+
+  // QA-072: saat form dibuka, isi ulang dengan nilai terbaru (prefill dari data
+  // yang ada) lalu hitung field turunan. Controlled `open` ikut tertangani.
+  const prevOpen = React.useRef(open)
+  React.useEffect(() => {
+    if (open && !prevOpen.current) {
+      const base = buildInitialValues(fields, initialValues)
+      setValues(derive ? { ...base, ...derive(base) } : base)
+      setFormError(null)
+    }
+    prevOpen.current = open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
-    if (!next) setValues(buildInitialValues(fields, initialValues))
+    if (!next) {
+      resetValues()
+      setFormError(null)
+    }
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    // onSubmit boleh menolak penutupan dengan `return false` (validasi gagal).
-    if (onSubmit?.(values) === false) return
-    setOpen(false)
-    setValues(buildInitialValues(fields, initialValues))
+    if (submitting) return
+    // Validasi klien dulu supaya pesan ramah tampil di dalam form (bukan alert).
+    const validationError = validate?.(values)
+    if (validationError) {
+      setFormError(validationError)
+      return
+    }
+    setFormError(null)
+    // onSubmit boleh menolak penutupan dengan `return false` (validasi gagal)
+    // atau melempar error (penolakan server Convex) — form tetap terbuka.
+    try {
+      setSubmitting(true)
+      const result = await onSubmit?.(values)
+      if (result === false) return
+      setOpen(false)
+      resetValues()
+    } catch (error) {
+      setFormError(errorMessage(error) || "Gagal menyimpan. Coba lagi.")
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return {
@@ -207,7 +296,19 @@ function useSchemaFormState(
     setField,
     handleOpenChange,
     handleSubmit,
+    submitting,
+    formError,
   }
+}
+
+function FormError({ message }: { message: string | null }) {
+  if (!message) return null
+  return (
+    <Alert variant="destructive" className="mt-3">
+      <AlertTitle>Gagal menyimpan</AlertTitle>
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  )
 }
 
 export function SchemaFormDialog({
@@ -216,6 +317,8 @@ export function SchemaFormDialog({
   description,
   fields,
   onSubmit,
+  validate,
+  derive,
   submitLabel = "Save",
   className,
   columns = 1,
@@ -228,7 +331,9 @@ export function SchemaFormDialog({
     onSubmit,
     initialValues,
     open,
-    onOpenChange
+    onOpenChange,
+    validate,
+    derive
   )
 
   return (
@@ -254,12 +359,15 @@ export function SchemaFormDialog({
                 setField={form.setField}
                 columns={columns}
               />
+              <FormError message={form.formError} />
             </div>
             <DialogFooter className="mt-4">
               <DialogClose render={<Button variant="outline" type="button" />}>
                 Cancel
               </DialogClose>
-              <Button type="submit">{submitLabel}</Button>
+              <Button type="submit" disabled={form.submitting}>
+                {form.submitting ? "Menyimpan..." : submitLabel}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -274,6 +382,8 @@ export function SchemaFormSheet({
   description,
   fields,
   onSubmit,
+  validate,
+  derive,
   submitLabel = "Save",
   className,
   columns = 1,
@@ -286,7 +396,9 @@ export function SchemaFormSheet({
     onSubmit,
     initialValues,
     open,
-    onOpenChange
+    onOpenChange,
+    validate,
+    derive
   )
 
   return (
@@ -317,12 +429,15 @@ export function SchemaFormSheet({
                 setField={form.setField}
                 columns={columns}
               />
+              <FormError message={form.formError} />
             </div>
             <SheetFooter className="border-t">
               <SheetClose render={<Button variant="outline" type="button" />}>
                 Cancel
               </SheetClose>
-              <Button type="submit">{submitLabel}</Button>
+              <Button type="submit" disabled={form.submitting}>
+                {form.submitting ? "Menyimpan..." : submitLabel}
+              </Button>
             </SheetFooter>
           </form>
         </SheetContent>

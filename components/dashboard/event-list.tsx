@@ -1,6 +1,7 @@
 "use client"
 
-import { useDb, type Db } from "@/lib/store"
+import { useDb } from "@/lib/convex-data"
+import type { Db } from "@/lib/store"
 import * as React from "react"
 import Link from "next/link"
 import {

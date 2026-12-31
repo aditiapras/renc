@@ -12,7 +12,12 @@ import type {
   VendorDeposit,
 } from "@/lib/dummy-data/types"
 import { defaultLedgerAccounts } from "@/lib/coa"
-import { applyAssetUsageCosts, eventActual, markConflicts } from "@/lib/event-costing"
+import {
+  applyAssetUsageCosts,
+  budgetLineActual,
+  eventActual,
+  markConflicts,
+} from "@/lib/event-costing"
 import { lastDayOfMonth, periodOf, todayLocal } from "@/lib/period"
 import type { Db } from "@/lib/store"
 
@@ -837,11 +842,21 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
 
   // 4. Pengakuan pendapatan & HPP saat Complete Service, serta pembatalan
   for (const event of db.events) {
-    if (event.recognizedRevenue > 0) {
+    // Event Cancelled tidak boleh lolos ke sini — pengakuannya diambil dari
+    // snapshot recognitionBeforeCancel di blok cancel-ar/cancel-reverse
+    // supaya sourceId complete:* tidak dobel.
+    if (event.recognizedRevenue > 0 && event.operationalStatus !== "Cancelled") {
       const date = eventRecognizedDate(event)
       const hpp = roundedEventActual(event, usages, db.rentalOrders, db.receipts)
+      // Hanya penerimaan SEBELUM tanggal pengakuan yang mengendap di 2100 (DP)
+      // dan boleh direklasifikasi ke piutang di jurnal ini. Penerimaan di/tanggal
+      // sesudah pengakuan sudah mengkredit 1200 langsung di jurnal receipt, dan
+      // alokasi pembayaran selalu ke 1200 — memasukkannya ke `applied` akan
+      // menghitung piutang dua kali (BETA-052).
       const paidBefore = postedReceiptsForEvent(db, event.id)
-        .filter((tx) => tx.date <= date)
+        .filter(
+          (tx) => tx.date < date && !tx.description.startsWith("Alokasi pembayaran")
+        )
         .reduce((total, tx) => total + tx.amount, 0)
       const applied = Math.min(paidBefore, event.recognizedRevenue)
       add({
@@ -859,6 +874,110 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
           { accountId: ACC.pdp, credit: hpp, description: "PDP ke HPP" },
         ],
       })
+    }
+    // QA-059: event yang di-cancel SETELAH diakui tetap menampilkan jurnal
+    // pengakuan & HPP (diambil dari snapshot recognitionBeforeCancel) plus
+    // jurnal pembalik eksplisit — jejak audit, bukan hapus diam-diam.
+    const cancelSnapshot =
+      event.operationalStatus === "Cancelled"
+        ? event.recognitionBeforeCancel
+        : undefined
+    if (cancelSnapshot && cancelSnapshot.recognizedRevenue > 0) {
+      const recognizedAt =
+        cancelSnapshot.recognizedDate ?? (event.eventDate || todayIso())
+      const hpp = cancelSnapshot.actualHpp
+      const paidBefore = postedReceiptsForEvent(db, event.id)
+        .filter(
+          (tx) =>
+            tx.date < recognizedAt &&
+            !tx.description.startsWith("Alokasi pembayaran")
+        )
+        .reduce((total, tx) => total + tx.amount, 0)
+      const applied = Math.min(paidBefore, cancelSnapshot.recognizedRevenue)
+      const completeLines: JournalLineInput[] = [
+        {
+          accountId: ACC.piutang,
+          debit: cancelSnapshot.recognizedRevenue,
+          description: "Piutang usaha",
+        },
+        {
+          accountId: ACC.pendapatan,
+          credit: cancelSnapshot.recognizedRevenue,
+          description: "Pendapatan event",
+        },
+        {
+          accountId: ACC.dp,
+          debit: applied,
+          description: "Penerapan DP ke piutang",
+        },
+        {
+          accountId: ACC.piutang,
+          credit: applied,
+          description: "Penerapan DP ke piutang",
+        },
+        { accountId: ACC.hpp, debit: hpp, description: "HPP event dari PDP" },
+        { accountId: ACC.pdp, credit: hpp, description: "PDP ke HPP" },
+      ]
+      add({
+        sourceType: "service",
+        sourceId: `complete:${event.id}`,
+        date: recognizedAt,
+        description: `Pengakuan pendapatan & HPP ${event.code}`,
+        eventId: event.id,
+        lines: completeLines,
+      })
+      const cancelledAt = eventCancelledDate(event)
+      add({
+        sourceType: "service",
+        sourceId: `cancel-reverse:${event.id}`,
+        date: cancelledAt,
+        description: `Pembalikan pengakuan ${event.code}`,
+        eventId: event.id,
+        lines: completeLines
+          .filter((line) => (line.debit ?? 0) > 0 || (line.credit ?? 0) > 0)
+          .map((line) => ({
+            accountId: line.accountId,
+            debit: line.credit,
+            credit: line.debit,
+            description: line.description,
+          })),
+      })
+      // Alokasi yang invoice tujuannya sudah tidak ada (mis. auto-ci ikut
+      // hilang saat cancel) tetap mengkredit 1200 tanpa pasangan — pindahkan
+      // ke liabilitas customer (2100) supaya dana bisa dikembalikan.
+      const survivingInvoiceKeys = new Set(
+        db.customerInvoices
+          .filter((invoice) => invoice.eventId === event.id)
+          .map((invoice) => `Alokasi pembayaran ${invoice.number}`)
+      )
+      const orphanAr = postedReceiptsForEvent(db, event.id)
+        .filter(
+          (tx) =>
+            tx.description.startsWith("Alokasi pembayaran ") &&
+            !survivingInvoiceKeys.has(tx.description)
+        )
+        .reduce((total, tx) => total + tx.amount, 0)
+      if (orphanAr > 0) {
+        add({
+          sourceType: "service",
+          sourceId: `cancel-ar:${event.id}`,
+          date: cancelledAt,
+          description: `Pelunasan piutang ${event.code} — event dibatalkan`,
+          eventId: event.id,
+          lines: [
+            {
+              accountId: ACC.piutang,
+              debit: orphanAr,
+              description: "Piutang ditutup",
+            },
+            {
+              accountId: ACC.dp,
+              credit: orphanAr,
+              description: "Dana customer dikembalikan",
+            },
+          ],
+        })
+      }
     }
     if (
       event.operationalStatus === "Cancelled" &&
@@ -1282,12 +1401,24 @@ export function prepareDb(db: Db): Db {
     db.assets
   )
   const assets = db.assets.map(normalizeAssetForBooks)
-  // actualHpp event yang revenue-nya sudah diakui selalu sinkron dengan biaya aktual.
-  const syncedEvents = events.map((event) =>
-    event.recognizedRevenue > 0
-      ? { ...event, actualHpp: roundedEventActual(event, assetUsages, rentalOrders, db.receipts) }
-      : event
-  )
+  // actualHpp event yang revenue-nya sudah diakui selalu sinkron dengan biaya
+  // aktual; actualTotal per budget line = padanan budgetLineActual (BETA-057 —
+  // actualAmount tetap input manual, jangan ditimpa).
+  const syncedEvents = events.map((event) => {
+    const withActuals: EventRecord = {
+      ...event,
+      budgetLines: event.budgetLines.map((line) => ({
+        ...line,
+        actualTotal: budgetLineActual(line, event, rentalOrders),
+      })),
+    }
+    return event.recognizedRevenue > 0
+      ? {
+          ...withActuals,
+          actualHpp: roundedEventActual(withActuals, assetUsages, rentalOrders, db.receipts),
+        }
+      : withActuals
+  })
   const base: Db = {
     ...db,
     ledgerAccounts,
@@ -1316,12 +1447,24 @@ export function prepareDb(db: Db): Db {
   const manualJournals = db.journalEntries.filter(
     (entry) => !isAutoJournal(entry) || entry.status === "Reversed"
   )
+  // Jurnal auto Posted di periode Closed dibekukan: draft-nya tidak
+  // diregenerasi (add() meng-skip), jadi salin apa adanya dari simpanan
+  // — parity deriveSync.syncJournals. Tanpa ini laporan menjadi Rp 0.
+  const frozenAutoJournals = db.journalEntries.filter(
+    (entry) =>
+      isAutoJournal(entry) &&
+      entry.status !== "Reversed" &&
+      isClosedPeriod(db, entry.period)
+  )
+  const frozenIds = new Set(frozenAutoJournals.map((entry) => entry.id))
   const autoJournals = deriveJournalsFromTransactions(withCollections).filter(
-    (entry) => !manualJournals.some((manual) => manual.id === entry.id)
+    (entry) =>
+      !manualJournals.some((manual) => manual.id === entry.id) &&
+      !frozenIds.has(entry.id)
   )
   return {
     ...withCollections,
-    journalEntries: [...manualJournals, ...autoJournals],
+    journalEntries: [...manualJournals, ...frozenAutoJournals, ...autoJournals],
   }
 }
 

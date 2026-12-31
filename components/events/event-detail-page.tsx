@@ -2,13 +2,22 @@
 
 import { EventDetailView } from "@/components/events/event-detail"
 import { PlaceholderPage } from "@/components/common/placeholder-page"
-import { useCollection } from "@/lib/store"
+import { useEventsState } from "@/lib/convex-data"
 
 export function EventDetailPage({ id }: { id: string }) {
-  const events = useCollection("events")
+  const { rows: events, loading } = useEventsState()
   const isV2 = id.endsWith("-v2")
   const eventId = isV2 ? id.slice(0, -3) : id
   const event = events.find((item) => item.id === eventId)
+
+  if (loading) {
+    return (
+      <PlaceholderPage
+        title={`Memuat event ${eventId.toUpperCase()}`}
+        description="Mengambil data event dari server..."
+      />
+    )
+  }
 
   if (!event) {
     return (

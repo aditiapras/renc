@@ -5,7 +5,7 @@ import { Download } from "lucide-react"
 import { SectionAction } from "@/components/common/section-header"
 import { downloadCsv } from "@/components/common/export-csv"
 import { buildAuditRows } from "@/components/settings/settings-sections"
-import { useDb } from "@/lib/store"
+import { useDb } from "@/lib/convex-data"
 
 export function AuditTrailExportButton() {
   const db = useDb()

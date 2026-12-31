@@ -18,7 +18,7 @@ import { formatIDR } from "@/lib/format"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import { formatLabel } from "@/lib/format"
 import { StatusBadge } from "@/components/common/status-badge"
-import { useCollection } from "@/lib/store"
+import { useAssets, useLocations } from "@/lib/convex-data"
 
 type AssetRow = AssetRecord & { locationName: string }
 
@@ -96,8 +96,8 @@ const staticAssetFilters: DataTableFilter[] = [
 ]
 
 export function AssetsTable() {
-  const assets = useCollection("assets")
-  const locations = useCollection("locations")
+  const assets = useAssets()
+  const locations = useLocations()
   const rows = React.useMemo<AssetRow[]>(
     () =>
       assets.map((asset) => ({

@@ -45,7 +45,8 @@ function shiftPeriod(period: string, months: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
 }
 
-function activityPeriods(db: Db): string[] {
+/** Periode (YYYY-MM) yang punya aktivitas data di db. */
+export function activityPeriods(db: Db): string[] {
   const values: Array<string | undefined> = []
   for (const item of db.accountingPeriods) values.push(item.period)
   for (const item of db.journalEntries) values.push(periodOf(item.date))

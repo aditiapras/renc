@@ -20,7 +20,7 @@ import {
   type EditableTableColumn,
 } from "@/components/common/editable-table"
 import type { BudgetLine } from "@/lib/dummy-data/types"
-import { useCollection } from "@/lib/store"
+import { useCostCategories } from "@/lib/convex-data"
 
 type CostingRow = BudgetLine & {
   status: "draft" | "pdp" | "hpp"
@@ -133,7 +133,7 @@ export function EventCostingTable({
   recognized = false,
   onRowsChange,
 }: CostingTableProps) {
-  const costCategories = useCollection("costCategories")
+  const costCategories = useCostCategories()
   const categoryOptions = costCategories.map((category) => ({
     label: category.name,
     value: category.id,

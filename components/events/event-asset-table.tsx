@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button"
 import { SchemaFormDialog } from "@/components/forms/schema-form"
 import { formatIDR } from "@/lib/format"
 import { todayLocal } from "@/lib/period"
-import { useCollection } from "@/lib/store"
+import { useAssets } from "@/lib/convex-data"
 
 type AssetTableProps = {
   rows: AssetUsage[]
@@ -199,7 +199,7 @@ export function EventAssetTable({
   teardownDate,
   onRowsChange,
 }: AssetTableProps) {
-  const assets = useCollection("assets")
+  const assets = useAssets()
   const assetOptions = assets.map((asset) => ({
     label: `${asset.code} — ${asset.name}`,
     value: asset.id,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useDb } from "@/lib/store"
+import { useDb, useDbLoading } from "@/lib/convex-data"
 import Link from "next/link"
 import {
   Banknote,
@@ -38,15 +38,41 @@ import {
 import { formatLabel, formatCompactIDR, formatDate, formatIDR, formatMargin, formatPeriod, formatQty } from "@/lib/format"
 import { lastDayOfMonth } from "@/lib/period"
 import { liveEventHpp } from "@/lib/event-costing"
-import { syncEventHpp } from "@/lib/event-hpp"
+import { syncDerived, errorMessage } from "@/lib/convex-client"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import { Button } from "@/components/ui/button"
 
 function useReportsData() {
   const db = useDb()
+  const loading = useDbLoading()
   const getEventById = (id: string) => db.events.find((event) => event.id === id)
   const getVendorById = (id: string) => db.vendors.find((vendor) => vendor.id === id)
-  return { ...db, getEventById, getVendorById }
+  return { ...db, getEventById, getVendorById, loading }
+}
+
+/**
+ * BETA-056: jangan tampilkan angka Rp 0 / banner "balanced" sebelum seluruh
+ * koleksi Convex selesai dimuat. Semua laporan memakai placeholder yang sama.
+ */
+function ReportLoading({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col gap-3 rounded-lg border border-dashed p-4"
+    >
+      <p className="text-sm font-medium">Memuat {label}...</p>
+      <p className="text-xs text-muted-foreground">
+        Mengambil data terbaru dari server.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="h-20 animate-pulse rounded-lg bg-muted" />
+        <div className="h-20 animate-pulse rounded-lg bg-muted" />
+        <div className="h-20 animate-pulse rounded-lg bg-muted" />
+      </div>
+      <div className="h-40 animate-pulse rounded-lg bg-muted" />
+    </div>
+  )
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -55,9 +81,10 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 export function ReportEventsSection() {
-  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById, loading } = useReportsData()
   const db = useDb()
   const { period } = useReportPeriod()
+  if (loading) return <ReportLoading label="laporan event" />
   // BETA-027: kartu diringkas dari baris event yang sama dengan tabel (basis event,
   // bukan jurnal) supaya tidak bertentangan satu sama lain.
   const summary = getEventSummary(db, period, { eventBasis: true })
@@ -181,7 +208,7 @@ export function ReportEventsSection() {
                         size="sm"
                         variant="outline"
                         className="h-6 px-2 text-xs"
-                        onClick={() => syncEventHpp(row.id)}
+                        onClick={() => void syncDerived().catch((error) => window.alert(errorMessage(error)))}
                       >
                         Sinkronkan HPP
                       </Button>
@@ -218,9 +245,10 @@ export function ReportEventsSection() {
 }
 
 export function ReportBalancesSection() {
-  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById, loading } = useReportsData()
   const db = useDb()
   const { period } = useReportPeriod()
+  if (loading) return <ReportLoading label="laporan aging" />
   const asOf = lastDayOfMonth(period)
   const receivable = getReceivableSummary(db, asOf)
   const payable = getPayableSummary(db, asOf)
@@ -336,9 +364,10 @@ export function ReportBalancesSection() {
 }
 
 export function ReportProfitLossSection() {
-  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById, loading } = useReportsData()
   const db = useDb()
   const { period } = useReportPeriod()
+  if (loading) return <ReportLoading label="laporan laba rugi" />
   const pl = getProfitLoss(db, period)
 
   return (
@@ -422,9 +451,10 @@ export function ReportProfitLossSection() {
 }
 
 export function ReportBalanceSheetSection() {
-  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById, loading } = useReportsData()
   const db = useDb()
   const { period } = useReportPeriod()
+  if (loading) return <ReportLoading label="neraca" />
   const asOf = lastDayOfMonth(period)
   const bs = getBalanceSheet(db, asOf)
 
@@ -522,9 +552,10 @@ export function ReportBalanceSheetSection() {
 }
 
 export function ReportCashFlowSection() {
-  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById, loading } = useReportsData()
   const db = useDb()
   const { period } = useReportPeriod()
+  if (loading) return <ReportLoading label="laporan arus kas" />
   const asOf = lastDayOfMonth(period)
   const cashFlow = getCashFlow(db, period)
   const projection = getCashProjection(db, asOf)
@@ -608,9 +639,10 @@ export function ReportCashFlowSection() {
 }
 
 export function ReportAssetsSection() {
-  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById } = useReportsData()
+  const { assets, depreciationEntries, recoveryTargets, events, getEventById, getVendorById, loading } = useReportsData()
   const db = useDb()
   const { period } = useReportPeriod()
+  if (loading) return <ReportLoading label="laporan aset" />
   const periodDepreciation = depreciationEntries.filter((entry) => entry.period === period)
   const assetSummary = getAssetSummary(db, lastDayOfMonth(period))
 

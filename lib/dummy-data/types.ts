@@ -158,6 +158,8 @@ export interface BudgetLine {
   baselineAmount: number
   revisedAmount: number
   actualAmount: number
+  /** Turunan server (Convex): total aktual baris = actualAmount + directCosts + consumables + rentals. */
+  actualTotal?: number
 }
 
 export interface EventRequirement {

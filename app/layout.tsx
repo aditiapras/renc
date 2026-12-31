@@ -4,6 +4,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ConvexClientProvider } from "@/components/providers/convex-provider";
 
 const spaceGroteskHeading = Space_Grotesk({ subsets: ['latin'], variable: '--font-heading' });
 
@@ -43,11 +44,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable, spaceGroteskHeading.variable, outfit.variable, quicksand.variable, urbanist.variable, questrial.variable, poppins.variable)}
     >
       <body className="min-h-full flex flex-col">
-        <NuqsAdapter>
-          <TooltipProvider delay={75}>
-            {children}
-          </TooltipProvider>
-        </NuqsAdapter>
+        <ConvexClientProvider>
+          <NuqsAdapter>
+            <TooltipProvider delay={75}>
+              {children}
+            </TooltipProvider>
+          </NuqsAdapter>
+        </ConvexClientProvider>
       </body>
     </html>
   );

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/sidebar"
 import { SidebarRight } from "@/components/layout/sidebar-right"
 import { SidebarRightProvider } from "@/components/layout/sidebar-right-provider"
+import { ConvexDataProvider } from "@/lib/convex-data"
 
 export const instant = false
 
@@ -25,19 +26,21 @@ export default async function DashboardLayout({
     cookieStore.get("sidebar_right_state")?.value === "true"
 
   return (
-    <RoleProvider>
-      <SidebarRightProvider defaultOpen={defaultSidebarRightOpen}>
-        <SidebarProvider>
-          <AppSidebar />
-          <SidebarInset>
-            <DashboardHeader />
-            <Suspense fallback={null}>
-              <PageContainer>{children}</PageContainer>
-            </Suspense>
-          </SidebarInset>
-          <SidebarRight />
-        </SidebarProvider>
-      </SidebarRightProvider>
-    </RoleProvider>
+    <ConvexDataProvider>
+      <RoleProvider>
+        <SidebarRightProvider defaultOpen={defaultSidebarRightOpen}>
+          <SidebarProvider>
+            <AppSidebar />
+            <SidebarInset>
+              <DashboardHeader />
+              <Suspense fallback={null}>
+                <PageContainer>{children}</PageContainer>
+              </Suspense>
+            </SidebarInset>
+            <SidebarRight />
+          </SidebarProvider>
+        </SidebarRightProvider>
+      </RoleProvider>
+    </ConvexDataProvider>
   )
 }

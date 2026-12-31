@@ -28,7 +28,7 @@ import { v } from "convex/values";
 
 // ---------- Validator gabungan ----------
 
-const operationalStatus = v.union(
+export const operationalStatus = v.union(
   v.literal("Inquiry"),
   v.literal("Confirmed"),
   v.literal("Preparation"),
@@ -37,14 +37,14 @@ const operationalStatus = v.union(
   v.literal("Cancelled")
 );
 
-const costReviewStatus = v.union(
+export const costReviewStatus = v.union(
   v.literal("Draft"),
   v.literal("Needs Review"),
   v.literal("Closed")
 );
 
 /** Status bayar di EventRecord (kapital). Berbeda dengan status invoice/bill. */
-const eventPaymentStatus = v.union(
+export const eventPaymentStatus = v.union(
   v.literal("Unpaid"),
   v.literal("Partial"),
   v.literal("Paid"),
@@ -52,14 +52,14 @@ const eventPaymentStatus = v.union(
   v.literal("Overdue")
 );
 
-const postingStatus = v.union(
+export const postingStatus = v.union(
   v.literal("Draft"),
   v.literal("Approved"),
   v.literal("Posted"),
   v.literal("Reversed")
 );
 
-const vendorCategory = v.union(
+export const vendorCategory = v.union(
   v.literal("florist"),
   v.literal("tenda"),
   v.literal("stage"),
@@ -74,9 +74,9 @@ const vendorCategory = v.union(
   v.literal("crew")
 );
 
-const locationType = v.union(v.literal("warehouse"), v.literal("event"));
+export const locationType = v.union(v.literal("warehouse"), v.literal("event"));
 
-const costCategoryGroup = v.union(
+export const costCategoryGroup = v.union(
   v.literal("consumable"),
   v.literal("labor"),
   v.literal("service"),
@@ -86,9 +86,9 @@ const costCategoryGroup = v.union(
   v.literal("asset")
 );
 
-const cashAccountType = v.union(v.literal("bank"), v.literal("cash"));
+export const cashAccountType = v.union(v.literal("bank"), v.literal("cash"));
 
-const ledgerAccountType = v.union(
+export const ledgerAccountType = v.union(
   v.literal("asset"),
   v.literal("liability"),
   v.literal("equity"),
@@ -96,52 +96,52 @@ const ledgerAccountType = v.union(
   v.literal("expense")
 );
 
-const normalBalance = v.union(v.literal("debit"), v.literal("credit"));
+export const normalBalance = v.union(v.literal("debit"), v.literal("credit"));
 
-const eventType = v.union(v.literal("Wedding"), v.literal("Engagement"));
+export const eventType = v.union(v.literal("Wedding"), v.literal("Engagement"));
 
-const paymentTermStatus = v.union(
+export const paymentTermStatus = v.union(
   v.literal("Unpaid"),
   v.literal("Partial"),
   v.literal("Paid")
 );
 
 /** Status invoice/tagihan vendor (huruf kecil, berbeda dari eventPaymentStatus). */
-const billInvoiceStatus = v.union(
+export const billInvoiceStatus = v.union(
   v.literal("unpaid"),
   v.literal("partial"),
   v.literal("paid"),
   v.literal("overdue")
 );
 
-const assetClass = v.union(v.literal("fixed_asset"), v.literal("operational"));
-const assetTracking = v.union(v.literal("unit"), v.literal("lot"));
-const assetCondition = v.union(
+export const assetClass = v.union(v.literal("fixed_asset"), v.literal("operational"));
+export const assetTracking = v.union(v.literal("unit"), v.literal("lot"));
+export const assetCondition = v.union(
   v.literal("available"),
   v.literal("in_use"),
   v.literal("maintenance"),
   v.literal("damaged"),
   v.literal("lost")
 );
-const assetUsageStatus = v.union(
+export const assetUsageStatus = v.union(
   v.literal("reserved"),
   v.literal("out"),
   v.literal("returned"),
   v.literal("conflict")
 );
-const conditionOnReturn = v.union(
+export const conditionOnReturn = v.union(
   v.literal("good"),
   v.literal("damaged"),
   v.literal("lost")
 );
 
-const purchaseOrderType = v.union(
+export const purchaseOrderType = v.union(
   v.literal("consumable"),
   v.literal("asset"),
   v.literal("service"),
   v.literal("direct_event")
 );
-const purchaseOrderStatus = v.union(
+export const purchaseOrderStatus = v.union(
   v.literal("draft"),
   v.literal("ordered"),
   v.literal("partial"),
@@ -149,58 +149,58 @@ const purchaseOrderStatus = v.union(
   v.literal("billed"),
   v.literal("paid")
 );
-const receiptStatus = v.union(
+export const receiptStatus = v.union(
   v.literal("received"),
   v.literal("accrued"),
   v.literal("billed")
 );
-const rentalOrderStatus = v.union(
+export const rentalOrderStatus = v.union(
   v.literal("reserved"),
   v.literal("active"),
   v.literal("returned"),
   v.literal("completed")
 );
-const depositStatus = v.union(
+export const depositStatus = v.union(
   v.literal("held"),
   v.literal("returned"),
   v.literal("deducted"),
   v.literal("applied")
 );
 
-const cashTransactionType = v.union(
+export const cashTransactionType = v.union(
   v.literal("receipt"),
   v.literal("payment"),
   v.literal("transfer"),
   v.literal("capital"),
   v.literal("dividend")
 );
-const cashTransactionStatus = v.union(
+export const cashTransactionStatus = v.union(
   v.literal("posted"),
   v.literal("draft"),
   v.literal("needs_review"),
   v.literal("reversed")
 );
-const cashFlowCategory = v.union(
+export const cashFlowCategory = v.union(
   v.literal("operating"),
   v.literal("investing"),
   v.literal("financing"),
   v.literal("transfer")
 );
 
-const customerDepositStatus = v.union(
+export const customerDepositStatus = v.union(
   v.literal("open"),
   v.literal("applied"),
   v.literal("forfeited")
 );
 
-const bankStatementType = v.union(v.literal("credit"), v.literal("debit"));
-const bankStatementStatus = v.union(
+export const bankStatementType = v.union(v.literal("credit"), v.literal("debit"));
+export const bankStatementStatus = v.union(
   v.literal("matched"),
   v.literal("unmatched"),
   v.literal("partial")
 );
 
-const journalSourceType = v.union(
+export const journalSourceType = v.union(
   v.literal("opening"),
   v.literal("receipt"),
   v.literal("payment"),
@@ -211,18 +211,18 @@ const journalSourceType = v.union(
   v.literal("manual")
 );
 
-const maintenanceJobType = v.union(v.literal("routine"), v.literal("repair"));
-const maintenanceJobStatus = v.union(
+export const maintenanceJobType = v.union(v.literal("routine"), v.literal("repair"));
+export const maintenanceJobStatus = v.union(
   v.literal("planned"),
   v.literal("done")
 );
 
-const recoveryTargetStatus = v.union(
+export const recoveryTargetStatus = v.union(
   v.literal("in_progress"),
   v.literal("achieved")
 );
 
-const accountingPeriodStatus = v.union(v.literal("Open"), v.literal("Closed"));
+export const accountingPeriodStatus = v.union(v.literal("Open"), v.literal("Closed"));
 
 // ---------- Objek bersarang (embedded, sama seperti localStorage) ----------
 
@@ -252,6 +252,9 @@ const budgetLine = v.object({
   baselineAmount: v.number(),
   revisedAmount: v.number(),
   actualAmount: v.number(),
+  // Turunan server (parity budgetLineActual): actualAmount manual +
+  // directCosts + consumables + rentalOrders baris ini. Jangan diinput.
+  actualTotal: v.optional(v.number()),
 });
 
 /** Legacy: form Requirement sudah dihapus; field opsional disimpan hanya untuk parity data lama. */

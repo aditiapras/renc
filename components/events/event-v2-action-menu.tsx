@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useCollection } from "@/lib/store"
+import { useEvents } from "@/lib/convex-data"
 
 type ActionKey = "edit" | StageKey
 
@@ -28,7 +28,7 @@ export function EventV2ActionMenu({
   eventId: string
   initialValues: Record<string, string>
 }) {
-  const events = useCollection("events")
+  const events = useEvents()
   const event = events.find((item) => item.id === eventId)
   const stageDialogs = stageActionsFor(event)
   const [menuOpen, setMenuOpen] = React.useState(false)

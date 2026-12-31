@@ -22,7 +22,13 @@ import type {
   Vendor,
 } from "@/lib/dummy-data/types"
 import { formatDate, formatIDR } from "@/lib/format"
-import { useCollection } from "@/lib/store"
+import {
+  useEvents,
+  usePurchaseOrders,
+  useReceipts,
+  useRentalOrders,
+  useVendors,
+} from "@/lib/convex-data"
 import { StatusBadge } from "@/components/common/status-badge"
 
 type PurchaseOrderRow = PurchaseOrder & {
@@ -66,9 +72,9 @@ const poColumns = poHelper.columns([
 ])
 
 export function PurchaseOrdersTable() {
-  const purchaseOrders = useCollection("purchaseOrders")
-  const vendors = useCollection("vendors")
-  const events = useCollection("events")
+  const purchaseOrders = usePurchaseOrders()
+  const vendors = useVendors()
+  const events = useEvents()
   const rows = React.useMemo<PurchaseOrderRow[]>(
     () =>
       purchaseOrders.map((order) => ({
@@ -190,9 +196,9 @@ const receiptFilters: DataTableFilter[] = [
 ]
 
 export function ReceiptsTable() {
-  const receipts = useCollection("receipts")
-  const purchaseOrders = useCollection("purchaseOrders")
-  const vendors = useCollection("vendors")
+  const receipts = useReceipts()
+  const purchaseOrders = usePurchaseOrders()
+  const vendors = useVendors()
   const rows = React.useMemo<ReceiptRow[]>(
     () =>
       receipts.map((receipt) => ({
@@ -271,8 +277,8 @@ const rentalColumns = rentalHelper.columns([
 ])
 
 export function RentalsTable() {
-  const rentalOrders = useCollection("rentalOrders")
-  const vendors = useCollection("vendors")
+  const rentalOrders = useRentalOrders()
+  const vendors = useVendors()
   const rows = React.useMemo<RentalRow[]>(
     () =>
       rentalOrders.map((order) => ({
@@ -355,9 +361,9 @@ const vendorColumns = vendorHelper.columns([
 ])
 
 export function VendorsTable() {
-  const vendors = useCollection("vendors")
-  const purchaseOrders = useCollection("purchaseOrders")
-  const rentalOrders = useCollection("rentalOrders")
+  const vendors = useVendors()
+  const purchaseOrders = usePurchaseOrders()
+  const rentalOrders = useRentalOrders()
   const rows = React.useMemo<VendorRow[]>(
     () =>
       vendors.map((vendor) => ({

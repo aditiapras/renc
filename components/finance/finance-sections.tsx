@@ -1,6 +1,6 @@
 "use client"
 
-import { useDb } from "@/lib/store"
+import { useDb } from "@/lib/convex-data"
 import Link from "next/link"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import {
@@ -20,7 +20,7 @@ import {
   Wallet,
 } from "lucide-react"
 
-import { BankFeeDialog, ReversalDialog } from "@/components/forms/forms"
+import { BankFeeDialog, ReopenPeriodDialog, ReversalDialog } from "@/components/forms/forms"
 import { HeaderMeta } from "@/components/common/header-meta"
 import { useReportPeriod } from "@/components/common/period-select"
 import { SimpleTable } from "@/components/common/simple-table"
@@ -28,7 +28,7 @@ import { StatCard } from "@/components/common/stat-card"
 import { StatusBadge } from "@/components/common/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   getCashBalanceByAccount,
   getCashProjection,
@@ -45,7 +45,11 @@ import {
   formatLabel,
   formatPeriod,
 } from "@/lib/format"
-import { lastDayOfMonth } from "@/lib/period"
+import {
+  activityPeriods,
+  currentPeriod,
+  lastDayOfMonth,
+} from "@/lib/period"
 
 function useFinanceData() {
   const db = useDb()
@@ -72,6 +76,19 @@ export function FinanceOverviewSection() {
   const payable = getPayableSummary(db, asOf)
   const reconciliation = getReconciliationSummary(db)
   const period = accountingPeriods.find((item) => item.period === requestedPeriod)
+  // QA-073: fresh deployment belum punya baris periode — tampilkan status efektif
+  // periode berjalan (Open) supaya panel tidak kosong.
+  const periodStatus = period?.status ?? "Open"
+  const periodChecklist =
+    period?.checklist ??
+    [
+      "Rekonsiliasi kas/bank",
+      "Umur piutang & utang",
+      "DP & deposit",
+      "Stok & PDP",
+      "Penyusutan",
+      "Jurnal seimbang",
+    ].map((label) => ({ label, done: false }))
   const recentTransactions = [...cashTransactions]
     .filter((transaction) => transaction.status === "posted")
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -164,12 +181,17 @@ export function FinanceOverviewSection() {
           <div className="rounded-lg border p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="font-poppins text-lg">
-                {period ? formatPeriod(period.period) : "-"}
+                {formatPeriod(period?.period ?? requestedPeriod)}
               </p>
-              {period ? <StatusBadge status={period.status} /> : "-"}
+              <StatusBadge status={periodStatus} />
             </div>
+            {!period && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Belum ada baris periode tersimpan — periode ini masih Open.
+              </p>
+            )}
             <div className="mt-3 flex flex-col gap-2">
-              {period?.checklist.map((item) => (
+              {periodChecklist.map((item) => (
                 <div
                   key={item.label}
                   className="flex items-center gap-2 text-sm"
@@ -669,49 +691,96 @@ export function ReconciliationSection() {
 }
 
 export function PeriodsSection() {
-  const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
+  const db = useFinanceData()
+  const { accountingPeriods } = db
+  // QA-073: daftar periode yang relevan = baris tersimpan + periode berjalan +
+  // periode yang punya aktivitas data, diurutkan terbaru dulu.
+  const periods = (() => {
+    const map = new Map(accountingPeriods.map((item) => [item.period, item]))
+    const extra = new Set<string>([currentPeriod(), ...activityPeriods(db)])
+    const all = new Set<string>([...map.keys(), ...extra])
+    return Array.from(all)
+      .filter((period) => /^\d{4}-\d{2}$/.test(period))
+      .sort()
+      .reverse()
+      .map((period) => ({
+        period,
+        row: map.get(period),
+      }))
+  })()
+
   return (
     <div className="flex flex-col gap-4">
-      {accountingPeriods.map((period) => (
-        <div key={period.period} className="rounded-xl border p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-poppins text-lg">{formatPeriod(period.period)}</p>
-              <p className="text-xs text-muted-foreground">
-                {period.closedAt
-                  ? `Ditutup ${formatDate(period.closedAt)}`
-                  : "Not closed yet"}
-              </p>
-            </div>
-            <StatusBadge status={period.status} />
-          </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {period.checklist.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
-              >
-                {item.done ? (
-                  <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
-                ) : (
-                  <Circle className="size-4 shrink-0 text-muted-foreground" />
-                )}
-                <span className={item.done ? "" : "text-muted-foreground"}>
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
       <Alert variant="info">
         <CalendarCheck />
         <AlertTitle>Close Period</AlertTitle>
         <AlertDescription>
           A period closes only after the cash/bank, receivables/payables, DP and
           deposit, stock and WIP, depreciation, and journal balance checklists are done.
+          Periode yang ditutup membekukan jurnal; buka kembali dengan Reopen Period
+          bila perlu koreksi.
         </AlertDescription>
       </Alert>
+      {periods.map(({ period, row }) => {
+        const status = row?.status ?? "Open"
+        const checklist =
+          row?.checklist ??
+          [
+            "Rekonsiliasi kas/bank",
+            "Umur piutang & utang",
+            "DP & deposit",
+            "Stok & PDP",
+            "Penyusutan",
+            "Jurnal seimbang",
+          ].map((label) => ({ label, done: false }))
+        return (
+          <div key={period} className="rounded-xl border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-poppins text-lg">{formatPeriod(period)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {status === "Closed" && row?.closedAt
+                    ? `Ditutup ${formatDate(row.closedAt)}`
+                    : row
+                      ? "Belum ditutup"
+                      : "Belum ada baris periode — masih Open"}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <StatusBadge status={status} />
+                {status === "Closed" ? (
+                  <ReopenPeriodDialog
+                    period={period}
+                    trigger={
+                      <Button type="button" variant="outline" size="sm">
+                        <RotateCcw />
+                        Reopen Period
+                      </Button>
+                    }
+                  />
+                ) : null}
+              </div>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {checklist.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
+                >
+                  {item.done ? (
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                  ) : (
+                    <Circle className="size-4 shrink-0 text-muted-foreground" />
+                  )}
+                  <span className={item.done ? "" : "text-muted-foreground"}>
+                    {item.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

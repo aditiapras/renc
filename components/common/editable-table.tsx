@@ -342,16 +342,34 @@ export function EditableTable<T>({
   React.useEffect(() => {
     if (lastKeyRef.current === rowsKey) return
     lastKeyRef.current = rowsKey
-    setItems((prev) => (JSON.stringify(prev) === rowsKey ? prev : rows))
-    setPendingIds((prev) => (prev.size === 0 ? prev : new Set()))
+    // BETA-053: baris pending (belum lolos commitWhen) tetap dipertahankan
+    // saat parent mengirim ulang baris yang sudah tersimpan.
+    setItems((prev) => {
+      if (JSON.stringify(prev) === rowsKey) return prev
+      const pendingRows = prev.filter((row) => pendingIds.has(getRowId(row)))
+      return pendingRows.length ? [...rows, ...pendingRows] : rows
+    })
+    setPendingIds((prev) => {
+      if (prev.size === 0) return prev
+      const kept = new Set(
+        [...prev].filter((id) =>
+          rows.every((row) => getRowId(row) !== id)
+        )
+      )
+      return kept.size === prev.size ? prev : kept
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowsKey, rows])
 
   const commit = (next: T[]) => {
-    const nextKey = JSON.stringify(next)
+    // BETA-053: baris baru yang masih pending (belum lolos commitWhen) tidak
+    // boleh ikut terkirim ke parent/server saat baris lain disimpan.
+    const persisted = next.filter((row) => !pendingIds.has(getRowId(row)))
+    const nextKey = JSON.stringify(persisted)
     setItems(next)
     // Jangan tulis balik bila isi sama persis dengan prop (tidak ada perubahan nyata).
     if (nextKey === rowsKey) return
-    onRowsChange?.(next)
+    onRowsChange?.(persisted)
   }
 
   const updateRow = (id: string, patch: Partial<T>) => {
@@ -383,6 +401,15 @@ export function EditableTable<T>({
       const remaining = new Set(pendingIds)
       remaining.delete(id)
       setPendingIds(remaining)
+      // Pending lain (kalau ada) tetap ditahan; hanya baris ini yang dikirim.
+      const persisted = next.filter(
+        (row) => !remaining.has(getRowId(row))
+      )
+      const nextKey = JSON.stringify(persisted)
+      setItems(next)
+      if (nextKey === rowsKey) return
+      onRowsChange?.(persisted)
+      return
     }
     commit(next)
   }

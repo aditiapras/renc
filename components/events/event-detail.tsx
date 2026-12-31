@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
 import { Trash2 } from "lucide-react"
 import {
@@ -34,16 +35,28 @@ import {
   RentalFormSheet,
 } from "@/components/forms/forms"
 import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog"
-import { syncEventHpp } from "@/lib/event-hpp"
+import { mutate, errorMessage, syncDerived } from "@/lib/convex-client"
+import { api } from "@/convex/_generated/api"
+import {
+  useAssetUsages,
+  useAssets,
+  useCashTransactions,
+  useCostCategories,
+  useCustomerDeposits,
+  useCustomerInvoices,
+  useCustomers,
+  useJournalEntries,
+  useRentalOrders,
+  useReceipts,
+  useVendors,
+} from "@/lib/convex-data"
 import { SectionAction, SectionHeader } from "@/components/common/section-header"
 import { downloadCsv } from "@/components/common/export-csv"
 import {
-  applyAssetUsageCosts,
   budgetLineActual,
   eventActual,
   liveEventHpp,
   eventAssetCost,
-  markConflicts,
 } from "@/lib/event-costing"
 import { EventAssetTable } from "@/components/events/event-asset-table"
 import { EventBudgetTable } from "@/components/events/event-budget-table"
@@ -58,7 +71,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { getDbSnapshot, updateCollection, useCollection } from "@/lib/store"
 import type {
   AssetUsage,
   EventRecord,
@@ -131,37 +143,66 @@ export function EventDetailView({
   event: EventRecord
   variant?: "default" | "v2"
 }) {
-  const assetUsages = useCollection("assetUsages")
-  const assets = useCollection("assets")
-  const cashTransactions = useCollection("cashTransactions")
-  const customerDeposits = useCollection("customerDeposits")
-  const customerInvoices = useCollection("customerInvoices")
-  const journalEntries = useCollection("journalEntries")
-  const rentalOrders = useCollection("rentalOrders")
-  const receipts = useCollection("receipts")
-  const costCategories = useCollection("costCategories")
-  const customers = useCollection("customers")
-  const vendors = useCollection("vendors")
+  const assetUsages = useAssetUsages()
+  const assets = useAssets()
+  const cashTransactions = useCashTransactions()
+  const customerDeposits = useCustomerDeposits()
+  const customerInvoices = useCustomerInvoices()
+  const journalEntries = useJournalEntries()
+  const rentalOrders = useRentalOrders()
+  const receipts = useReceipts()
+  const costCategories = useCostCategories()
+  const customers = useCustomers()
+  const vendors = useVendors()
   const customer = customers.find((item) => item.id === event.customerId)
+  // BETA-053: error validasi tabel inline ditampilkan sebagai banner di dalam
+  // halaman (bukan alert beruntun). Di-refresh hanya saat baris berikutnya valid.
+  const [inlineError, setInlineError] = React.useState<string | null>(null)
 
-  const patchEvent = (patch: Partial<EventRecord>) =>
-    updateCollection("events", (rows) =>
-      rows.map((row) => (row.id === event.id ? { ...row, ...patch } : row))
+  const patchEvent = async (patch: Partial<EventRecord>) => {
+    const clean = Object.fromEntries(
+      Object.entries(patch).filter(([, value]) => value !== undefined)
     )
-  const saveUsages = (rows: AssetUsage[]) => {
-    updateCollection("assetUsages", (all) =>
-      markConflicts(
-        applyAssetUsageCosts(
-          [
-            ...all.filter((row) => row.eventId !== event.id),
-            ...rows.map((row) => ({ ...row, eventId: row.eventId || event.id })),
-          ],
-          assets
-        ),
-        assets
-      )
-    )
-    syncEventHpp(event.id)
+    try {
+      await mutate(api.events.update, { id: event.id, ...clean })
+      await syncDerived()
+      setInlineError(null)
+    } catch (error) {
+      const message = errorMessage(error) || "Gagal menyimpan perubahan event."
+      setInlineError(message)
+    }
+  }
+  // Edit baris pemakaian aset lewat CRUD Convex (allocatedCost & conflict dihitung server).
+  const saveUsages = async (rows: AssetUsage[]) => {
+    try {
+      const before = assetUsages.filter((row) => row.eventId === event.id)
+      const beforeIds = new Set(before.map((row) => row.id))
+      const nextIds = new Set(rows.map((row) => row.id))
+      for (const old of before) {
+        if (!nextIds.has(old.id)) await mutate(api.assetUsages.remove, { id: old.id })
+      }
+      for (const row of rows) {
+        const payload = {
+          assetId: row.assetId,
+          eventId: row.eventId || event.id,
+          startDate: row.startDate,
+          endDate: row.endDate,
+          outDate: row.outDate || undefined,
+          returnDate: row.returnDate || undefined,
+          qty: row.qty,
+          conditionOnReturn: row.returnDate ? row.conditionOnReturn : undefined,
+          notes: row.notes || undefined,
+        }
+        if (beforeIds.has(row.id)) {
+          await mutate(api.assetUsages.update, { id: row.id, ...payload })
+        } else {
+          await mutate(api.assetUsages.create, { id: row.id, ...payload })
+        }
+      }
+      await syncDerived()
+    } catch (error) {
+      window.alert(errorMessage(error) || "Gagal menyimpan pemakaian aset.")
+    }
   }
   const latestContract =
     event.contractVersions[event.contractVersions.length - 1]
@@ -204,7 +245,7 @@ export function EventDetailView({
   // pembayaran tagihan akan menjadi yatim. Selesaikan lewat Record Return.
   const rentalHasPayments = (id: string) => {
     const order = rentalOrders.find((row) => row.id === id)
-    return getDbSnapshot().cashTransactions.some(
+    return cashTransactions.some(
       (tx) =>
         tx.status === "posted" &&
         tx.type === "payment" &&
@@ -215,13 +256,17 @@ export function EventDetailView({
   }
   const rentalDeleteBlockedMessage =
     "Rental sudah memiliki pembayaran (deposit/tagihan). Gunakan Record Return untuk penyelesaian, bukan hapus."
-  const deleteRental = (id: string) => {
+  const deleteRental = async (id: string) => {
     if (rentalHasPayments(id)) {
       window.alert(rentalDeleteBlockedMessage)
       return
     }
-    updateCollection("rentalOrders", (rows) => rows.filter((row) => row.id !== id))
-    syncEventHpp(event.id)
+    try {
+      await mutate(api.rentalOrders.remove, { id })
+      await syncDerived()
+    } catch (error) {
+      window.alert(errorMessage(error) || "Gagal menghapus rental.")
+    }
   }
   const deleteBlockedBy = (line: EventRecord["budgetLines"][number]) => {
     const consumables = (event.consumables ?? []).filter((item) => item.budgetLineId === line.id).length
@@ -591,7 +636,7 @@ export function EventDetailView({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => syncEventHpp(event.id)}
+                    onClick={() => void syncDerived().catch((error) => window.alert(errorMessage(error)))}
                   >
                     Sinkronkan HPP
                   </Button>
@@ -877,8 +922,21 @@ export function EventDetailView({
     </div>
   )
 
+  const withErrorBanner = (body: React.ReactNode) => (
+    <>
+      {inlineError && (
+        <Alert variant="destructive" className="mb-3">
+          <TriangleAlert />
+          <AlertTitle>Perubahan belum tersimpan</AlertTitle>
+          <AlertDescription>{inlineError}</AlertDescription>
+        </Alert>
+      )}
+      {body}
+    </>
+  )
+
   if (variant === "v2") {
-    return (
+    return withErrorBanner(
       <div className="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-start">
         <aside className="flex min-w-0 flex-col gap-4 p-0 lg:sticky lg:top-12 lg:w-1/4 lg:shrink-0 lg:border-r lg:group-has-data-[collapsible=icon]/sidebar-wrapper:w-1/5">
           <div className="flex flex-col gap-4 pb-2">
@@ -1092,7 +1150,7 @@ export function EventDetailView({
     )
   }
 
-  return (
+  return withErrorBanner(
     <TabbedPage
       title={`${event.code} - ${event.customerName}`}
       headerClassName="border-b pb-4"

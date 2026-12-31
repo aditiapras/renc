@@ -24,8 +24,15 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { useCollection } from "@/lib/store"
-import { prepareDb } from "@/lib/derive"
+import {
+  useEvents,
+  usePurchaseOrders,
+  useReceipts,
+  useRentalOrders,
+  useVendors,
+  useVendorBills,
+  useVendorDeposits,
+} from "@/lib/convex-data"
 import type {
   PurchaseOrder,
   RentalOrder,
@@ -41,10 +48,10 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function PurchasingSummaryStats() {
-  const purchaseOrders = useCollection("purchaseOrders")
-  const receipts = useCollection("receipts")
-  const rentalOrders = useCollection("rentalOrders")
-  const vendorDeposits = useCollection("vendorDeposits")
+  const purchaseOrders = usePurchaseOrders()
+  const receipts = useReceipts()
+  const rentalOrders = useRentalOrders()
+  const vendorDeposits = useVendorDeposits()
   const openOrders = purchaseOrders.filter(
     (order) => order.status === "partial" || order.status === "ordered"
   )
@@ -225,13 +232,13 @@ function PurchasingSummaryStats() {
 }
 
 export function PurchasingOverviewSection() {
-  const purchaseOrders = useCollection("purchaseOrders")
-  const receipts = useCollection("receipts")
-  const rentalOrders = useCollection("rentalOrders")
-  const vendorBills = useCollection("vendorBills")
-  const vendorDeposits = useCollection("vendorDeposits")
-  const events = useCollection("events")
-  const vendors = useCollection("vendors")
+  const purchaseOrders = usePurchaseOrders()
+  const receipts = useReceipts()
+  const rentalOrders = useRentalOrders()
+  const vendorBills = useVendorBills()
+  const vendorDeposits = useVendorDeposits()
+  const events = useEvents()
+  const vendors = useVendors()
   const getVendorById = (id: string) => vendors.find((vendor) => vendor.id === id)
   const eventCode = (eventId?: string) =>
     eventId ? events.find((event) => event.id === eventId)?.code ?? eventId : "-"
@@ -448,10 +455,10 @@ export function PurchasingOverviewSection() {
 }
 
 export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
-  const receipts = useCollection("receipts")
-  const vendorBills = useCollection("vendorBills")
-  const events = useCollection("events")
-  const vendors = useCollection("vendors")
+  const receipts = useReceipts()
+  const vendorBills = useVendorBills()
+  const events = useEvents()
+  const vendors = useVendors()
   const getVendorById = (id: string) => vendors.find((vendor) => vendor.id === id)
   const relatedReceipts = receipts.filter(
     (receipt) => receipt.purchaseOrderId === order.id
@@ -596,9 +603,9 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
 }
 
 export function RentalDetail({ order }: { order: RentalOrder }) {
-  const events = useCollection("events")
-  const vendorDeposits = useCollection("vendorDeposits")
-  const vendors = useCollection("vendors")
+  const events = useEvents()
+  const vendorDeposits = useVendorDeposits()
+  const vendors = useVendors()
   const getVendorById = (id: string) => vendors.find((vendor) => vendor.id === id)
   const vendor = getVendorById(order.vendorId)
   const event = events.find((item) => item.id === order.eventId)
@@ -707,12 +714,12 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
 }
 
 export function VendorDetail({ vendor }: { vendor: Vendor }) {
-  const purchaseOrders = useCollection("purchaseOrders")
-  const receipts = useCollection("receipts")
-  const rentalOrders = useCollection("rentalOrders")
-  const vendorBills = useCollection("vendorBills")
-  const vendorDeposits = useCollection("vendorDeposits")
-  const vendors = useCollection("vendors")
+  const purchaseOrders = usePurchaseOrders()
+  const receipts = useReceipts()
+  const rentalOrders = useRentalOrders()
+  const vendorBills = useVendorBills()
+  const vendorDeposits = useVendorDeposits()
+  const vendors = useVendors()
   const orders = purchaseOrders.filter((order) => order.vendorId === vendor.id)
   const vendorReceipts = receipts.filter(
     (receipt) => receipt.vendorId === vendor.id

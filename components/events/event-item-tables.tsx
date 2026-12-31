@@ -26,7 +26,7 @@ import type {
   EventDirectCost,
 } from "@/lib/dummy-data/types"
 import { todayLocal } from "@/lib/period"
-import { useCollection } from "@/lib/store"
+import { useCostCategories, useItemCategories, useUnits } from "@/lib/convex-data"
 
 type ConsumableTableProps = {
   rows: EventConsumable[]
@@ -142,9 +142,9 @@ function consumableColumns(
 }
 
 export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsChange, action }: ConsumableTableProps) {
-  const costCategories = useCollection("costCategories")
-  const itemCategories = useCollection("itemCategories")
-  const units = useCollection("units")
+  const costCategories = useCostCategories()
+  const itemCategories = useItemCategories()
+  const units = useUnits()
 
   const budgetOptions: Option[] = budgetLines.map((line) => ({
     label: costCategories.find((category) => category.id === line.categoryId)?.name ?? line.description,
@@ -158,6 +158,8 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
   const validateConsumable = (row: EventConsumable, allRows: EventConsumable[]) => {
     const name = row.name.trim()
     if (!name) return "Nama barang wajib diisi."
+    if (!row.category.trim()) return "Kategori consumable wajib dipilih."
+    if (!row.budgetLineId) return "Pilih budget line untuk consumable ini."
     if (row.amount <= 0) return "Nominal consumable harus lebih dari 0."
     if (!row.date) return "Tanggal consumable wajib diisi."
     const duplicate = allRows.some(
@@ -180,7 +182,12 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
       columns={consumableColumns(budgetOptions, categoryOptions, unitOptions)}
       onRowsChange={onRowsChange}
       validateRow={validateConsumable}
-      commitWhen={(row) => row.name.trim().length > 0 && row.amount > 0}
+      commitWhen={(row) =>
+        row.name.trim().length > 0 &&
+        row.category.trim().length > 0 &&
+        row.budgetLineId.length > 0 &&
+        row.amount > 0
+      }
       action={action}
       title="Consumable Item"
       minWidth="1100px"
@@ -210,7 +217,7 @@ type DirectCostTableProps = {
 }
 
 export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsChange, action }: DirectCostTableProps) {
-  const costCategories = useCollection("costCategories")
+  const costCategories = useCostCategories()
   const budgetOptions: Option[] = budgetLines.map((line) => ({
     label: [costCategories.find((category) => category.id === line.categoryId)?.name, line.description]
       .filter(Boolean)
@@ -266,12 +273,23 @@ export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsCha
     },
   ]
 
+  // BETA-053: baris baru Direct Cost ditahan lokal sampai deskripsi dan nominal
+  // valid (nominal > 0), supaya setiap ketikan tidak mengirim amount 0 ke server.
+  const validateDirectCost = (row: EventDirectCost) => {
+    if (!row.description.trim()) return "Deskripsi direct cost wajib diisi."
+    if (row.amount <= 0) return "Nominal direct cost harus lebih dari 0."
+    if (!row.budgetLineId) return "Pilih budget line untuk direct cost ini."
+    return undefined
+  }
+
   return (
     <EditableTable
       rows={rows}
       getRowId={(row) => row.id}
       columns={columns}
       onRowsChange={onRowsChange}
+      validateRow={validateDirectCost}
+      commitWhen={(row) => row.description.trim().length > 0 && row.amount > 0}
       action={action}
       title="Direct Cost"
       minWidth="860px"

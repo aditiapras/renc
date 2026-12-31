@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select"
 import { formatPeriod } from "@/lib/format"
 import { isPeriod, periodOptions, resolvePeriod } from "@/lib/period"
-import { useDb } from "@/lib/store"
+import { useDb } from "@/lib/convex-data"
 
 export function useReportPeriod() {
   const db = useDb()
