@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import {
   PurchaseOrdersTable,
   ReceiptsTable,
@@ -16,28 +17,29 @@ import {
 } from "@/components/forms/forms"
 import { SectionAction } from "@/components/common/section-header"
 
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations("purchasing.page")
   return (
     <TabbedPage
-      title="Purchasing & Vendors"
-      description="Manage goods and service purchases, partial receipts, vendor rentals, and vendor master data."
+      title={t("title")}
+      description={t("description")}
       defaultTab="overview"
       tabs={[
         {
           value: "overview",
-          label: "Overview",
+          label: t("tabs.overview"),
           content: <PurchasingOverviewSection />,
           hideTabHeader: true,
         },
         {
           value: "orders",
-          label: "Orders",
+          label: t("tabs.orders"),
           content: <PurchaseOrdersTable />,
           action: (
             <PurchaseOrderFormSheet
               trigger={
                 <SectionAction icon={ShoppingCart}>
-                  Create Order
+                  {t("actions.createOrder")}
                 </SectionAction>
               }
             />
@@ -45,13 +47,13 @@ export default function Page() {
         },
         {
           value: "receipts",
-          label: "Receipts",
+          label: t("tabs.receipts"),
           content: <ReceiptsTable />,
           action: (
             <ReceiptFormSheet
               trigger={
                 <SectionAction icon={Receipt}>
-                  Record Receipt
+                  {t("actions.recordReceipt")}
                 </SectionAction>
               }
             />
@@ -59,24 +61,24 @@ export default function Page() {
         },
         {
           value: "rentals",
-          label: "Rentals",
+          label: t("tabs.rentals"),
           content: <RentalsTable />,
           action: (
             <RentalFormSheet
               trigger={
-                <SectionAction icon={Truck}>Create Rental</SectionAction>
+                <SectionAction icon={Truck}>{t("actions.createRental")}</SectionAction>
               }
             />
           ),
         },
         {
           value: "vendors",
-          label: "Vendors",
+          label: t("tabs.vendors"),
           content: <VendorsTable />,
           action: (
             <VendorFormDialog
               trigger={
-                <SectionAction icon={UserPlus}>Add Vendor</SectionAction>
+                <SectionAction icon={UserPlus}>{t("actions.addVendor")}</SectionAction>
               }
             />
           ),

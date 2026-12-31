@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import {
   ArrowLeft,
   CalendarDays,
@@ -38,7 +39,8 @@ import type {
   RentalOrder,
   Vendor,
 } from "@/lib/dummy-data/types"
-import { formatLabel, formatCompactIDR, formatDate, formatIDR } from "@/lib/format"
+import { formatCompactIDR, formatDate, formatIDR } from "@/lib/format"
+import { useConditionLabel, usePoTypeLabel, useVendorCategoryLabel } from "@/lib/i18n-labels"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import { SectionAction } from "@/components/common/section-header"
 import { StatusBadge } from "@/components/common/status-badge"
@@ -48,6 +50,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function PurchasingSummaryStats() {
+  const t = useTranslations("purchasing.overview.stats")
   const purchaseOrders = usePurchaseOrders()
   const receipts = useReceipts()
   const rentalOrders = useRentalOrders()
@@ -92,18 +95,18 @@ function PurchasingSummaryStats() {
     <div className="grid gap-4 border-b pb-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Total Orders</p>
-          <Badge variant="outline-slate">{purchaseOrders.length} PO</Badge>
+          <p className="text-sm font-medium">{t("totalOrders")}</p>
+          <Badge variant="outline-slate">{t("poBadge", { count: purchaseOrders.length })}</Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {purchaseOrders.length}{" "}
           <span className="text-sm font-normal text-muted-foreground">
-            orders
+            {t("orders")}
           </span>
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">In progress</span>
+            <span className="text-muted-foreground">{t("inProgress")}</span>
             <span className="tabular-nums">
               {openOrders.length}/{purchaseOrders.length}
             </span>
@@ -113,12 +116,12 @@ function PurchasingSummaryStats() {
             className="[&_[data-slot=progress-indicator]]:bg-sky-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {openOrders.length} orders belum selesai.{" "}
+            {t("unfinished", { count: openOrders.length })}{" "}
             <Link
               href="/purchasing?tabs=orders"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View orders
+              {t("viewOrders")}
             </Link>
           </p>
         </div>
@@ -126,11 +129,11 @@ function PurchasingSummaryStats() {
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Unbilled Receipts</p>
+          <p className="text-sm font-medium">{t("unbilledReceipts")}</p>
           <Badge
             variant={accruedReceipts.length > 0 ? "secondary-amber" : "secondary-emerald"}
           >
-            {accruedReceipts.length} dokumen
+            {t("documentsBadge", { count: accruedReceipts.length })}
           </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -138,7 +141,7 @@ function PurchasingSummaryStats() {
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Dokumen akrual</span>
+            <span className="text-muted-foreground">{t("accrualDocuments")}</span>
             <span className="tabular-nums">
               {accruedReceipts.length}/{receipts.length}
             </span>
@@ -148,12 +151,12 @@ function PurchasingSummaryStats() {
             className="[&_[data-slot=progress-indicator]]:bg-amber-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {accruedReceipts.length} unbilled receipts.{" "}
+            {t("unbilledCount", { count: accruedReceipts.length })}{" "}
             <Link
               href="/purchasing?tabs=receipts"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View receipts
+              {t("viewReceipts")}
             </Link>
           </p>
         </div>
@@ -161,18 +164,18 @@ function PurchasingSummaryStats() {
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Active Rentals</p>
-          <Badge variant="outline-slate">{rentalOrders.length} rental</Badge>
+          <p className="text-sm font-medium">{t("activeRentals")}</p>
+          <Badge variant="outline-slate">{t("rentalBadge", { count: rentalOrders.length })}</Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {activeRentals.length}{" "}
           <span className="text-sm font-normal text-muted-foreground">
-            in progress
+            {t("inProgressSubtitle")}
           </span>
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Rental in progress</span>
+            <span className="text-muted-foreground">{t("rentalInProgress")}</span>
             <span className="tabular-nums">
               {activeRentals.length}/{rentalOrders.length}
             </span>
@@ -182,12 +185,12 @@ function PurchasingSummaryStats() {
             className="[&_[data-slot=progress-indicator]]:bg-violet-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {activeRentals.length} rentals have not been returned.{" "}
+            {t("notReturned", { count: activeRentals.length })}{" "}
             <Link
               href="/purchasing?tabs=rentals"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View rentals
+              {t("viewRentals")}
             </Link>
           </p>
         </div>
@@ -195,11 +198,11 @@ function PurchasingSummaryStats() {
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Open Vendor Deposits</p>
+          <p className="text-sm font-medium">{t("openDeposits")}</p>
           <Badge
             variant={heldDeposits.length > 0 ? "secondary-rose" : "secondary-emerald"}
           >
-            {heldDeposits.length} held
+            {t("heldBadge", { count: heldDeposits.length })}
           </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -207,7 +210,7 @@ function PurchasingSummaryStats() {
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Held deposit</span>
+            <span className="text-muted-foreground">{t("heldDeposit")}</span>
             <span className="tabular-nums">
               {heldDeposits.length}/{vendorDeposits.length}
             </span>
@@ -217,12 +220,12 @@ function PurchasingSummaryStats() {
             className="[&_[data-slot=progress-indicator]]:bg-rose-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {heldDepositPercent}% deposit masih held.{" "}
+            {t("heldCaption", { percent: heldDepositPercent })}{" "}
             <Link
               href="/purchasing?tabs=rentals"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View deposits
+              {t("viewDeposits")}
             </Link>
           </p>
         </div>
@@ -232,6 +235,8 @@ function PurchasingSummaryStats() {
 }
 
 export function PurchasingOverviewSection() {
+  const t = useTranslations("purchasing.overview")
+  const poTypeLabel = usePoTypeLabel()
   const purchaseOrders = usePurchaseOrders()
   const receipts = useReceipts()
   const rentalOrders = useRentalOrders()
@@ -260,28 +265,29 @@ export function PurchasingOverviewSection() {
       {accruedReceipts.length > 0 && (
         <Alert variant="warning">
           <Receipt />
-          <AlertTitle>Unbilled receipts (accrual)</AlertTitle>
+          <AlertTitle>{t("unbilledAlertTitle")}</AlertTitle>
           <AlertDescription>
-            {accruedReceipts
-              .map(
-                (receipt) =>
-                  `${receipt.number} - ${getVendorById(receipt.vendorId)?.name ?? receipt.vendorId} (${formatIDR(receipt.total)})`
-              )
-              .join(", ")}
-            . The liability is recorded as accrued expense until the vendor invoice arrives.
+            {t("unbilledAlertDescription", {
+              list: accruedReceipts
+                .map(
+                  (receipt) =>
+                    `${receipt.number} - ${getVendorById(receipt.vendorId)?.name ?? receipt.vendorId} (${formatIDR(receipt.total)})`
+                )
+                .join(", "),
+            })}
           </AlertDescription>
         </Alert>
       )}
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Orders Terbaru</SectionTitle>
+        <SectionTitle>{t("recentOrders")}</SectionTitle>
         <SimpleTable
           rows={purchaseOrders}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "number",
-              header: "PO Number",
+              header: t("columns.number"),
               cell: (row) => (
                 <Link
                   href={`/purchasing/orders/${row.id}`}
@@ -291,26 +297,26 @@ export function PurchasingOverviewSection() {
                 </Link>
               ),
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
             },
             {
               key: "type",
-              header: "Type",
-              cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
+              header: t("columns.type"),
+              cell: (row) => <Badge variant="secondary-indigo">{poTypeLabel(row.type)}</Badge>,
             },
             {
               key: "total",
-              header: "Total",
+              header: t("columns.total"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => <StatusBadge status={row.status} />,
             },
           ]}
@@ -318,16 +324,16 @@ export function PurchasingOverviewSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Vendor Bills (Utang Vendor)</SectionTitle>
+        <SectionTitle>{t("bills")}</SectionTitle>
         <SimpleTable
           rows={vendorBills}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada tagihan vendor."
+          emptyMessage={t("billsEmpty")}
           columns={[
-            { key: "number", header: "Bill No.", cell: (row) => row.number },
+            { key: "number", header: t("columns.billNumber"), cell: (row) => row.number },
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => {
                 const name = getVendorById(row.vendorId)?.name
                 return name ? name : <span className="text-muted-foreground">-</span>
@@ -335,30 +341,30 @@ export function PurchasingOverviewSection() {
             },
             {
               key: "event",
-              header: "Event",
+              header: t("columns.event"),
               cell: (row) => eventCode(row.eventId),
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "due",
-              header: "Due Date",
+              header: t("columns.dueDate"),
               cell: (row) => formatDate(row.dueDate),
             },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "paid",
-              header: "Paid",
+              header: t("columns.paid"),
               cell: (row) => formatIDR(row.paidAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => <StatusBadge status={row.status} />,
             },
           ]}
@@ -366,35 +372,35 @@ export function PurchasingOverviewSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Vendor Deposits</SectionTitle>
+        <SectionTitle>{t("deposits")}</SectionTitle>
         <SimpleTable
           rows={vendorDeposits}
           getRowKey={(row) => row.id}
-          emptyMessage="Belum ada deposit vendor."
+          emptyMessage={t("depositsEmpty")}
           columns={[
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => {
                 const name = getVendorById(row.vendorId)?.name
                 return name ? name : <span className="text-muted-foreground">-</span>
               },
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "rental",
-              header: "Rental Order",
+              header: t("columns.rentalOrder"),
               cell: (row) => row.rentalOrderId ?? "-",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => <StatusBadge status={row.status} />,
             },
           ]}
@@ -403,23 +409,23 @@ export function PurchasingOverviewSection() {
 
       <div className="flex flex-wrap items-center gap-2">
         <VendorPaymentDialog
-          trigger={<SectionAction icon={Wallet}>Catat Pembayaran Vendor</SectionAction>}
+          trigger={<SectionAction icon={Wallet}>{t("recordVendorPayment")}</SectionAction>}
         />
         <VendorDepositDialog
-          trigger={<SectionAction icon={Wallet}>Catat Deposit Vendor</SectionAction>}
+          trigger={<SectionAction icon={Wallet}>{t("recordVendorDeposit")}</SectionAction>}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Active Rentals</SectionTitle>
+        <SectionTitle>{t("activeRentals")}</SectionTitle>
         <SimpleTable
           rows={activeRentals}
           getRowKey={(row) => row.id}
-          emptyMessage="No active rentals."
+          emptyMessage={t("activeRentalsEmpty")}
           columns={[
             {
               key: "number",
-              header: "Rental No.",
+              header: t("columns.rentalNumber"),
               cell: (row) => (
                 <Link
                   href={`/purchasing/rentals/${row.id}`}
@@ -431,19 +437,19 @@ export function PurchasingOverviewSection() {
             },
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
             },
-            { key: "event", header: "Event", cell: (row) => row.eventId },
+            { key: "event", header: t("columns.event"), cell: (row) => row.eventId },
             {
               key: "period",
-              header: "Period",
+              header: t("columns.period"),
               cell: (row) =>
                 `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
             },
             {
               key: "deposit",
-              header: "Deposit",
+              header: t("columns.deposit"),
               cell: (row) => formatIDR(row.deposit),
               className: "text-right tabular-nums",
             },
@@ -455,6 +461,8 @@ export function PurchasingOverviewSection() {
 }
 
 export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
+  const t = useTranslations("purchasing.orderDetail")
+  const poTypeLabel = usePoTypeLabel()
   const receipts = useReceipts()
   const vendorBills = useVendorBills()
   const events = useEvents()
@@ -483,13 +491,13 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
                 icon: CalendarDays,
                 children: (
                   <>
-                    Ordered on{" "}
+                    {t("orderedOnPrefix")}{" "}
                     <span className="font-medium text-foreground">
                       {formatDate(order.date)}
                     </span>{" "}
-                    · Type{" "}
+                    · {t("typeLabel")}{" "}
                     <span className="font-medium text-foreground">
-                      {formatLabel(order.type)}
+                      {poTypeLabel(order.type)}
                     </span>
                   </>
                 ),
@@ -503,66 +511,66 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
             className={buttonVariants({ variant: "outline" })}
           >
             <ArrowLeft />
-            Return
+            {t("return")}
           </Link>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Total Orders"
+          title={t("totalOrders")}
           value={formatIDR(order.total)}
-          description={`${order.lines.length} baris`}
+          description={t("lineCount", { count: order.lines.length })}
           icon={ShoppingCart}
         />
         <StatCard
-          title="Received"
+          title={t("received")}
           value={
             relatedReceipts.length > 0
               ? formatIDR(
                   relatedReceipts.reduce((total, item) => total + item.total, 0)
                 )
-              : "None yet"
+              : t("receivedNone")
           }
-          description={`${relatedReceipts.length} receipt documents`}
+          description={t("receiptDocuments", { count: relatedReceipts.length })}
           icon={Receipt}
         />
         <StatCard
-          title="Billing Status"
+          title={t("billingStatus")}
           value={
             relatedBills.length === 0
-              ? "Not billed yet"
+              ? t("notBilledYet")
               : relatedBills.every((bill) => bill.status === "paid")
-                ? "Lunas"
-                : "Open"
+                ? t("paid")
+                : t("open")
           }
-          description={`${relatedBills.length} related vendor bills`}
+          description={t("relatedBills", { count: relatedBills.length })}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Baris Orders</SectionTitle>
+        <SectionTitle>{t("orderLines")}</SectionTitle>
         <SimpleTable
           rows={order.lines}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "description", header: "Description", cell: (row) => row.description },
+            { key: "description", header: t("columns.description"), cell: (row) => row.description },
             {
               key: "qty",
-              header: "Qty",
+              header: t("columns.qty"),
               cell: (row) => `${row.qty} ${row.unit}`,
               className: "text-right tabular-nums",
             },
             {
               key: "unitPrice",
-              header: "Unit Price",
+              header: t("columns.unitPrice"),
               cell: (row) => formatIDR(row.unitPrice),
               className: "text-right tabular-nums",
             },
             {
               key: "total",
-              header: "Total",
+              header: t("columns.total"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
@@ -571,28 +579,28 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Related Receipts</SectionTitle>
+        <SectionTitle>{t("relatedReceipts")}</SectionTitle>
         <SimpleTable
           rows={relatedReceipts}
           getRowKey={(row) => row.id}
-          emptyMessage="No receipts yet."
+          emptyMessage={t("receiptsEmpty")}
           columns={[
-            { key: "number", header: "Receipt No.", cell: (row) => row.number },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "number", header: t("columns.number"), cell: (row) => row.number },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "total",
-              header: "Total",
+              header: t("columns.total"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => <StatusBadge status={row.status} />,
             },
             {
               key: "invoice",
-              header: "Invoice No.",
+              header: t("columns.invoice"),
               cell: (row) => row.invoiceNumber ?? "-",
             },
           ]}
@@ -603,6 +611,8 @@ export function PurchaseOrderDetail({ order }: { order: PurchaseOrder }) {
 }
 
 export function RentalDetail({ order }: { order: RentalOrder }) {
+  const t = useTranslations("purchasing.rentalDetail")
+  const conditionLabel = useConditionLabel()
   const events = useEvents()
   const vendorDeposits = useVendorDeposits()
   const vendors = useVendors()
@@ -625,7 +635,7 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
                 icon: CalendarDays,
                 children: (
                   <>
-                    Rental period{" "}
+                    {t("rentalPeriodPrefix")}{" "}
                     <span className="font-medium text-foreground">
                       {formatDate(order.startDate)} – {formatDate(order.endDate)}
                     </span>
@@ -642,25 +652,25 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
             className={buttonVariants({ variant: "outline" })}
           >
             <ArrowLeft />
-            Return
+            {t("return")}
           </Link>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Rental Period"
+          title={t("periodTitle")}
           value={`${formatDate(order.startDate)} – ${formatDate(order.endDate)}`}
           icon={Truck}
         />
         <StatCard
-          title="Total Rental"
+          title={t("totalRental")}
           value={formatIDR(order.total)}
-          description={`${order.lines.length} item`}
+          description={t("itemCount", { count: order.lines.length })}
           icon={Wallet}
         />
         <StatCard
-          title="Vendor Deposits"
+          title={t("vendorDeposits")}
           value={formatIDR(order.deposit)}
           description={
             <StatusBadge
@@ -672,27 +682,27 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Rental Items</SectionTitle>
+        <SectionTitle>{t("rentalItems")}</SectionTitle>
         <SimpleTable
           rows={order.lines}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "description", header: "Description", cell: (row) => row.description },
+            { key: "description", header: t("columns.description"), cell: (row) => row.description },
             {
               key: "qty",
-              header: "Qty",
+              header: t("columns.qty"),
               cell: (row) => `${row.qty} ${row.unit}`,
               className: "text-right tabular-nums",
             },
             {
               key: "unitPrice",
-              header: "Unit Price",
+              header: t("columns.unitPrice"),
               cell: (row) => formatIDR(row.unitPrice),
               className: "text-right tabular-nums",
             },
             {
               key: "total",
-              header: "Total",
+              header: t("columns.total"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
@@ -702,11 +712,16 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
 
       <Alert variant="info">
         <Info />
-        <AlertTitle>Return Condition</AlertTitle>
+        <AlertTitle>{t("returnConditionTitle")}</AlertTitle>
         <AlertDescription>
           {order.returnCondition
-            ? `Return condition: ${order.returnCondition}${order.returnDate ? ` pada ${formatDate(order.returnDate)}` : ""}${order.depositDeduction ? ` · potongan deposit ${formatIDR(order.depositDeduction)}` : ""}. ${order.returnNotes ?? ""}`
-            : "Items have not been returned yet. Record the return, condition, and deposit settlement when they come back."}
+            ? t("returnCondition", {
+                condition: conditionLabel(order.returnCondition),
+                date: order.returnDate ? t("returnDate", { date: formatDate(order.returnDate) }) : "",
+                deduction: order.depositDeduction ? t("deduction", { amount: formatIDR(order.depositDeduction) }) : "",
+                notes: order.returnNotes ?? "",
+              })
+            : t("notReturned")}
         </AlertDescription>
       </Alert>
     </div>
@@ -714,6 +729,9 @@ export function RentalDetail({ order }: { order: RentalOrder }) {
 }
 
 export function VendorDetail({ vendor }: { vendor: Vendor }) {
+  const t = useTranslations("purchasing.vendorDetail")
+  const vendorCategoryLabel = useVendorCategoryLabel()
+  const poTypeLabel = usePoTypeLabel()
   const purchaseOrders = usePurchaseOrders()
   const receipts = useReceipts()
   const rentalOrders = useRentalOrders()
@@ -748,7 +766,7 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
                 icon: MapPin,
                 children: (
                 <>
-                  {formatLabel(vendor.category)} · {vendor.address}
+                  {vendorCategoryLabel(vendor.category)} · {vendor.address}
                 </>
               ),
               },
@@ -760,32 +778,32 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowLeft />
-          Return
+          {t("return")}
         </Link>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard title="Orders" value={orders.length} icon={ShoppingCart} />
-        <StatCard title="Receipts" value={vendorReceipts.length} icon={Receipt} />
-        <StatCard title="Rental" value={rentals.length} icon={Truck} />
+        <StatCard title={t("statOrders")} value={orders.length} icon={ShoppingCart} />
+        <StatCard title={t("statReceipts")} value={vendorReceipts.length} icon={Receipt} />
+        <StatCard title={t("statRental")} value={rentals.length} icon={Truck} />
         <StatCard
-          title="Open Payables"
+          title={t("openPayables")}
           value={formatIDR(outstanding)}
-          description={`${deposits.length} vendor deposits`}
+          description={t("vendorDeposits", { count: deposits.length })}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Purchase Orders</SectionTitle>
+        <SectionTitle>{t("purchaseOrders")}</SectionTitle>
         <SimpleTable
           rows={orders}
           getRowKey={(row) => row.id}
-          emptyMessage="No orders yet."
+          emptyMessage={t("ordersEmpty")}
           columns={[
             {
               key: "number",
-              header: "PO Number",
+              header: t("columns.poNumber"),
               cell: (row) => (
                 <Link
                   href={`/purchasing/orders/${row.id}`}
@@ -795,29 +813,29 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
                 </Link>
               ),
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
-            { key: "type", header: "Type", cell: (row) => row.type },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
+            { key: "type", header: t("columns.type"), cell: (row) => poTypeLabel(row.type) },
             {
               key: "total",
-              header: "Total",
+              header: t("columns.total"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
-            { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            { key: "status", header: t("columns.status"), cell: (row) => <StatusBadge status={row.status} /> },
           ]}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Rental</SectionTitle>
+        <SectionTitle>{t("rental")}</SectionTitle>
         <SimpleTable
           rows={rentals}
           getRowKey={(row) => row.id}
-          emptyMessage="No rentals yet."
+          emptyMessage={t("rentalsEmpty")}
           columns={[
             {
               key: "number",
-              header: "Rental No.",
+              header: t("columns.rentalNumber"),
               cell: (row) => (
                 <Link
                   href={`/purchasing/rentals/${row.id}`}
@@ -827,40 +845,40 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
                 </Link>
               ),
             },
-            { key: "event", header: "Event", cell: (row) => row.eventId },
+            { key: "event", header: t("columns.event"), cell: (row) => row.eventId },
             {
               key: "total",
-              header: "Total",
+              header: t("columns.total"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
-            { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            { key: "status", header: t("columns.status"), cell: (row) => <StatusBadge status={row.status} /> },
           ]}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Vendor Bills</SectionTitle>
+        <SectionTitle>{t("vendorBills")}</SectionTitle>
         <SimpleTable
           rows={bills}
           getRowKey={(row) => row.id}
-          emptyMessage="No bills yet."
+          emptyMessage={t("billsEmpty")}
           columns={[
-            { key: "number", header: "Bill No.", cell: (row) => row.number },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "number", header: t("columns.billNumber"), cell: (row) => row.number },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "paid",
-              header: "Paid",
+              header: t("columns.paid"),
               cell: (row) => formatIDR(row.paidAmount),
               className: "text-right tabular-nums",
             },
-            { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            { key: "status", header: t("columns.status"), cell: (row) => <StatusBadge status={row.status} /> },
           ]}
         />
       </div>

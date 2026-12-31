@@ -3,6 +3,7 @@
 import { useDb } from "@/lib/convex-data"
 import * as React from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import {
   ArrowDown,
   ArrowUp,
@@ -33,14 +34,6 @@ const statusStyles: Record<CashTransaction["status"], string> = {
   reversed: "bg-red-500",
 }
 
-const typeLabels: Record<CashTransaction["type"], string> = {
-  receipt: "Pemasukan",
-  payment: "Pengeluaran",
-  transfer: "Transfer",
-  capital: "Capital Contribution",
-  dividend: "Dividend",
-}
-
 function useFinanceListData() {
   const db = useDb()
   const getCashAccountById = (id: string) => db.cashAccounts.find((account) => account.id === id)
@@ -59,6 +52,9 @@ export type FinanceListProps = {
 
 export function FinanceList({ readOnly = false, period }: FinanceListProps) {
   const { cashTransactions, events, getCashAccountById } = useFinanceListData()
+  const t = useTranslations("dashboard.financeList")
+  const tCommon = useTranslations("common")
+  const tType = useTranslations("common.txType")
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
   const items = cashTransactions
     // Tampilkan transaksi Posted dan Reversed agar status pembalikan terlihat
@@ -74,7 +70,9 @@ export function FinanceList({ readOnly = false, period }: FinanceListProps) {
   if (items.length === 0) {
     return (
       <p className="rounded-lg border px-3 py-6 text-center text-sm text-muted-foreground">
-        Belum ada transaksi kas pada {period ? formatPeriod(period) : "periode ini"}.
+        {t("empty", {
+          period: period ? formatPeriod(period) : tCommon("thisPeriod"),
+        })}
       </p>
     )
   }
@@ -96,7 +94,7 @@ export function FinanceList({ readOnly = false, period }: FinanceListProps) {
           >
             <div className="flex w-10 shrink-0 items-center py-2.5 pl-2">
               <Checkbox
-                aria-label="Select row"
+                aria-label={tCommon("selectRow")}
                 className="cursor-pointer align-middle"
                 checked={Boolean(selected[item.id])}
                 onCheckedChange={(checked) =>
@@ -134,7 +132,7 @@ export function FinanceList({ readOnly = false, period }: FinanceListProps) {
             <div className="hidden w-52 shrink-0 items-center gap-2 px-2 py-2.5 md:flex">
               <StatusBadge status={item.status} />
               <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                {typeLabels[item.type]}
+                {tType(item.type)}
               </span>
               {event && (
                 <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -169,7 +167,7 @@ export function FinanceList({ readOnly = false, period }: FinanceListProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Add action for ${item.description}`}
+                  aria-label={t("addActionAria", { description: item.description })}
                 >
                   <CirclePlus />
                 </Button>
@@ -177,7 +175,7 @@ export function FinanceList({ readOnly = false, period }: FinanceListProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Menu ${item.description}`}
+                aria-label={`${tCommon("menu")} ${item.description}`}
               >
                 <MoreVertical />
               </Button>

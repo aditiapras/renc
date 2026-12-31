@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import {
   createColumnHelper,
   type ColumnDef,
@@ -24,22 +25,11 @@ import {
   useJournalEntries,
 } from "@/lib/convex-data"
 import { cn } from "cn"
-import { formatLabel } from "@/lib/format"
-
-const typeLabels: Record<CashTransaction["type"], string> = {
-  receipt: "Pemasukan",
-  payment: "Pengeluaran",
-  transfer: "Transfer",
-  capital: "Capital Contribution",
-  dividend: "Dividend",
-}
-
-const statusLabels: Record<CashTransaction["status"], string> = {
-  posted: "Posted",
-  draft: "Draft",
-  needs_review: "Needs Review",
-  reversed: "Reversed",
-}
+import {
+  useJournalSourceLabel,
+  useStatusLabel,
+  useTxTypeLabel,
+} from "@/lib/i18n-labels"
 
 type TransactionRow = CashTransaction & {
   accountName: string
@@ -50,53 +40,64 @@ type TransactionRow = CashTransaction & {
 
 const txHelper = createColumnHelper<DataTableFeatures, TransactionRow>()
 
-const txColumns = txHelper.columns([
-  txHelper.accessor("date", {
-    header: "Date",
-    cell: (info) => formatDate(info.getValue()),
-  }),
-  txHelper.accessor("description", { header: "Description" }),
-  txHelper.accessor("counterparty", {
-    header: "Counterparty",
-    cell: (info) => info.getValue() ?? "-",
-  }),
-  txHelper.accessor("typeLabel", {
-    header: "Type",
-    cell: (info) => <Badge variant="secondary-indigo">{formatLabel(String(info.getValue()))}</Badge>,
-  }),
-  txHelper.accessor("accountName", { header: "Account" }),
-  txHelper.accessor("eventCode", { header: "Event" }),
-  txHelper.accessor("amount", {
-    header: "Amount",
-    cell: (info) => {
-      const row = info.row.original
-      const isIncome =
-        row.type === "receipt" || row.type === "capital"
-      return (
-        <span
-          className={cn(
-            "tabular-nums",
-            isIncome ? "text-emerald-600" : "text-red-600"
-          )}
-        >
-          {isIncome ? "+" : "-"}
-          {formatIDR(info.getValue())}
-        </span>
-      )
-    },
-    meta: { cellClassName: "text-right" },
-  }),
-  txHelper.accessor("statusLabel", {
-    header: "Status",
-    cell: (info) => <StatusBadge status={String(info.getValue())} />,
-  }),
-])
+function buildTxColumns(col: (key: string) => string) {
+  return txHelper.columns([
+    txHelper.accessor("date", {
+      header: col("date"),
+      cell: (info) => formatDate(info.getValue()),
+    }),
+    txHelper.accessor("description", { header: col("description") }),
+    txHelper.accessor("counterparty", {
+      header: col("counterparty"),
+      cell: (info) => info.getValue() ?? "-",
+    }),
+    txHelper.accessor("typeLabel", {
+      header: col("type"),
+      cell: (info) => <Badge variant="secondary-indigo">{String(info.getValue())}</Badge>,
+    }),
+    txHelper.accessor("accountName", { header: col("account") }),
+    txHelper.accessor("eventCode", { header: col("event") }),
+    txHelper.accessor("amount", {
+      header: col("amount"),
+      cell: (info) => {
+        const row = info.row.original
+        const isIncome =
+          row.type === "receipt" || row.type === "capital"
+        return (
+          <span
+            className={cn(
+              "tabular-nums",
+              isIncome ? "text-emerald-600" : "text-red-600"
+            )}
+          >
+            {isIncome ? "+" : "-"}
+            {formatIDR(info.getValue())}
+          </span>
+        )
+      },
+      meta: { cellClassName: "text-right" },
+    }),
+    txHelper.accessor("statusLabel", {
+      header: col("status"),
+      cell: (info) => <StatusBadge status={String(info.getValue())} />,
+    }),
+  ])
+}
 
 export function FinanceTransactionsTable() {
   const cashTransactions = useCashTransactions()
   const cashAccounts = useCashAccounts()
   // BETA-039: daftar transaksi mengikuti periode aktif di header (?period=).
   const { period } = useReportPeriod()
+  const t = useTranslations("finance.list.transactions")
+  const tColumns = useTranslations("finance.list.transactions.columns")
+  const tFilters = useTranslations("finance.list.transactions.filters")
+  const txTypeLabel = useTxTypeLabel()
+  const statusLabel = useStatusLabel()
+  const txColumns = React.useMemo(
+    () => buildTxColumns((key) => tColumns(key)),
+    [tColumns]
+  )
   const rows = React.useMemo<TransactionRow[]>(
     () =>
       cashTransactions
@@ -105,32 +106,37 @@ export function FinanceTransactionsTable() {
         ...transaction,
         accountName: cashAccounts.find((account) => account.id === transaction.accountId)?.name ?? transaction.accountId,
         eventCode: transaction.eventId ?? "-",
-        typeLabel: typeLabels[transaction.type],
-        statusLabel: statusLabels[transaction.status],
+        typeLabel: txTypeLabel(transaction.type),
+        statusLabel: statusLabel(transaction.status),
       })),
-    [cashTransactions, cashAccounts, period]
+    [cashTransactions, cashAccounts, period, txTypeLabel, statusLabel]
   )
   const filters = React.useMemo<DataTableFilter[]>(
     () => [
       {
         columnId: "typeLabel",
-        label: "Transaction Type",
-        options: Object.values(typeLabels).map((value) => ({ label: value, value })),
+        label: tFilters("type"),
+        options: ["receipt", "payment", "transfer", "capital", "dividend"].map(
+          (value) => ({ label: txTypeLabel(value), value: txTypeLabel(value) })
+        ),
       },
       {
         columnId: "accountName",
-        label: "Account",
+        label: tFilters("account"),
         options: Array.from(new Set(rows.map((row) => row.accountName))).map(
           (value) => ({ label: value, value })
         ),
       },
       {
         columnId: "statusLabel",
-        label: "Status",
-        options: Object.values(statusLabels).map((value) => ({ label: value, value })),
+        label: tFilters("status"),
+        options: ["posted", "draft", "needs_review", "reversed"].map((value) => ({
+          label: statusLabel(value),
+          value: statusLabel(value),
+        })),
       },
     ],
-    [rows]
+    [rows, tFilters, txTypeLabel, statusLabel]
   )
 
   return (
@@ -144,7 +150,7 @@ export function FinanceTransactionsTable() {
       }
       getRowId={(row) => row.id}
       enableGlobalSearch
-      searchPlaceholder="Search transactions, counterparties, references..."
+      searchPlaceholder={t("searchPlaceholder")}
       enableFilter
       filters={filters}
       enablePagination
@@ -166,57 +172,75 @@ type JournalRow = JournalEntry & {
 
 const journalHelper = createColumnHelper<DataTableFeatures, JournalRow>()
 
-const journalColumns = journalHelper.columns([
-  journalHelper.accessor("number", {
-    header: "Journal No.",
-    cell: (info) => (
-      <Link
-        href={`/finance/journals/${info.row.original.id}`}
-        className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-      >
-        {info.getValue()}
-      </Link>
-    ),
-  }),
-  journalHelper.accessor("date", {
-    header: "Date",
-    cell: (info) => formatDate(info.getValue()),
-  }),
-  journalHelper.accessor("period", { header: "Period" }),
-  journalHelper.accessor("description", { header: "Description" }),
-  journalHelper.accessor("sourceType", {
-    header: "Source",
-    cell: (info) => <Badge variant="secondary-indigo">{formatLabel(String(info.getValue()))}</Badge>,
-  }),
-  journalHelper.accessor("eventCode", { header: "Event" }),
-  journalHelper.accessor("totalDebit", {
-    header: "Total Debit",
-    cell: (info) => formatIDR(info.getValue()),
-    meta: { cellClassName: "text-right tabular-nums" },
-  }),
-  journalHelper.accessor("totalCredit", {
-    header: "Total Kredit",
-    cell: (info) => formatIDR(info.getValue()),
-    meta: { cellClassName: "text-right tabular-nums" },
-  }),
-  journalHelper.accessor("lineCount", {
-    header: "Baris",
-    cell: (info) => info.getValue(),
-    meta: { cellClassName: "text-right tabular-nums" },
-  }),
-  journalHelper.accessor("status", {
-    header: "Status",
-    cell: (info) => (
-      <StatusBadge dimension="posting" status={info.getValue()} />
-    ),
-  }),
-])
+function buildJournalColumns(
+  col: (key: string) => string,
+  journalSourceLabel: (value: string) => string
+) {
+  return journalHelper.columns([
+    journalHelper.accessor("number", {
+      header: col("number"),
+      cell: (info) => (
+        <Link
+          href={`/finance/journals/${info.row.original.id}`}
+          className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+        >
+          {info.getValue()}
+        </Link>
+      ),
+    }),
+    journalHelper.accessor("date", {
+      header: col("date"),
+      cell: (info) => formatDate(info.getValue()),
+    }),
+    journalHelper.accessor("period", { header: col("period") }),
+    journalHelper.accessor("description", { header: col("description") }),
+    journalHelper.accessor("sourceType", {
+      header: col("source"),
+      cell: (info) => (
+        <Badge variant="secondary-indigo">
+          {journalSourceLabel(String(info.getValue()))}
+        </Badge>
+      ),
+    }),
+    journalHelper.accessor("eventCode", { header: col("event") }),
+    journalHelper.accessor("totalDebit", {
+      header: col("totalDebit"),
+      cell: (info) => formatIDR(info.getValue()),
+      meta: { cellClassName: "text-right tabular-nums" },
+    }),
+    journalHelper.accessor("totalCredit", {
+      header: col("totalCredit"),
+      cell: (info) => formatIDR(info.getValue()),
+      meta: { cellClassName: "text-right tabular-nums" },
+    }),
+    journalHelper.accessor("lineCount", {
+      header: col("lineCount"),
+      cell: (info) => info.getValue(),
+      meta: { cellClassName: "text-right tabular-nums" },
+    }),
+    journalHelper.accessor("status", {
+      header: col("status"),
+      cell: (info) => (
+        <StatusBadge dimension="posting" status={info.getValue()} />
+      ),
+    }),
+  ])
+}
 
 export function JournalsTable() {
   const journalEntries = useJournalEntries()
   const events = useEvents()
   // BETA-039: daftar jurnal mengikuti periode aktif di header (?period=).
   const { period } = useReportPeriod()
+  const t = useTranslations("finance.list.journals")
+  const tColumns = useTranslations("finance.list.journals.columns")
+  const tFilters = useTranslations("finance.list.journals.filters")
+  const statusLabel = useStatusLabel()
+  const journalSourceLabel = useJournalSourceLabel()
+  const journalColumns = React.useMemo(
+    () => buildJournalColumns((key) => tColumns(key), journalSourceLabel),
+    [tColumns, journalSourceLabel]
+  )
   // Satu sumber: jurnal manual + jurnal otomatis sudah ditulis derive.sync di server.
   const effectiveEntries = journalEntries
   const periodEntries = React.useMemo(
@@ -254,7 +278,7 @@ export function JournalsTable() {
     () => [
       {
         columnId: "period",
-        label: "Periods",
+        label: tFilters("period"),
         // Opsi dibatasi periode header agar dropdown tidak bertentangan dengan daftar.
         options: Array.from(new Set(periodEntries.map((journal) => journal.period))).map(
           (value) => ({ label: value, value })
@@ -262,29 +286,33 @@ export function JournalsTable() {
       },
       {
         columnId: "status",
-        label: "Posting Status",
+        label: tFilters("status"),
         options: ["Draft", "Approved", "Posted", "Reversed"].map((value) => ({
-          label: value,
+          label: statusLabel(value),
           value,
         })),
       },
     ],
-    [periodEntries]
+    [periodEntries, tFilters, statusLabel]
   )
 
   return (
     <div className="flex flex-col gap-2">
       {rows.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          {rows.length} entri jurnal · Total debit {formatIDR(totals.debit)} · Total kredit{" "}
-          {formatIDR(totals.credit)}{" "}
-          {totals.debit === totals.credit ? "(seimbang)" : "(tidak seimbang)"}
+          {t("summary", {
+            count: rows.length,
+            debit: formatIDR(totals.debit),
+            credit: formatIDR(totals.credit),
+            status:
+              totals.debit === totals.credit ? t("balanced") : t("unbalanced"),
+          })}
         </p>
       )}
       <DataTable
         queryKey="finance-journals"
         data={rows}
-        emptyMessage="Belum ada entri jurnal. Transaksi kas, pembayaran, dan penyelesaian jasa akan membuat jurnal otomatis."
+        emptyMessage={t("empty")}
         columns={
           journalColumns as Array<
             ColumnDef<DataTableFeatures, JournalRow, unknown>
@@ -292,7 +320,7 @@ export function JournalsTable() {
         }
         getRowId={(row) => row.id}
         enableGlobalSearch
-        searchPlaceholder="Search journals, descriptions, events..."
+        searchPlaceholder={t("searchPlaceholder")}
         enableFilter
         filters={filters}
         enablePagination

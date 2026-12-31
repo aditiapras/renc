@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import {
   ArrowLeft,
   Boxes,
@@ -44,7 +45,12 @@ import {
   useRecoveryTargets,
 } from "@/lib/convex-data"
 import type { AssetRecord } from "@/lib/dummy-data/types"
-import { formatLabel, formatDate, formatIDR, formatPeriod } from "@/lib/format"
+import { formatDate, formatIDR, formatPeriod } from "@/lib/format"
+import {
+  useAssetClassLabel,
+  useAssetTrackingLabel,
+  useStatusLabel,
+} from "@/lib/i18n-labels"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import { StatusBadge } from "@/components/common/status-badge"
 
@@ -80,6 +86,7 @@ function useAssetData() {
 }
 
 export function AssetReservationsSection() {
+  const t = useTranslations("assets.reservations")
   const { assetUsages, assetName, eventCode } = useAssetData()
   const conflicts = assetUsages.filter((item) => item.status === "conflict")
 
@@ -88,7 +95,7 @@ export function AssetReservationsSection() {
       {conflicts.length > 0 && (
         <Alert variant="destructive">
           <TriangleAlert />
-          <AlertTitle>Reservation Schedule Conflict Warning</AlertTitle>
+          <AlertTitle>{t("conflictTitle")}</AlertTitle>
           <AlertDescription>
             {conflicts.map((item) => item.notes).join(" ")}
           </AlertDescription>
@@ -96,19 +103,19 @@ export function AssetReservationsSection() {
       )}
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Asset Reservation & Usage</SectionTitle>
+        <SectionTitle>{t("tableTitle")}</SectionTitle>
         <SimpleTable
           rows={assetUsages}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "asset",
-              header: "Assets",
+              header: t("columns.asset"),
               cell: (row) => assetName(row.assetId),
             },
             {
               key: "event",
-              header: "Event",
+              header: t("columns.event"),
               cell: (row) => (
                 <Link
                   href={`/events/${row.eventId}`}
@@ -120,7 +127,7 @@ export function AssetReservationsSection() {
             },
             {
               key: "plan",
-              header: "Rencana",
+              header: t("columns.plan"),
               cell: (row) =>
                 row.startDate && row.endDate
                   ? `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`
@@ -128,28 +135,28 @@ export function AssetReservationsSection() {
             },
             {
               key: "out",
-              header: "Keluar (aktual)",
+              header: t("columns.out"),
               cell: (row) => (row.outDate ? formatDate(row.outDate) : "-"),
             },
             {
               key: "return",
-              header: "Kembali (aktual)",
-              cell: (row) => (row.returnDate ? formatDate(row.returnDate) : "Belum kembali"),
+              header: t("columns.back"),
+              cell: (row) => (row.returnDate ? formatDate(row.returnDate) : t("columns.notReturned")),
             },
             {
               key: "qty",
-              header: "Qty",
+              header: t("columns.qty"),
               cell: (row) => row.qty,
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => <StatusBadge status={row.status ?? "reserved"} />,
             },
             {
               key: "condition",
-              header: "Kondisi",
+              header: t("columns.condition"),
               cell: (row) =>
                 row.conditionOnReturn ? (
                   <StatusBadge status={row.conditionOnReturn} />
@@ -165,6 +172,8 @@ export function AssetReservationsSection() {
 }
 
 export function AssetMaintenanceSection() {
+  const t = useTranslations("assets.maintenance")
+  const statusLabel = useStatusLabel()
   const { maintenanceJobs, assetName, eventCode } = useAssetData()
   const totalCost = maintenanceJobs.reduce((total, job) => total + job.cost, 0)
 
@@ -172,25 +181,27 @@ export function AssetMaintenanceSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Total Jobs"
+          title={t("totalJobs")}
           value={maintenanceJobs.length}
-          description={`${maintenanceJobs.filter((job) => job.status === "planned").length} terjadwal`}
+          description={t("plannedCount", {
+            count: maintenanceJobs.filter((job) => job.status === "planned").length,
+          })}
           icon={Wrench}
         />
         <StatCard
-          title="Total Maintenance Cost"
+          title={t("totalCost")}
           value={formatIDR(totalCost)}
-          description="Separate from depreciation and cost recovery"
+          description={t("costDescription")}
           icon={Wallet}
         />
         <StatCard
-          title="Event-Related Cost"
+          title={t("eventCost")}
           value={formatIDR(
             maintenanceJobs
               .filter((job) => job.eventId)
               .reduce((total, job) => total + job.cost, 0)
           )}
-          description="Attributable to events"
+          description={t("eventCostDescription")}
           icon={CalendarCheck}
         />
       </div>
@@ -199,28 +210,28 @@ export function AssetMaintenanceSection() {
         rows={maintenanceJobs}
         getRowKey={(row) => row.id}
         columns={[
-          { key: "asset", header: "Assets", cell: (row) => assetName(row.assetId) },
-          { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+          { key: "asset", header: t("columns.asset"), cell: (row) => assetName(row.assetId) },
+          { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
           {
             key: "type",
-            header: "Type",
-            cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
+            header: t("columns.type"),
+            cell: (row) => <Badge variant="secondary-indigo">{statusLabel(row.type)}</Badge>,
           },
-          { key: "description", header: "Description", cell: (row) => row.description },
+          { key: "description", header: t("columns.description"), cell: (row) => row.description },
           {
             key: "event",
-            header: "Event",
+            header: t("columns.event"),
             cell: (row) => (row.eventId ? eventCode(row.eventId) : "-"),
           },
           {
             key: "cost",
-            header: "Cost",
+            header: t("columns.cost"),
             cell: (row) => formatIDR(row.cost),
             className: "text-right tabular-nums",
           },
           {
             key: "status",
-            header: "Status",
+            header: t("columns.status"),
             cell: (row) => <StatusBadge status={row.status} />,
           },
         ]}
@@ -230,6 +241,7 @@ export function AssetMaintenanceSection() {
 }
 
 export function AssetDepreciationSection() {
+  const t = useTranslations("assets.depreciation")
   const { depreciationEntries, assetName } = useAssetData()
   const { period } = useReportPeriod()
   const periodEntries = depreciationEntries.filter((entry) => entry.period === period)
@@ -239,35 +251,32 @@ export function AssetDepreciationSection() {
     <div className="flex flex-col gap-4">
       <Alert variant="info">
         <Info />
-        <AlertTitle>Depreciation Policy</AlertTitle>
-        <AlertDescription>
-          Monthly straight-line depreciation is recorded as a business period expense
-          and is not allocated to event COGS in the initial release.
-        </AlertDescription>
+        <AlertTitle>{t("policyTitle")}</AlertTitle>
+        <AlertDescription>{t("policyDescription")}</AlertDescription>
       </Alert>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Total Period Depreciation"
+          title={t("totalPeriod")}
           value={formatIDR(total)}
           description={formatPeriod(period)}
           icon={Coins}
         />
         <StatCard
-          title="Depreciated Assets"
+          title={t("depreciatedAssets")}
           value={periodEntries.length}
-          description={`Aktif · ${formatPeriod(period)}`}
+          description={t("depreciatedAssetsDescription", { period: formatPeriod(period) })}
           icon={Boxes}
         />
         <StatCard
-          title="Ending Book Value"
+          title={t("endingBook")}
           value={formatIDR(
             periodEntries.reduce(
               (sum, entry) => sum + entry.bookValueAfter,
               0
             )
           )}
-          description={`Setelah penyusutan ${formatPeriod(period)}`}
+          description={t("endingBookDescription", { period: formatPeriod(period) })}
           icon={Wallet}
         />
       </div>
@@ -275,31 +284,31 @@ export function AssetDepreciationSection() {
       <SimpleTable
         rows={periodEntries}
         getRowKey={(row) => row.id}
-        emptyMessage={`Belum ada entri penyusutan untuk ${formatPeriod(period)}.`}
+        emptyMessage={t("empty", { period: formatPeriod(period) })}
         columns={[
-          { key: "asset", header: "Assets", cell: (row) => assetName(row.assetId) },
-          { key: "period", header: "Period", cell: (row) => formatPeriod(row.period) },
+          { key: "asset", header: t("columns.asset"), cell: (row) => assetName(row.assetId) },
+          { key: "period", header: t("columns.period"), cell: (row) => formatPeriod(row.period) },
           {
             key: "amount",
-            header: "Period Expense",
+            header: t("columns.amount"),
             cell: (row) => formatIDR(row.amount),
             className: "text-right tabular-nums",
           },
           {
             key: "accumulated",
-            header: "Accumulated",
+            header: t("columns.accumulated"),
             cell: (row) => formatIDR(row.accumulatedAfter),
             className: "text-right tabular-nums",
           },
           {
             key: "book",
-            header: "Book Value",
+            header: t("columns.book"),
             cell: (row) => formatIDR(row.bookValueAfter),
             className: "text-right tabular-nums",
           },
           {
             key: "notes",
-            header: "Catatan",
+            header: t("columns.notes"),
             cell: (row) => row.notes || <span className="text-muted-foreground">-</span>,
           },
         ]}
@@ -309,17 +318,14 @@ export function AssetDepreciationSection() {
 }
 
 export function AssetCostRecoverySection() {
+  const t = useTranslations("assets.recovery")
   const { recoveryTargets, assets, getLocationById } = useAssetData()
   return (
     <div className="flex flex-col gap-4">
       <Alert variant="info">
         <Info />
-        <AlertTitle>Indikator manajemen</AlertTitle>
-        <AlertDescription>
-          Cost recovery is an internal payback and pricing indicator only. These numbers
-          do not enter COGS, journals, or the income statement. After the target
-          reaches 100%, the remaining target becomes Rp0.
-        </AlertDescription>
+        <AlertTitle>{t("alertTitle")}</AlertTitle>
+        <AlertDescription>{t("alertDescription")}</AlertDescription>
       </Alert>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -337,7 +343,7 @@ export function AssetCostRecoverySection() {
                     {asset?.name ?? target.assetId}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {asset?.code ?? target.assetId} · {asset?.category ?? "Assets"}
+                    {asset?.code ?? target.assetId} · {asset?.category ?? t("assetFallback")}
                   </p>
                 </div>
                 {achieved ? (
@@ -348,11 +354,7 @@ export function AssetCostRecoverySection() {
               </div>
 
               <p className="mt-3 text-sm text-muted-foreground">
-                Internal payback target from asset usage. Internal rate{" "}
-                <span className="font-medium text-foreground">
-                  {formatIDR(target.tariffPerUse)}
-                </span>{" "}
-                per use.
+                {t("paybackText", { tariff: formatIDR(target.tariffPerUse) })}
               </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -360,13 +362,13 @@ export function AssetCostRecoverySection() {
                   variant={achieved ? "secondary-emerald" : "secondary-amber"}
                   icon={achieved ? <Trophy /> : <Target />}
                 >
-                  {achieved ? "Target Achieved" : "In Progress"}
+                  {achieved ? t("targetAchieved") : t("inProgress")}
                 </Badge>
                 <Badge variant="secondary-indigo" icon={<MapPin />}>
                   {getLocationById(asset?.locationId ?? "")?.name ?? "-"}
                 </Badge>
                 <Badge variant="outline-slate">
-                  {target.actualUses} / {target.targetUses} uses
+                  {t("uses", { actual: target.actualUses, target: target.targetUses })}
                 </Badge>
               </div>
 
@@ -374,7 +376,7 @@ export function AssetCostRecoverySection() {
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                     <Target className="size-4" />
-                    Progress recovery
+                    {t("progressRecovery")}
                   </span>
                   <span className="font-medium tabular-nums">
                     {target.progressPercent}%
@@ -384,25 +386,25 @@ export function AssetCostRecoverySection() {
 
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
                   <div>
-                    <p className="text-muted-foreground">Target</p>
+                    <p className="text-muted-foreground">{t("target")}</p>
                     <p className="mt-0.5 font-medium tabular-nums">
                       {formatIDR(target.targetAmount)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Akumulasi</p>
+                    <p className="text-muted-foreground">{t("accumulated")}</p>
                     <p className="mt-0.5 font-medium tabular-nums">
                       {formatIDR(target.accumulatedRecovery)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Remaining Target</p>
+                    <p className="text-muted-foreground">{t("remainingTarget")}</p>
                     <p className="mt-0.5 font-medium tabular-nums">
                       {formatIDR(target.remaining)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Usage</p>
+                    <p className="text-muted-foreground">{t("usage")}</p>
                     <p className="mt-0.5 font-medium tabular-nums">
                       {target.actualUses} / {target.targetUses}
                     </p>
@@ -418,6 +420,10 @@ export function AssetCostRecoverySection() {
 }
 
 export function AssetDetailView({ asset }: { asset: AssetRecord }) {
+  const t = useTranslations("assets.detail")
+  const statusLabel = useStatusLabel()
+  const assetClassLabel = useAssetClassLabel()
+  const assetTrackingLabel = useAssetTrackingLabel()
   const { assetUsages, maintenanceJobs, recoveryTargets, getLocationById, assetName, eventCode } = useAssetData()
   const usages = assetUsages.filter((usage) => usage.assetId === asset.id)
   const jobs = maintenanceJobs.filter((job) => job.assetId === asset.id)
@@ -427,29 +433,29 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Acquisition Cost"
+          title={t("acquisitionCost")}
           value={formatIDR(asset.acquisitionCost)}
           description={formatDate(asset.acquisitionDate)}
           icon={Wallet}
         />
         <StatCard
-          title="Accumulated Depreciation"
+          title={t("accumulatedDepreciation")}
           value={formatIDR(asset.accumulatedDepreciation)}
           description={
             asset.class === "fixed_asset"
-              ? `${formatIDR(asset.monthlyDepreciation)} / month`
-              : "Not depreciated"
+              ? `${formatIDR(asset.monthlyDepreciation)} ${t("perMonth")}`
+              : t("notDepreciated")
           }
           icon={Coins}
         />
         <StatCard
-          title="Book Value"
+          title={t("bookValue")}
           value={formatIDR(asset.bookValue)}
-          description={asset.class === "fixed_asset" ? "Fixed asset" : "Operational item"}
+          description={asset.class === "fixed_asset" ? t("fixedAsset") : t("operationalItem")}
           icon={Boxes}
         />
         <StatCard
-          title="Kondisi & Lokasi"
+          title={t("conditionAndLocation")}
           value={<StatusBadge status={asset.condition} />}
           description={getLocationById(asset.locationId)?.name ?? asset.locationId}
           icon={TriangleAlert}
@@ -463,37 +469,35 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
             code: asset.code,
             name: asset.name,
             category: asset.category,
-            classLabel:
-              asset.class === "fixed_asset" ? "Fixed Asset" : "Operational",
-            trackingLabel:
-              asset.tracking === "unit" ? "Serial Unit" : "Group/Lot",
+            classLabel: assetClassLabel(asset.class),
+            trackingLabel: assetTrackingLabel(asset.tracking),
             lot: asset.lot ?? "-",
             qty: `${asset.quantity} ${asset.unit}`,
             usefulLife:
               asset.usefulLifeMonths > 0
-                ? `${asset.usefulLifeMonths} months`
+                ? t("months", { count: asset.usefulLifeMonths })
                 : "-",
             residual: formatIDR(asset.residualValue),
           },
         ]}
         getRowKey={(row) => row.id}
         columns={[
-          { key: "code", header: "Code", cell: (row) => row.code },
-          { key: "name", header: "Name", cell: (row) => row.name },
-          { key: "category", header: "Category", cell: (row) => row.category },
-          { key: "class", header: "Class", cell: (row) => row.classLabel },
-          { key: "tracking", header: "Tracking", cell: (row) => row.trackingLabel },
-          { key: "lot", header: "Lot", cell: (row) => row.lot },
+          { key: "code", header: t("columns.code"), cell: (row) => row.code },
+          { key: "name", header: t("columns.name"), cell: (row) => row.name },
+          { key: "category", header: t("columns.category"), cell: (row) => row.category },
+          { key: "class", header: t("columns.class"), cell: (row) => row.classLabel },
+          { key: "tracking", header: t("columns.tracking"), cell: (row) => row.trackingLabel },
+          { key: "lot", header: t("columns.lot"), cell: (row) => row.lot },
           {
             key: "qty",
-            header: "Qty",
+            header: t("columns.qty"),
             cell: (row) => row.qty,
             className: "text-right tabular-nums",
           },
-          { key: "life", header: "Useful Life", cell: (row) => row.usefulLife },
+          { key: "life", header: t("columns.usefulLife"), cell: (row) => row.usefulLife },
           {
             key: "residual",
-            header: "Residual Value",
+            header: t("columns.residual"),
             cell: (row) => row.residual,
             className: "text-right tabular-nums",
           },
@@ -502,16 +506,16 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
 
       {asset.serialUnits && asset.serialUnits.length > 0 && (
         <div className="flex flex-col gap-2">
-          <SectionTitle>Serial Unit</SectionTitle>
+          <SectionTitle>{t("serialUnit")}</SectionTitle>
           <SimpleTable
             rows={asset.serialUnits}
             getRowKey={(row) => row.serial}
             columns={[
-              { key: "serial", header: "Serial", cell: (row) => row.serial },
-              { key: "condition", header: "Condition", cell: (row) => <StatusBadge status={row.condition} /> },
+              { key: "serial", header: t("columns.serial"), cell: (row) => row.serial },
+              { key: "condition", header: t("columns.condition"), cell: (row) => <StatusBadge status={row.condition} /> },
               {
                 key: "location",
-                header: "Location",
+                header: t("columns.location"),
                 cell: (row) =>
                   getLocationById(row.locationId)?.name ?? row.locationId,
               },
@@ -523,9 +527,12 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
       {recovery && (
         <div className="rounded-xl border p-4">
           <div className="flex items-center justify-between gap-2">
-            <SectionTitle>Cost Recovery</SectionTitle>
+            <SectionTitle>{t("costRecovery")}</SectionTitle>
             <Badge variant={recovery.status === "achieved" ? "secondary-emerald" : "outline-amber"}>
-              {recovery.progressPercent}% · remaining {formatIDR(recovery.remaining)}
+              {t("remainingBadge", {
+                progress: recovery.progressPercent,
+                remaining: formatIDR(recovery.remaining),
+              })}
             </Badge>
           </div>
           <Progress value={recovery.progressPercent} className="mt-3" />
@@ -537,29 +544,29 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
   const usageTab = (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Usage History</SectionTitle>
+        <SectionTitle>{t("usageHistory")}</SectionTitle>
         <SimpleTable
           rows={usages}
           getRowKey={(row) => row.id}
-          emptyMessage="No usage history yet."
+          emptyMessage={t("usageEmpty")}
           columns={[
-            { key: "event", header: "Event", cell: (row) => eventCode(row.eventId) },
-            { key: "out", header: "Sign out", cell: (row) => (row.outDate ? formatDate(row.outDate) : "-") },
+            { key: "event", header: t("columns.event"), cell: (row) => eventCode(row.eventId) },
+            { key: "out", header: t("signOut"), cell: (row) => (row.outDate ? formatDate(row.outDate) : "-") },
             {
               key: "return",
-              header: "Back",
+              header: t("back"),
               cell: (row) =>
-                row.returnDate ? formatDate(row.returnDate) : "Not returned yet",
+                row.returnDate ? formatDate(row.returnDate) : t("notReturned"),
             },
             {
               key: "qty",
-              header: "Qty",
+              header: t("columns.qty"),
               cell: (row) => row.qty,
               className: "text-right tabular-nums",
             },
             {
               key: "condition",
-              header: "Return Condition",
+              header: t("returnCondition"),
               cell: (row) =>
                 row.conditionOnReturn ? (
                   <StatusBadge status={row.conditionOnReturn} />
@@ -577,33 +584,33 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
   const maintenanceTab = (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Maintenance History</SectionTitle>
+        <SectionTitle>{t("maintenanceHistory")}</SectionTitle>
         <SimpleTable
           rows={jobs}
           getRowKey={(row) => row.id}
-          emptyMessage="No maintenance jobs yet."
+          emptyMessage={t("maintenanceEmpty")}
           columns={[
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "type",
-              header: "Type",
-              cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
+              header: t("columns.type"),
+              cell: (row) => <Badge variant="secondary-indigo">{statusLabel(row.type)}</Badge>,
             },
-            { key: "description", header: "Description", cell: (row) => row.description },
+            { key: "description", header: t("columns.description"), cell: (row) => row.description },
             {
               key: "event",
-              header: "Event",
+              header: t("columns.event"),
               cell: (row) => (row.eventId ? eventCode(row.eventId) : "-"),
             },
             {
               key: "cost",
-              header: "Cost",
+              header: t("columns.cost"),
               cell: (row) => formatIDR(row.cost),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => <StatusBadge status={row.status} />,
             },
           ]}
@@ -622,7 +629,7 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowLeft />
-          Return
+          {t("return")}
         </Link>
       }
       headerExtra={
@@ -633,11 +640,11 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
               icon: CalendarDays,
               children: (
                 <>
-                  Acquired{" "}
+                  {t("acquired")}{" "}
                   <span className="font-medium text-foreground">
                     {formatDate(asset.acquisitionDate)}
                   </span>{" "}
-                  · Qty{" "}
+                  · {t("qty")}{" "}
                   <span className="font-medium text-foreground">
                     {asset.quantity} {asset.unit}
                   </span>
@@ -647,7 +654,7 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
             {
               key: "labels",
               icon: Tag,
-              label: "Condition",
+              label: t("condition"),
               children: <StatusBadge status={asset.condition} />,
             },
           ]}
@@ -656,7 +663,7 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
       tabs={[
         {
           value: "overview",
-          label: "Overview",
+          label: t("tabs.overview"),
           content: overviewTab,
           action: (
             <AssetFormSheet
@@ -664,7 +671,7 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
               trigger={
                 <Button variant="outline">
                   <Pencil />
-                  Edit Assets
+                  {t("editAsset")}
                 </Button>
               }
               initialValues={{
@@ -690,15 +697,15 @@ export function AssetDetailView({ asset }: { asset: AssetRecord }) {
         },
         {
           value: "usage",
-          label: "Usage",
+          label: t("tabs.usage"),
           content: usageTab,
           action: <AssetUsageFormSheet />,
         },
         {
           value: "maintenance",
-          label: "Maintenance",
+          label: t("tabs.maintenance"),
           content: maintenanceTab,
-          action: <MaintenanceFormSheet defaultLabel="Add Maintenance" />,
+          action: <MaintenanceFormSheet defaultLabel={t("addMaintenance")} />,
         },
       ]}
     />

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { CalendarPlus, UserPlus } from "lucide-react"
 
 import { CreateCustomerDialogButton } from "@/components/forms/create-customer-dialog"
@@ -7,23 +8,24 @@ import { EventFormSheet } from "@/components/forms/forms"
 import { SectionAction } from "@/components/common/section-header"
 import { TabbedPage } from "@/components/common/tabbed-page"
 
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations("events.page")
   return (
     <CustomersProvider>
       <TabbedPage
-        title="Event"
-        description="Manage wedding and engagement events and customer master data."
+        title={t("title")}
+        description={t("description")}
         defaultTab="events"
         tabs={[
           {
             value: "events",
-            label: "All Events",
+            label: t("tabs.all"),
             content: <EventsTable />,
             action: (
             <EventFormSheet
               trigger={
                 <SectionAction icon={CalendarPlus}>
-                  Create Event
+                  {t("createEvent")}
                 </SectionAction>
               }
             />
@@ -31,13 +33,13 @@ export default function Page() {
           },
           {
             value: "customers",
-            label: "Customers",
+            label: t("tabs.customers"),
             content: <CustomersTable />,
             action: (
             <CreateCustomerDialogButton
               trigger={
                 <SectionAction icon={UserPlus}>
-                  Add Customer
+                  {t("addCustomer")}
                 </SectionAction>
               }
             />

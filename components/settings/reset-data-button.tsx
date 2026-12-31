@@ -1,24 +1,26 @@
 "use client"
 
 import { RotateCcw } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog"
 import { Button } from "@/components/ui/button"
 
 export function ResetDataButton() {
+  const t = useTranslations("settings.forms.reset")
   return (
     <ConfirmDeleteDialog
       trigger={
         <Button type="button" variant="outline">
           <RotateCcw />
-          Reset Data
+          {t("trigger")}
         </Button>
       }
-      title="Reset data tidak tersedia dari sini"
-      description="Data aplikasi sekarang tersimpan di backend Convex. Reset seluruh data tidak lagi dilakukan dari browser; gunakan dashboard Convex atau minta tim backend bila memang perlu mengosongkan data."
-      confirmLabel="Mengerti"
+      title={t("title")}
+      description={t("description")}
+      confirmLabel={t("confirm")}
       onConfirm={() => {
-        window.alert("Data tersimpan di Convex. Reset dari browser sudah dinonaktifkan.")
+        window.alert(t("alert"))
       }}
     />
   )

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { Download, Plus, Save, UserPlus } from "lucide-react"
 
 import {
@@ -18,23 +19,24 @@ import { TabbedPage } from "@/components/common/tabbed-page"
 import { ResetDataButton } from "@/components/settings/reset-data-button"
 import { AuditTrailExportButton } from "@/components/settings/audit-export-button"
 
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations("settings.page")
   return (
     <TabbedPage
-      title="Settings"
-      description="Business profile, active policies, users and roles, accounts and chart of accounts, master data, and audit trail."
+      title={t("title")}
+      description={t("description")}
       defaultTab="general"
       tabs={[
         {
           value: "general",
-          label: "General & Policies",
+          label: t("tabs.general"),
           content: <SettingsGeneralSection />,
           action: (
             <div className="flex items-center gap-2">
               <ResetDataButton />
               <BusinessSettingsSheet
                 trigger={
-                  <SectionAction icon={Save}>Save Policies</SectionAction>
+                  <SectionAction icon={Save}>{t("actions.savePolicies")}</SectionAction>
                 }
               />
             </div>
@@ -42,13 +44,13 @@ export default function Page() {
         },
         {
           value: "users",
-          label: "Users & Roles",
+          label: t("tabs.users"),
           content: <SettingsUsersSection />,
           action: (
             <UserFormDialog
               trigger={
                 <SectionAction icon={UserPlus}>
-                  Add User
+                  {t("actions.addUser")}
                 </SectionAction>
               }
             />
@@ -56,23 +58,23 @@ export default function Page() {
         },
         {
           value: "accounts",
-          label: "Accounts & Ledger",
+          label: t("tabs.accounts"),
           content: <SettingsAccountsSection />,
           action: (
             <AccountFormDialog
-              trigger={<SectionAction icon={Plus}>Add Account</SectionAction>}
+              trigger={<SectionAction icon={Plus}>{t("actions.addAccount")}</SectionAction>}
             />
           ),
         },
         {
           value: "master",
-          label: "Master Data",
+          label: t("tabs.master"),
           content: <SettingsMasterSection />,
           action: (
             <MasterDataSheet
               trigger={
                 <SectionAction icon={Plus}>
-                  Add Master Data
+                  {t("actions.addMaster")}
                 </SectionAction>
               }
             />
@@ -80,7 +82,7 @@ export default function Page() {
         },
         {
           value: "audit",
-          label: "Audit Trail",
+          label: t("tabs.audit"),
           content: <SettingsAuditSection />,
           action: <AuditTrailExportButton />,
         },

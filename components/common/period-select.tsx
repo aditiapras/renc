@@ -1,6 +1,7 @@
 "use client"
 
 import { CalendarDays } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useQueryState } from "nuqs"
 
 import {
@@ -34,15 +35,16 @@ export function PeriodSelect({
   options: string[]
   onChange: (period: string) => void
 }) {
+  const t = useTranslations("common")
   return (
     <label className="flex items-center gap-2 text-sm text-muted-foreground">
       <CalendarDays className="size-4" />
-      <span className="sr-only sm:not-sr-only">Periode</span>
+      <span className="sr-only sm:not-sr-only">{t("period")}</span>
       <Select value={period} onValueChange={(next) => onChange(String(next ?? period))}>
         <SelectTrigger className="h-8 w-[170px] bg-background">
           <SelectValue>{(selected) => (isPeriod(String(selected)) ? formatPeriod(String(selected)) : period)}</SelectValue>
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="p-1">
           {options.map((option) => (
             <SelectItem key={option} value={option}>
               {formatPeriod(option)}

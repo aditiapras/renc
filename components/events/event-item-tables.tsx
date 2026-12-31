@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import {
   CalendarDays,
   CircleDot,
@@ -42,12 +43,13 @@ type Option = { label: string; value: string }
 function consumableColumns(
   budgetOptions: Option[],
   categoryOptions: Option[],
-  unitOptions: Option[]
+  unitOptions: Option[],
+  t: (key: string) => string
 ): EditableTableColumn<EventConsumable>[] {
   return [
     {
       id: "date",
-      header: "Date",
+      header: t("date"),
       icon: CalendarDays,
       width: "w-32",
       cell: (row, update) => (
@@ -59,7 +61,7 @@ function consumableColumns(
     },
     {
       id: "category",
-      header: "Kategori",
+      header: t("category"),
       icon: Tag,
       width: "w-36",
       cell: (row, update) => (
@@ -67,26 +69,26 @@ function consumableColumns(
           value={row.category}
           onValueChange={(value) => update({ category: value })}
           options={categoryOptions}
-          placeholder="Pilih kategori"
+          placeholder={t("categoryPlaceholder")}
         />
       ),
     },
     {
       id: "name",
-      header: "Nama Barang",
+      header: t("name"),
       icon: Type,
       width: "w-56",
       cell: (row, update) => (
         <EditableTextCell
           value={row.name}
           onChange={(value) => update({ name: value })}
-          placeholder="Nama barang"
+          placeholder={t("namePlaceholder")}
         />
       ),
     },
     {
       id: "qty",
-      header: "Qty",
+      header: t("qty"),
       icon: Hash,
       width: "w-24",
       align: "right",
@@ -99,7 +101,7 @@ function consumableColumns(
     },
     {
       id: "unit",
-      header: "Satuan",
+      header: t("unit"),
       icon: CircleDot,
       width: "w-28",
       cell: (row, update) => (
@@ -107,13 +109,13 @@ function consumableColumns(
           value={row.unit}
           onValueChange={(value) => update({ unit: value })}
           options={unitOptions}
-          placeholder="Pilih satuan"
+          placeholder={t("unitPlaceholder")}
         />
       ),
     },
     {
       id: "budgetLine",
-      header: "Budget Line",
+      header: t("budgetLine"),
       icon: Receipt,
       width: "w-56",
       cell: (row, update) => (
@@ -121,13 +123,13 @@ function consumableColumns(
           value={row.budgetLineId}
           onValueChange={(value) => update({ budgetLineId: value })}
           options={budgetOptions}
-          placeholder="Pilih budget line"
+          placeholder={t("budgetLinePlaceholder")}
         />
       ),
     },
     {
       id: "amount",
-      header: "Nominal",
+      header: t("amount"),
       icon: Wallet,
       width: "w-36",
       align: "right",
@@ -145,6 +147,7 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
   const costCategories = useCostCategories()
   const itemCategories = useItemCategories()
   const units = useUnits()
+  const t = useTranslations("events.items.consumable")
 
   const budgetOptions: Option[] = budgetLines.map((line) => ({
     label: costCategories.find((category) => category.id === line.categoryId)?.name ?? line.description,
@@ -157,11 +160,11 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
   // (nama + tanggal + nominal sama) harus ditolak seperti ConsumableFormSheet.
   const validateConsumable = (row: EventConsumable, allRows: EventConsumable[]) => {
     const name = row.name.trim()
-    if (!name) return "Nama barang wajib diisi."
-    if (!row.category.trim()) return "Kategori consumable wajib dipilih."
-    if (!row.budgetLineId) return "Pilih budget line untuk consumable ini."
-    if (row.amount <= 0) return "Nominal consumable harus lebih dari 0."
-    if (!row.date) return "Tanggal consumable wajib diisi."
+    if (!name) return t("errors.nameRequired")
+    if (!row.category.trim()) return t("errors.categoryRequired")
+    if (!row.budgetLineId) return t("errors.budgetLineRequired")
+    if (row.amount <= 0) return t("errors.amountPositive")
+    if (!row.date) return t("errors.dateRequired")
     const duplicate = allRows.some(
       (other) =>
         other.id !== row.id &&
@@ -170,7 +173,7 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
         Math.abs(other.amount - row.amount) < 0.005
     )
     if (duplicate) {
-      return `Consumable "${name}" dengan tanggal dan nominal yang sama sudah ada. Baris duplikat tidak disimpan.`
+      return t("errors.duplicate", { name })
     }
     return undefined
   }
@@ -179,7 +182,7 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
     <EditableTable
       rows={rows}
       getRowId={(row) => row.id}
-      columns={consumableColumns(budgetOptions, categoryOptions, unitOptions)}
+      columns={consumableColumns(budgetOptions, categoryOptions, unitOptions, (key) => t(key))}
       onRowsChange={onRowsChange}
       validateRow={validateConsumable}
       commitWhen={(row) =>
@@ -189,10 +192,10 @@ export function EventConsumableTable({ rows, budgetLines, defaultDate, onRowsCha
         row.amount > 0
       }
       action={action}
-      title="Consumable Item"
+      title={t("title")}
       minWidth="1100px"
-      addLabel="Add Consumable"
-      deleteLabel={(row) => row.name || "barang baru"}
+      addLabel={t("add")}
+      deleteLabel={(row) => row.name || t("newItemFallback")}
       createRow={() => ({
         id: `cons${Date.now()}`,
         date: defaultDate || todayLocal(),
@@ -218,6 +221,7 @@ type DirectCostTableProps = {
 
 export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsChange, action }: DirectCostTableProps) {
   const costCategories = useCostCategories()
+  const t = useTranslations("events.items.directCost")
   const budgetOptions: Option[] = budgetLines.map((line) => ({
     label: [costCategories.find((category) => category.id === line.categoryId)?.name, line.description]
       .filter(Boolean)
@@ -227,7 +231,7 @@ export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsCha
   const columns: EditableTableColumn<EventDirectCost>[] = [
     {
       id: "date",
-      header: "Date",
+      header: t("date"),
       icon: CalendarDays,
       width: "w-32",
       cell: (row, update) => (
@@ -236,7 +240,7 @@ export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsCha
     },
     {
       id: "budgetLine",
-      header: "Budget Line",
+      header: t("budgetLine"),
       icon: Receipt,
       width: "w-56",
       cell: (row, update) => (
@@ -244,26 +248,26 @@ export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsCha
           value={row.budgetLineId}
           onValueChange={(value) => update({ budgetLineId: value })}
           options={budgetOptions}
-          placeholder="Pilih budget line"
+          placeholder={t("budgetLinePlaceholder")}
         />
       ),
     },
     {
       id: "description",
-      header: "Description",
+      header: t("description"),
       icon: Type,
       width: "w-56",
       cell: (row, update) => (
         <EditableTextCell
           value={row.description}
           onChange={(value) => update({ description: value })}
-          placeholder="Deskripsi biaya"
+          placeholder={t("descriptionPlaceholder")}
         />
       ),
     },
     {
       id: "amount",
-      header: "Nominal",
+      header: t("amount"),
       icon: Wallet,
       width: "w-36",
       align: "right",
@@ -276,9 +280,9 @@ export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsCha
   // BETA-053: baris baru Direct Cost ditahan lokal sampai deskripsi dan nominal
   // valid (nominal > 0), supaya setiap ketikan tidak mengirim amount 0 ke server.
   const validateDirectCost = (row: EventDirectCost) => {
-    if (!row.description.trim()) return "Deskripsi direct cost wajib diisi."
-    if (row.amount <= 0) return "Nominal direct cost harus lebih dari 0."
-    if (!row.budgetLineId) return "Pilih budget line untuk direct cost ini."
+    if (!row.description.trim()) return t("errors.descriptionRequired")
+    if (row.amount <= 0) return t("errors.amountPositive")
+    if (!row.budgetLineId) return t("errors.budgetLineRequired")
     return undefined
   }
 
@@ -291,10 +295,10 @@ export function EventDirectCostTable({ rows, budgetLines, defaultDate, onRowsCha
       validateRow={validateDirectCost}
       commitWhen={(row) => row.description.trim().length > 0 && row.amount > 0}
       action={action}
-      title="Direct Cost"
+      title={t("title")}
       minWidth="860px"
-      addLabel="Add Direct Cost"
-      deleteLabel={(row) => row.description || "biaya baru"}
+      addLabel={t("add")}
+      deleteLabel={(row) => row.description || t("newItemFallback")}
       createRow={() => ({
         id: `dc${Date.now()}`,
         date: defaultDate || todayLocal(),

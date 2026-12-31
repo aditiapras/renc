@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import {
   CheckCircle2,
   CircleDot,
@@ -36,23 +37,27 @@ type BudgetTableProps = {
   action?: ReactNode
 }
 
-function getStatus(actual: number, baseline: number): {
+function getStatus(
+  actual: number,
+  baseline: number,
+  t: (key: string) => string
+): {
   label: string
   variant: BadgeVariant
   icon: LucideIcon
 } {
   if (actual === 0) {
-    return { label: "Planned", variant: "outline-slate", icon: Clock }
+    return { label: t("statusPlanned"), variant: "outline-slate", icon: Clock }
   }
   if (actual > baseline) {
     return {
-      label: "Over budget",
+      label: t("overBudget"),
       variant: "secondary-rose",
       icon: TriangleAlert,
     }
   }
   return {
-    label: "Within budget",
+    label: t("withinBudget"),
     variant: "secondary-emerald",
     icon: CheckCircle2,
   }
@@ -60,25 +65,26 @@ function getStatus(actual: number, baseline: number): {
 
 function budgetColumns(
   categoryOptions: { label: string; value: string }[],
-  actualOf: (row: BudgetLine) => number
+  actualOf: (row: BudgetLine) => number,
+  t: (key: string) => string
 ): EditableTableColumn<BudgetLine>[] {
   return [
     {
       id: "item",
-      header: "Item",
+      header: t("columns.item"),
       icon: Type,
       width: "w-48",
       cell: (row, update) => (
         <EditableTextCell
           value={row.description}
           onChange={(value) => update({ description: value })}
-          placeholder="Nama budget"
+          placeholder={t("itemPlaceholder")}
         />
       ),
     },
     {
       id: "category",
-      header: "Category",
+      header: t("columns.category"),
       icon: Tag,
       width: "w-48",
       cell: (row, update) => (
@@ -86,18 +92,18 @@ function budgetColumns(
           value={row.categoryId}
           onValueChange={(value) => update({ categoryId: value })}
           options={categoryOptions}
-          placeholder="Select category"
+          placeholder={t("categoryPlaceholder")}
         />
       ),
     },
     {
       id: "status",
-      header: "Status",
+      header: t("columns.status"),
       icon: CircleDot,
       width: "w-32",
       cellClassName: "px-2 py-1",
       cell: (row) => {
-        const status = getStatus(actualOf(row), row.baselineAmount)
+        const status = getStatus(actualOf(row), row.baselineAmount, t)
         const StatusIcon = status.icon
         return (
           <Badge
@@ -112,7 +118,7 @@ function budgetColumns(
     },
     {
       id: "baseline",
-      header: "Baseline",
+      header: t("columns.baseline"),
       icon: Wallet,
       width: "w-36",
       align: "right",
@@ -125,7 +131,7 @@ function budgetColumns(
     },
     {
       id: "revised",
-      header: "Revised",
+      header: t("columns.revised"),
       icon: Pencil,
       width: "w-36",
       align: "right",
@@ -138,7 +144,7 @@ function budgetColumns(
     },
     {
       id: "actual",
-      header: "Actual",
+      header: t("columns.actual"),
       icon: Receipt,
       width: "w-36",
       align: "right",
@@ -147,7 +153,7 @@ function budgetColumns(
     },
     {
       id: "variance",
-      header: "Variance",
+      header: t("columns.variance"),
       icon: TrendingUp,
       width: "w-36",
       align: "right",
@@ -175,6 +181,7 @@ export function EventBudgetTable({
   action,
 }: BudgetTableProps) {
   const costCategories = useCostCategories()
+  const t = useTranslations("events.budget")
   const categoryOptions = costCategories.map((category) => ({
     label: category.name,
     value: category.id,
@@ -184,12 +191,12 @@ export function EventBudgetTable({
     <EditableTable
       rows={rows}
       getRowId={(row) => row.id}
-      columns={budgetColumns(categoryOptions, actualOf)}
+      columns={budgetColumns(categoryOptions, actualOf, (key) => t(key))}
       onRowsChange={onRowsChange}
       action={action}
-      title="Budget by Category"
+      title={t("tableTitle")}
       minWidth="1110px"
-      addLabel="Add Item"
+      addLabel={t("addItem")}
       deleteLabel={(row) => row.description}
       deleteBlockedBy={deleteBlockedBy}
       createRow={() => ({

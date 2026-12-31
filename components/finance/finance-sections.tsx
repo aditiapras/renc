@@ -2,6 +2,7 @@
 
 import { useDb } from "@/lib/convex-data"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { getBadgeVariant } from "@/components/common/badge-variants"
 import {
   ArrowLeft,
@@ -42,9 +43,9 @@ import {
   formatCompactIDR,
   formatDate,
   formatIDR,
-  formatLabel,
   formatPeriod,
 } from "@/lib/format"
+import { useJournalSourceLabel, useStatusLabel } from "@/lib/i18n-labels"
 import {
   activityPeriods,
   currentPeriod,
@@ -67,6 +68,9 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 
 export function FinanceOverviewSection() {
+  const t = useTranslations("finance.overview")
+  const tChecklist = useTranslations("finance.checklist")
+  const statusLabel = useStatusLabel()
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const db = useDb()
   const { period: requestedPeriod } = useReportPeriod()
@@ -82,12 +86,12 @@ export function FinanceOverviewSection() {
   const periodChecklist =
     period?.checklist ??
     [
-      "Rekonsiliasi kas/bank",
-      "Umur piutang & utang",
-      "DP & deposit",
-      "Stok & PDP",
-      "Penyusutan",
-      "Jurnal seimbang",
+      tChecklist("reconciliation"),
+      tChecklist("aging"),
+      tChecklist("deposits"),
+      tChecklist("stock"),
+      tChecklist("depreciation"),
+      tChecklist("journals"),
     ].map((label) => ({ label, done: false }))
   const recentTransactions = [...cashTransactions]
     .filter((transaction) => transaction.status === "posted")
@@ -98,43 +102,46 @@ export function FinanceOverviewSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
-          title="Total Cash Position"
+          title={t("totalCashPosition")}
           value={formatCompactIDR(summary.finance.cashBalance)}
-          description={`Balance as of ${formatDate(asOf)}`}
+          description={t("balanceAsOf", { date: formatDate(asOf) })}
           icon={Banknote}
         />
         <StatCard
-          title="Recognized Revenue"
+          title={t("recognizedRevenue")}
           value={formatCompactIDR(summary.finance.profitLoss.revenue)}
-          description={`${formatPeriod(requestedPeriod)} period`}
+          description={t("periodLabel", { period: formatPeriod(requestedPeriod) })}
           icon={Wallet}
         />
         <StatCard
-          title="HPP"
+          title={t("cogs")}
           value={formatCompactIDR(summary.finance.profitLoss.cogs)}
-          description="Direct event cost"
+          description={t("cogsDescription")}
           icon={Receipt}
         />
         <StatCard
-          title="Gross Profit"
+          title={t("grossProfit")}
           value={formatCompactIDR(summary.finance.profitLoss.grossProfit)}
-          description={`Margin ${summary.finance.profitLoss.margin}`}
+          description={t("marginLabel", { margin: summary.finance.profitLoss.margin })}
           icon={TrendingUp}
         />
         <StatCard
-          title="Open Receivables & Payables"
+          title={t("openBalances")}
           value={formatCompactIDR(
             receivable.openInvoiceTotal +
               payable.openBillTotal +
               payable.accruedTotal
           )}
-          description={`Receivables ${formatCompactIDR(receivable.openInvoiceTotal)} · Payables ${formatCompactIDR(payable.openBillTotal + payable.accruedTotal)}`}
+          description={t("balancesDescription", {
+            receivables: formatCompactIDR(receivable.openInvoiceTotal),
+            payables: formatCompactIDR(payable.openBillTotal + payable.accruedTotal),
+          })}
           icon={Scale}
         />
         <StatCard
-          title="Open Customer Deposits"
+          title={t("openDeposits")}
           value={formatCompactIDR(receivable.openDepositTotal)}
-          description={`${receivable.openDeposits.length} DP belum diterapkan`}
+          description={t("depositsDescription", { count: receivable.openDeposits.length })}
           icon={Wallet}
         />
       </div>
@@ -142,16 +149,17 @@ export function FinanceOverviewSection() {
       {reconciliation.unmatchedLines.length > 0 && (
         <Alert variant="warning">
           <Receipt />
-          <AlertTitle>Unmatched Bank Transaction</AlertTitle>
+          <AlertTitle>{t("unmatchedAlertTitle")}</AlertTitle>
           <AlertDescription>
-            {reconciliation.unmatchedCount} bank statement lines have no
-            matching system transaction (e.g.{" "}
-            {reconciliation.unmatchedLines[0].description}).{" "}
+            {t("unmatchedAlert", {
+              count: reconciliation.unmatchedCount,
+              example: reconciliation.unmatchedLines[0].description,
+            })}{" "}
             <Link
               href="/finance?tabs=reconciliation"
               className="underline underline-offset-4"
             >
-              Buka rekonsiliasi
+              {t("openReconciliation")}
             </Link>
           </AlertDescription>
         </Alert>
@@ -159,16 +167,16 @@ export function FinanceOverviewSection() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <SectionTitle>Balance by Account</SectionTitle>
+          <SectionTitle>{t("balanceByAccount")}</SectionTitle>
           <SimpleTable
             rows={getCashBalanceByAccount(db, asOf)}
             getRowKey={(row) => row.account.id}
             columns={[
-              { key: "name", header: "Account", cell: (row) => row.account.name },
-              { key: "type", header: "Type", cell: (row) => row.account.type },
+              { key: "name", header: t("columns.account"), cell: (row) => row.account.name },
+              { key: "type", header: t("columns.type"), cell: (row) => statusLabel(row.account.type) },
               {
                 key: "balance",
-                header: "Balance",
+                header: t("columns.balance"),
                 cell: (row) => formatIDR(row.balance),
                 className: "text-right tabular-nums",
               },
@@ -177,7 +185,7 @@ export function FinanceOverviewSection() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <SectionTitle>Current Period Status</SectionTitle>
+          <SectionTitle>{t("currentPeriodStatus")}</SectionTitle>
           <div className="rounded-lg border p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="font-poppins text-lg">
@@ -187,7 +195,7 @@ export function FinanceOverviewSection() {
             </div>
             {!period && (
               <p className="mt-1 text-xs text-muted-foreground">
-                Belum ada baris periode tersimpan — periode ini masih Open.
+                {t("noPeriodRow")}
               </p>
             )}
             <div className="mt-3 flex flex-col gap-2">
@@ -215,32 +223,32 @@ export function FinanceOverviewSection() {
               href="/finance?tabs=periods"
               className={`${buttonVariants({ variant: "outline" })} mt-4`}
             >
-              View Periods
+              {t("viewPeriods")}
             </Link>
           </div>
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Recent Transactions</SectionTitle>
+        <SectionTitle>{t("recentTransactions")}</SectionTitle>
         <SimpleTable
           rows={recentTransactions}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Description", cell: (row) => row.description },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
+            { key: "desc", header: t("columns.description"), cell: (row) => row.description },
             {
               key: "account",
-              header: "Account",
+              header: t("columns.account"),
               cell: (row) => getCashAccountById(row.accountId)?.name ?? row.accountId,
             },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
-            { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            { key: "status", header: t("columns.status"), cell: (row) => <StatusBadge status={row.status} /> },
           ]}
         />
       </div>
@@ -249,6 +257,7 @@ export function FinanceOverviewSection() {
 }
 
 export function ReceivablesSection() {
+  const t = useTranslations("finance.receivables")
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const db = useDb()
   const { period } = useReportPeriod()
@@ -261,30 +270,30 @@ export function ReceivablesSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <StatCard
-          title="Open Customer Receivables"
+          title={t("openReceivables")}
           value={formatCompactIDR(receivable.openInvoiceTotal)}
-          description={`${receivable.openInvoices.length} unpaid invoices`}
+          description={t("unpaidInvoices", { count: receivable.openInvoices.length })}
           icon={Scale}
         />
         <StatCard
-          title="Customer Deposits — belum diterapkan"
+          title={t("depositsTitle")}
           value={formatCompactIDR(receivable.openDepositTotal)}
-          description={`${receivable.openDeposits.length} DP belum diterapkan (semua status DP ada di tabel)`}
+          description={t("depositsDescription", { count: receivable.openDeposits.length })}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Customer Invoices</SectionTitle>
+        <SectionTitle>{t("invoices")}</SectionTitle>
         <SimpleTable
           rows={periodInvoices}
           getRowKey={(row) => row.id}
-          emptyMessage={`Belum ada invoice customer sampai ${formatDate(asOf)}.`}
+          emptyMessage={t("invoicesEmpty", { date: formatDate(asOf) })}
           columns={[
-            { key: "number", header: "Invoice No.", cell: (row) => row.number },
+            { key: "number", header: t("columns.number"), cell: (row) => row.number },
             {
               key: "event",
-              header: "Event",
+              header: t("columns.event"),
               cell: (row) => (
                 <Link
                   href={`/events/${row.eventId}`}
@@ -294,16 +303,16 @@ export function ReceivablesSection() {
                 </Link>
               ),
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "due",
-              header: "Due Date",
+              header: t("columns.due"),
               cell: (row) => (
-                <span className="inline-flex flex-col">
+                <span className="inline-flex items-baseline gap-1.5">
                   <span>{formatDate(row.dueDate)}</span>
                   {row.termDueDate && row.termDueDate !== row.dueDate && (
                     <span className="text-xs text-muted-foreground">
-                      Termin asli {formatDate(row.termDueDate)}
+                      {t("originalTerm", { date: formatDate(row.termDueDate) })}
                     </span>
                   )}
                 </span>
@@ -311,25 +320,25 @@ export function ReceivablesSection() {
             },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "paid",
-              header: "Paid",
+              header: t("columns.paid"),
               cell: (row) => formatIDR(row.paidAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "outstanding",
-              header: "Outstanding",
+              header: t("columns.outstanding"),
               cell: (row) => formatIDR(row.amount - row.paidAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => (
                 <StatusBadge status={row.status} />
               ),
@@ -339,15 +348,15 @@ export function ReceivablesSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Customer Deposits (DP)</SectionTitle>
+        <SectionTitle>{t("deposits")}</SectionTitle>
         <SimpleTable
           rows={periodDeposits}
           getRowKey={(row) => row.id}
-          emptyMessage={`Belum ada deposit / DP customer sampai ${formatDate(asOf)}.`}
+          emptyMessage={t("depositsEmpty", { date: formatDate(asOf) })}
           columns={[
             {
               key: "event",
-              header: "Event",
+              header: t("columns.event"),
               cell: (row) => (
                 <Link
                   href={`/events/${row.eventId}`}
@@ -357,27 +366,27 @@ export function ReceivablesSection() {
                 </Link>
               ),
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "applied",
-              header: "Diterapkan",
+              header: t("columns.applied"),
               cell: (row) => formatIDR(row.appliedAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "account",
-              header: "Account",
+              header: t("columns.account"),
               cell: (row) => getCashAccountById(row.accountId)?.name ?? row.accountId,
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => (
                 <StatusBadge status={row.status} />
               ),
@@ -390,6 +399,7 @@ export function ReceivablesSection() {
 }
 
 export function PayablesSection() {
+  const t = useTranslations("finance.payables")
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode, rentalNumber } = useFinanceData()
   const db = useDb()
   const { period } = useReportPeriod()
@@ -410,36 +420,36 @@ export function PayablesSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Vendor Payables"
+          title={t("vendorPayables")}
           value={formatCompactIDR(payable.openBillTotal)}
-          description={`${payable.openBills.length} open bills`}
+          description={t("openBills", { count: payable.openBills.length })}
           icon={Receipt}
         />
         <StatCard
-          title="Accrued Expenses"
+          title={t("accruedExpenses")}
           value={formatCompactIDR(payable.accruedTotal)}
-          description={`${payable.accrued.length} unbilled receipts`}
+          description={t("unbilledReceipts", { count: payable.accrued.length })}
           icon={Receipt}
         />
         <StatCard
-          title="Vendor Deposits"
+          title={t("vendorDeposits")}
           value={formatCompactIDR(payable.openDepositTotal)}
-          description={`${payable.openDeposits.length} held deposits`}
+          description={t("heldDeposits", { count: payable.openDeposits.length })}
           icon={Wallet}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Vendor Bills</SectionTitle>
+        <SectionTitle>{t("bills")}</SectionTitle>
         <SimpleTable
           rows={periodBills}
           getRowKey={(row) => row.id}
-          emptyMessage={`Belum ada tagihan vendor sampai ${formatDate(asOf)}.`}
+          emptyMessage={t("billsEmpty", { date: formatDate(asOf) })}
           columns={[
-            { key: "number", header: "Bill No.", cell: (row) => row.number },
+            { key: "number", header: t("columns.number"), cell: (row) => row.number },
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => {
                 const name = row.vendorId ? getVendorById(row.vendorId)?.name : undefined
                 return name ? name : <span className="text-muted-foreground">-</span>
@@ -447,30 +457,30 @@ export function PayablesSection() {
             },
             {
               key: "event",
-              header: "Event",
+              header: t("columns.event"),
               cell: (row) => (row.eventId ? eventCode(row.eventId) : "-"),
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "due",
-              header: "Due Date",
+              header: t("columns.due"),
               cell: (row) => formatDate(row.dueDate),
             },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "paid",
-              header: "Paid",
+              header: t("columns.paid"),
               cell: (row) => formatIDR(row.paidAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => (
                 <StatusBadge status={row.status} />
               ),
@@ -480,56 +490,56 @@ export function PayablesSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Unbilled Receipts (Accrual)</SectionTitle>
+        <SectionTitle>{t("unbilled")}</SectionTitle>
         <SimpleTable
           rows={payable.accrued}
           getRowKey={(row) => row.id}
-          emptyMessage="No accrued expenses."
+          emptyMessage={t("unbilledEmpty")}
           columns={[
-            { key: "number", header: "Receipt No.", cell: (row) => row.number },
+            { key: "number", header: t("columns.receiptNumber"), cell: (row) => row.number },
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => getVendorById(row.vendorId)?.name ?? row.vendorId,
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "total",
-              header: "Value",
+              header: t("columns.value"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
-            { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            { key: "status", header: t("columns.status"), cell: (row) => <StatusBadge status={row.status} /> },
           ]}
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Vendor Deposits</SectionTitle>
+        <SectionTitle>{t("deposits")}</SectionTitle>
         <SimpleTable
           rows={periodDeposits}
           getRowKey={(row) => row.id}
-          emptyMessage={`Belum ada deposit vendor sampai ${formatDate(asOf)}.`}
+          emptyMessage={t("depositsEmpty", { date: formatDate(asOf) })}
           columns={[
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => {
                 const name = getVendorById(row.vendorId)?.name
                 return name ? name : <span className="text-muted-foreground">-</span>
               },
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
-            { key: "rental", header: "Rental Order", cell: (row) => rentalNumber(row.rentalOrderId) },
+            { key: "rental", header: t("columns.rental"), cell: (row) => rentalNumber(row.rentalOrderId) },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => (
                 <StatusBadge status={row.status} />
               ),
@@ -539,17 +549,17 @@ export function PayablesSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Transaksi Kas Keluar</SectionTitle>
+        <SectionTitle>{t("cashOut")}</SectionTitle>
         <SimpleTable
           rows={cashOutTransactions}
           getRowKey={(row) => row.id}
-          emptyMessage={`Belum ada transaksi kas keluar sampai ${formatDate(asOf)}.`}
+          emptyMessage={t("cashOutEmpty", { date: formatDate(asOf) })}
           columns={[
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Description", cell: (row) => row.description },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
+            { key: "desc", header: t("columns.description"), cell: (row) => row.description },
             {
               key: "vendor",
-              header: "Vendor",
+              header: t("columns.vendor"),
               cell: (row) => {
                 const name =
                   (row.vendorId ? getVendorById(row.vendorId)?.name : undefined) ??
@@ -559,19 +569,19 @@ export function PayablesSection() {
             },
             {
               key: "account",
-              header: "Account",
+              header: t("columns.account"),
               cell: (row) =>
                 getCashAccountById(row.accountId)?.name ?? row.accountId,
             },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => <StatusBadge status={row.status} />,
             },
           ]}
@@ -582,6 +592,7 @@ export function PayablesSection() {
 }
 
 export function ReconciliationSection() {
+  const t = useTranslations("finance.reconciliation")
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const db = useDb()
   const { period } = useReportPeriod()
@@ -592,26 +603,28 @@ export function ReconciliationSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Bank Lines"
+          title={t("totalBankLines")}
           value={summary.totalLines}
           icon={Receipt}
         />
         <StatCard
-          title="Matched"
+          title={t("matched")}
           value={summary.matchedCount}
-          description={`${summary.oneToManyCount} pencocokan 1-ke-banyak`}
+          description={t("oneToMany", { count: summary.oneToManyCount })}
           icon={CheckCircle2}
         />
         <StatCard
-          title="Unmatched"
+          title={t("unmatched")}
           value={summary.unmatchedCount}
-          description="Needs Finance review"
+          description={t("unmatchedDescription")}
           icon={Circle}
         />
         <StatCard
-          title="Cash Projection"
+          title={t("cashProjection")}
           value={formatCompactIDR(projection.projectedBalance)}
-          description={`From cash ${formatCompactIDR(projection.currentCash)}`}
+          description={t("projectionDescription", {
+            cash: formatCompactIDR(projection.currentCash),
+          })}
           icon={Banknote}
         />
       </div>
@@ -621,28 +634,28 @@ export function ReconciliationSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Bank Statement Lines</SectionTitle>
+        <SectionTitle>{t("bankLines")}</SectionTitle>
         <SimpleTable
           rows={bankStatementLines}
           getRowKey={(row) => row.id}
           columns={[
             {
               key: "account",
-              header: "Account",
+              header: t("columns.account"),
               cell: (row) => getCashAccountById(row.accountId)?.name ?? row.accountId,
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Description", cell: (row) => row.description },
-            { key: "ref", header: "Reference", cell: (row) => row.reference },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
+            { key: "desc", header: t("columns.description"), cell: (row) => row.description },
+            { key: "ref", header: t("columns.reference"), cell: (row) => row.reference },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "matched",
-              header: "System Transaction",
+              header: t("columns.matched"),
               cell: (row) =>
                 row.matchedTransactionIds.length > 0
                   ? row.matchedTransactionIds.join(", ")
@@ -650,7 +663,7 @@ export function ReconciliationSection() {
             },
             {
               key: "status",
-              header: "Status",
+              header: t("columns.status"),
               cell: (row) => (
                 <StatusBadge status={row.status} />
               ),
@@ -660,26 +673,26 @@ export function ReconciliationSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Cash Funding Projection</SectionTitle>
+        <SectionTitle>{t("cashFunding")}</SectionTitle>
         <SimpleTable
           rows={projection.items}
           getRowKey={(row, index) => `${row.date}-${index}`}
-          emptyMessage="No cash flow projection."
+          emptyMessage={t("cashFundingEmpty")}
           columns={[
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
-            { key: "label", header: "Keterangan", cell: (row) => row.label },
+            { key: "date", header: t("columns.date"), cell: (row) => formatDate(row.date) },
+            { key: "label", header: t("columns.label"), cell: (row) => row.label },
             {
               key: "type",
-              header: "Direction",
+              header: t("columns.direction"),
               cell: (row) => (
                 <Badge variant={row.type === "inflow" ? "secondary-emerald" : "secondary-rose"}>
-                  {row.type === "inflow" ? "Inflow" : "Sign out"}
+                  {row.type === "inflow" ? t("inflow") : t("outflow")}
                 </Badge>
               ),
             },
             {
               key: "amount",
-              header: "Amount",
+              header: t("columns.amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
@@ -691,6 +704,8 @@ export function ReconciliationSection() {
 }
 
 export function PeriodsSection() {
+  const t = useTranslations("finance.periods")
+  const tChecklist = useTranslations("finance.checklist")
   const db = useFinanceData()
   const { accountingPeriods } = db
   // QA-073: daftar periode yang relevan = baris tersimpan + periode berjalan +
@@ -713,25 +728,20 @@ export function PeriodsSection() {
     <div className="flex flex-col gap-4">
       <Alert variant="info">
         <CalendarCheck />
-        <AlertTitle>Close Period</AlertTitle>
-        <AlertDescription>
-          A period closes only after the cash/bank, receivables/payables, DP and
-          deposit, stock and WIP, depreciation, and journal balance checklists are done.
-          Periode yang ditutup membekukan jurnal; buka kembali dengan Reopen Period
-          bila perlu koreksi.
-        </AlertDescription>
+        <AlertTitle>{t("closePeriodTitle")}</AlertTitle>
+        <AlertDescription>{t("closePeriodDescription")}</AlertDescription>
       </Alert>
       {periods.map(({ period, row }) => {
         const status = row?.status ?? "Open"
         const checklist =
           row?.checklist ??
           [
-            "Rekonsiliasi kas/bank",
-            "Umur piutang & utang",
-            "DP & deposit",
-            "Stok & PDP",
-            "Penyusutan",
-            "Jurnal seimbang",
+            tChecklist("reconciliation"),
+            tChecklist("aging"),
+            tChecklist("deposits"),
+            tChecklist("stock"),
+            tChecklist("depreciation"),
+            tChecklist("journals"),
           ].map((label) => ({ label, done: false }))
         return (
           <div key={period} className="rounded-xl border p-4">
@@ -740,10 +750,10 @@ export function PeriodsSection() {
                 <p className="font-poppins text-lg">{formatPeriod(period)}</p>
                 <p className="text-xs text-muted-foreground">
                   {status === "Closed" && row?.closedAt
-                    ? `Ditutup ${formatDate(row.closedAt)}`
+                    ? t("closedAt", { date: formatDate(row.closedAt) })
                     : row
-                      ? "Belum ditutup"
-                      : "Belum ada baris periode — masih Open"}
+                      ? t("notClosed")
+                      : t("noRow")}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -754,7 +764,7 @@ export function PeriodsSection() {
                     trigger={
                       <Button type="button" variant="outline" size="sm">
                         <RotateCcw />
-                        Reopen Period
+                        {t("reopen")}
                       </Button>
                     }
                   />
@@ -786,6 +796,8 @@ export function PeriodsSection() {
 }
 
 export function JournalDetail({ journal }: { journal: JournalEntry }) {
+  const t = useTranslations("finance.journalDetail")
+  const journalSourceLabel = useJournalSourceLabel()
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const totalDebit = journal.lines.reduce((total, line) => total + line.debit, 0)
   const totalCredit = journal.lines.reduce(
@@ -811,14 +823,14 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
                     <span className="font-medium text-foreground">
                       {formatDate(journal.date)}
                     </span>{" "}
-                    · Period {journal.period} · Source {formatLabel(journal.sourceType)} · {journal.description}
+                    · {t("periodLabel", { period: journal.period })} · {t("sourceLabel", { source: journalSourceLabel(journal.sourceType) })} · {journal.description}
                   </>
                 ),
               },
               {
                 key: "labels",
                 icon: Tag,
-                label: "Status",
+                label: t("status"),
                 children: (
                   <>
                     <StatusBadge dimension="posting" status={journal.status} />
@@ -835,26 +847,26 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
             className={buttonVariants({ variant: "outline" })}
           >
             <ArrowLeft />
-            Return
+            {t("return")}
           </Link>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          title="Total Debit"
+          title={t("totalDebit")}
           value={formatIDR(totalDebit)}
           icon={Scale}
         />
         <StatCard
-          title="Total Credit"
+          title={t("totalCredit")}
           value={formatIDR(totalCredit)}
           icon={Scale}
         />
         <StatCard
-          title="Keseimbangan"
-          value={totalDebit === totalCredit ? "Balanced" : "Unbalanced"}
-          description={`${journal.lines.length} journal lines`}
+          title={t("balance")}
+          value={totalDebit === totalCredit ? t("balanced") : t("unbalanced")}
+          description={t("journalLines", { count: journal.lines.length })}
           icon={CheckCircle2}
         />
       </div>
@@ -862,16 +874,16 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
       {journal.eventId && (
         <Alert variant="info">
           <Info />
-          <AlertTitle>Dokumen sumber</AlertTitle>
+          <AlertTitle>{t("sourceDocTitle")}</AlertTitle>
           <AlertDescription>
-            Related event:{" "}
+            {t("relatedEvent")}
             <Link
               href={`/events/${journal.eventId}`}
               className="underline underline-offset-4"
             >
               {eventCode(journal.eventId)}
             </Link>
-            {journal.sourceId ? ` · Sumber: ${journal.sourceId}` : ""}
+            {journal.sourceId ? t("sourceId", { id: journal.sourceId }) : ""}
           </AlertDescription>
         </Alert>
       )}
@@ -879,9 +891,9 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
       {relatedReversal && (
         <Alert variant="warning">
           <RotateCcw />
-          <AlertTitle>Reversal Reference</AlertTitle>
+          <AlertTitle>{t("reversalTitle")}</AlertTitle>
           <AlertDescription>
-            This journal was reversed by{" "}
+            {t("reversedBy")}
             <Link
               href={`/finance/journals/${relatedReversal.id}`}
               className="underline underline-offset-4"
@@ -894,14 +906,14 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
       )}
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Baris Debit / Kredit</SectionTitle>
+        <SectionTitle>{t("linesTitle")}</SectionTitle>
         <SimpleTable
           rows={journal.lines}
           getRowKey={(row, index) => `${row.accountId}-${index}`}
           columns={[
             {
               key: "account",
-              header: "Account",
+              header: t("columns.account"),
               cell: (row) => (
                 <span>
                   <span className="font-medium">{row.accountCode}</span> -{" "}
@@ -911,25 +923,25 @@ export function JournalDetail({ journal }: { journal: JournalEntry }) {
             },
             {
               key: "debit",
-              header: "Debit",
+              header: t("columns.debit"),
               cell: (row) => (row.debit > 0 ? formatIDR(row.debit) : "-"),
               className: "text-right tabular-nums",
             },
             {
               key: "credit",
-              header: "Kredit",
+              header: t("columns.credit"),
               cell: (row) => (row.credit > 0 ? formatIDR(row.credit) : "-"),
               className: "text-right tabular-nums",
             },
             {
               key: "description",
-              header: "Keterangan",
+              header: t("columns.description"),
               cell: (row) => row.description ?? "-",
             },
           ]}
         />
         <div className="flex justify-end gap-6 px-3 text-sm">
-          <span className="text-muted-foreground">Total</span>
+          <span className="text-muted-foreground">{t("total")}</span>
           <span className="w-32 text-right tabular-nums">
             {formatIDR(totalDebit)}
           </span>

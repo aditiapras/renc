@@ -1,6 +1,7 @@
 "use client"
 
 import { Download } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { SectionAction } from "@/components/common/section-header"
 import { downloadCsv, type CsvCell } from "@/components/common/export-csv"
@@ -30,22 +31,20 @@ export type ReportExportKind =
   | "cash-flow"
   | "assets"
 
-const exportConfig: Record<
-  ReportExportKind,
-  { label: string; filePrefix: string }
-> = {
-  events: { label: "Export Event Report", filePrefix: "laporan-event" },
-  aging: { label: "Export Aging Report", filePrefix: "aging" },
-  "profit-loss": { label: "Export Profit & Loss", filePrefix: "laba-rugi" },
-  "balance-sheet": { label: "Export Balance Sheet", filePrefix: "neraca" },
-  "cash-flow": { label: "Export Cash Flow", filePrefix: "arus-kas" },
-  assets: { label: "Export Asset Report", filePrefix: "laporan-aset" },
+const exportConfig: Record<ReportExportKind, { labelKey: string; filePrefix: string }> = {
+  events: { labelKey: "events", filePrefix: "laporan-event" },
+  aging: { labelKey: "aging", filePrefix: "aging" },
+  "profit-loss": { labelKey: "profitLoss", filePrefix: "laba-rugi" },
+  "balance-sheet": { labelKey: "balanceSheet", filePrefix: "neraca" },
+  "cash-flow": { labelKey: "cashFlow", filePrefix: "arus-kas" },
+  assets: { labelKey: "assets", filePrefix: "laporan-aset" },
 }
 
 export function ReportExportButton({ kind }: { kind: ReportExportKind }) {
   const db = useDb()
   const loading = useDbLoading()
   const { period } = useReportPeriod()
+  const t = useTranslations("reports.export")
   const config = exportConfig[kind]
 
   const buildRows = (): CsvCell[][] => {
@@ -293,9 +292,9 @@ export function ReportExportButton({ kind }: { kind: ReportExportKind }) {
       icon={Download}
       onClick={handleExport}
       disabled={loading}
-      title={loading ? "Menunggu data selesai dimuat" : undefined}
+      title={loading ? t("loadingTitle") : undefined}
     >
-      {loading ? "Memuat data..." : config.label}
+      {loading ? t("loading") : t(config.labelKey)}
     </SectionAction>
   )
 }

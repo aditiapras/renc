@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { useQueryState } from "nuqs"
 import { cn } from "cn"
 
@@ -37,6 +38,7 @@ function TabbedPageInner({
   topContent,
   headerClassName,
 }: TabbedPageProps) {
+  const t = useTranslations("common")
   const [tab, setTab] = useQueryState("tabs", { defaultValue: defaultTab })
   const activeTab = tabs.some((item) => item.value === tab) ? tab : defaultTab
   const activeTabConfig = tabs.find((item) => item.value === activeTab)
@@ -72,7 +74,7 @@ function TabbedPageInner({
               item.content ?? (
                 <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                   {item.description ??
-                    `${item.label} content for ${title} is ready to be filled in the next stage.`}
+                    t("tabPlaceholder", { label: item.label, title })}
                 </div>
               )
             ) : (
@@ -86,7 +88,7 @@ function TabbedPageInner({
                 {item.content ?? (
                   <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                     {item.description ??
-                      `${item.label} content for ${title} is ready to be filled in the next stage.`}
+                      t("tabPlaceholder", { label: item.label, title })}
                   </div>
                 )}
               </div>

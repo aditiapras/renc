@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { MoreHorizontal, Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -80,10 +81,27 @@ export function EditableTextCell({
   className?: string
   placeholder?: string
 }) {
+  // Commit-on-blur (parity EditableCurrencyCell): ketikan disimpan lokal dulu
+  // supaya tidak ada mutasi server per karakter.
+  const [draft, setDraft] = React.useState<string | null>(null)
+  const commit = () => {
+    if (draft === null) return
+    if (draft !== value) onChange(draft)
+    setDraft(null)
+  }
   return (
     <Input
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
+      value={draft ?? value}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault()
+          event.currentTarget.blur()
+        } else if (event.key === "Escape") {
+          setDraft(null)
+        }
+      }}
       placeholder={placeholder}
       className={cn(cellInputClass, "truncate", className)}
     />
@@ -102,6 +120,7 @@ export function EditableCurrencyCell({
   // BETA-029: input di-commit saat blur; tanda "-" ditolak dengan pesan,
   // bukan diam-diam dibalik menjadi positif.
   const [draft, setDraft] = React.useState<string | null>(null)
+  const t = useTranslations("common.editable")
   return (
     <div className={cn("flex h-7 items-center px-2", className)}>
       <span className="mr-1 text-xs text-muted-foreground">Rp</span>
@@ -115,7 +134,7 @@ export function EditableCurrencyCell({
           if (draft === null) return
           const digits = draft.replace(/\D/g, "")
           if (draft.includes("-") && digits) {
-            window.alert("Nominal tidak boleh negatif.")
+            window.alert(t("negativeAmount"))
             setDraft(null)
             return
           }
@@ -138,15 +157,32 @@ export function EditableNumberCell({
   onChange: (value: number) => void
   className?: string
 }) {
+  // Commit-on-blur: digits dikumpulkan lokal, baru dikirim sebagai angka
+  // saat blur/Enter agar tidak ada mutasi server per karakter.
+  const [draft, setDraft] = React.useState<string | null>(null)
+  const commit = () => {
+    if (draft === null) return
+    const digits = draft.replace(/\D/g, "")
+    const next = digits ? Number(digits) : 0
+    if (next !== value) onChange(next)
+    setDraft(null)
+  }
   return (
     <Input
       type="text"
       inputMode="numeric"
       pattern="[0-9]*"
-      value={value}
-      onChange={(event) => {
-        const digits = event.target.value.replace(/\D/g, "")
-        onChange(digits ? Number(digits) : 0)
+      value={draft ?? String(value)}
+      onFocus={() => setDraft(String(value))}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault()
+          event.currentTarget.blur()
+        } else if (event.key === "Escape") {
+          setDraft(null)
+        }
       }}
       className={cn(
         cellInputClass,
@@ -167,6 +203,7 @@ export function EditableDateCell({
   className?: string
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const t = useTranslations("common.editable")
 
   const openPicker = () => {
     const input = inputRef.current
@@ -189,7 +226,7 @@ export function EditableDateCell({
           !value && "text-muted-foreground"
         )}
       >
-        {value ? formatDate(value) : "Pick date"}
+        {value ? formatDate(value) : t("pickDate")}
       </button>
       <Input
         ref={inputRef}
@@ -215,7 +252,7 @@ export function EditableStatusCell({
   value,
   onValueChange,
   options,
-  placeholder = "Select status",
+  placeholder,
   className,
 }: {
   value?: string
@@ -224,6 +261,13 @@ export function EditableStatusCell({
   placeholder?: string
   className?: string
 }) {
+  const t = useTranslations("common.editable")
+  const tStatus = useTranslations("common.status")
+  const resolvedPlaceholder = placeholder ?? t("selectStatus")
+  const statusLabel = (optionValue: string, fallback: string) => {
+    const key = optionValue.trim().toLowerCase().replace(/\s+/g, "_")
+    return tStatus.has(key) ? tStatus(key) : fallback
+  }
   return (
     <Select
       value={value ?? ""}
@@ -236,7 +280,7 @@ export function EditableStatusCell({
           {(selected) => {
             const option = options.find((item) => item.value === selected)
             if (!option) {
-              return <span className="text-muted-foreground">{placeholder}</span>
+              return <span className="text-muted-foreground">{resolvedPlaceholder}</span>
             }
             const meta = getStatusMeta(option.value)
             const Icon = meta.icon
@@ -246,7 +290,7 @@ export function EditableStatusCell({
                 icon={option.icon ?? <Icon />}
                 className="rounded-sm"
               >
-                {option.label ?? meta.label}
+                {option.label ?? statusLabel(option.value, meta.label)}
               </Badge>
             )
           }}
@@ -259,7 +303,7 @@ export function EditableStatusCell({
             value={option.value}
             className="text-muted-foreground data-[selected]:text-foreground data-[highlighted]:text-foreground"
           >
-            {option.label ?? getStatusMeta(option.value).label}
+            {option.label ?? statusLabel(option.value, getStatusMeta(option.value).label)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -271,7 +315,7 @@ export function EditableSelectCell({
   value,
   onValueChange,
   options,
-  placeholder = "Select",
+  placeholder,
   className,
 }: {
   value: string
@@ -280,6 +324,8 @@ export function EditableSelectCell({
   placeholder?: string
   className?: string
 }) {
+  const t = useTranslations("common.editable")
+  const resolvedPlaceholder = placeholder ?? t("select")
   return (
     <Select value={value} onValueChange={(next) => onValueChange(String(next ?? ""))}>
       <SelectTrigger
@@ -289,7 +335,7 @@ export function EditableSelectCell({
           {(selected) => (
             <span className="truncate">
               {options.find((option) => option.value === selected)?.label ??
-                placeholder}
+                resolvedPlaceholder}
             </span>
           )}
         </SelectValue>
@@ -315,18 +361,21 @@ export function EditableTable<T>({
   columns,
   onRowsChange,
   createRow,
-  addLabel = "Add Item",
+  addLabel,
   deleteLabel,
   showDelete = true,
   deleteBlockedBy,
   minWidth = "960px",
   className,
-  emptyMessage = "No items yet.",
+  emptyMessage,
   title,
   action,
   validateRow,
   commitWhen,
 }: EditableTableProps<T>) {
+  const t = useTranslations("common.editable")
+  const resolvedAddLabel = addLabel ?? t("addItem")
+  const resolvedEmptyMessage = emptyMessage ?? t("noItems")
   const [items, setItems] = React.useState<T[]>(() => rows)
   // Baris baru belum disimpan sampai ada perubahan pertama, agar nilai
   // default/placeholder tidak langsung tersimpan permanen.
@@ -504,7 +553,7 @@ export function EditableTable<T>({
                   colSpan={columns.length + (showDelete ? 1 : 0)}
                   className="h-12 px-3 text-center text-sm text-muted-foreground border-b"
                 >
-                  {emptyMessage}
+                  {resolvedEmptyMessage}
                 </TableCell>
               </TableRow>
             ) : (
@@ -531,16 +580,19 @@ export function EditableTable<T>({
                           <TooltipTrigger render={<span className="inline-flex" />}>
                             <ConfirmDeleteDialog
                               disabled={!!blocked}
-                              title={`Hapus ${deleteLabel ? deleteLabel(row) : "baris ini"}?`}
-                              description="Baris ini akan dihapus dari tabel dan tidak bisa dikembalikan."
+                              title={t("deleteRowTitle", {
+                                name: deleteLabel ? deleteLabel(row) : t("deleteRowFallback"),
+                              })}
+                              description={t("deleteRowDescription")}
                               onConfirm={() => deleteRow(rowId)}
                               trigger={
                                 <Button
                                   type="button"
                                   variant="ghost"
                                   size="icon"
-                                  aria-label={`Delete ${deleteLabel ? deleteLabel(row) : "row"
-                                    }`}
+                                  aria-label={t("deleteRowTitle", {
+                                    name: deleteLabel ? deleteLabel(row) : t("deleteRowFallback"),
+                                  })}
                                   disabled={!!blocked}
                                   className="size-7 text-muted-foreground hover:text-destructive"
                                 >
@@ -568,7 +620,7 @@ export function EditableTable<T>({
           className="w-full justify-start rounded-none px-3 text-muted-foreground hover:bg-muted/30 hover:text-foreground"
         >
           <Plus />
-          {addLabel}
+          {resolvedAddLabel}
         </Button>
       )}
     </div>

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -326,6 +327,7 @@ export function SchemaFormDialog({
   open,
   onOpenChange,
 }: SchemaFormProps) {
+  const t = useTranslations("common.form")
   const form = useSchemaFormState(
     fields,
     onSubmit,
@@ -363,10 +365,10 @@ export function SchemaFormDialog({
             </div>
             <DialogFooter className="mt-4">
               <DialogClose render={<Button variant="outline" type="button" />}>
-                Cancel
+                {t("cancel")}
               </DialogClose>
               <Button type="submit" disabled={form.submitting}>
-                {form.submitting ? "Menyimpan..." : submitLabel}
+                {form.submitting ? t("saving") : submitLabel}
               </Button>
             </DialogFooter>
           </form>
@@ -391,6 +393,7 @@ export function SchemaFormSheet({
   open,
   onOpenChange,
 }: SchemaFormProps) {
+  const t = useTranslations("common.form")
   const form = useSchemaFormState(
     fields,
     onSubmit,
@@ -433,10 +436,10 @@ export function SchemaFormSheet({
             </div>
             <SheetFooter className="border-t">
               <SheetClose render={<Button variant="outline" type="button" />}>
-                Cancel
+                {t("cancel")}
               </SheetClose>
               <Button type="submit" disabled={form.submitting}>
-                {form.submitting ? "Menyimpan..." : submitLabel}
+                {form.submitting ? t("saving") : submitLabel}
               </Button>
             </SheetFooter>
           </form>

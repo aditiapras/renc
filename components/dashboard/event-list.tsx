@@ -4,6 +4,7 @@ import { useDb } from "@/lib/convex-data"
 import type { Db } from "@/lib/store"
 import * as React from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import {
   CalendarDays,
   MoreVertical,
@@ -17,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import type { OperationalStatus } from "@/lib/dummy-data/types"
-import { formatLabel, formatCompactIDR, formatDate, formatPeriod } from "@/lib/format"
+import { formatCompactIDR, formatDate, formatPeriod } from "@/lib/format"
 import { liveEventHpp } from "@/lib/event-costing"
 import { StatusBadge } from "@/components/common/status-badge"
 
@@ -71,6 +72,9 @@ export function EventList({
   period,
 }: EventListProps) {
   const db = useEventListData()
+  const t = useTranslations("dashboard.eventList")
+  const tCommon = useTranslations("common")
+  const tEventType = useTranslations("common.eventType")
   const { getCustomerById } = db
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
   const events = period
@@ -80,7 +84,9 @@ export function EventList({
   if (events.length === 0) {
     return (
       <p className="rounded-lg border px-3 py-6 text-center text-sm text-muted-foreground">
-        Tidak ada event pada {period ? formatPeriod(period) : "periode ini"}.
+        {t("empty", {
+          period: period ? formatPeriod(period) : tCommon("thisPeriod"),
+        })}
       </p>
     )
   }
@@ -93,9 +99,9 @@ export function EventList({
         return (
           <div
             key={event.id}
-            className="group flex items-center border-b border-border transition-colors last:border-b-0 hover:bg-muted/50"
+            className="group flex items-center border-b border-border transition-colors last:border-b-0 hover:bg-muted/50 rounded-xl"
           >
-            <div className="flex w-10 shrink-0 items-center py-2.5 pl-2">
+            {/* <div className="flex w-10 shrink-0 items-center py-2.5 pl-2">
               <Checkbox
                 aria-label="Select row"
                 className="cursor-pointer align-middle"
@@ -109,7 +115,7 @@ export function EventList({
                   })
                 }
               />
-            </div>
+            </div> */}
 
             <div className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 pl-2">
               <Avatar className="size-8 shrink-0">
@@ -144,7 +150,7 @@ export function EventList({
             </div>
 
             <div className="hidden w-36 shrink-0 items-center px-2 py-2.5 xl:flex">
-              <Badge variant="secondary-indigo">{formatLabel(event.type)}</Badge>
+              <Badge variant="secondary-indigo">{tEventType(event.type)}</Badge>
             </div>
 
             <div className="hidden w-36 shrink-0 items-center px-2 py-2.5 xl:flex">
@@ -152,21 +158,21 @@ export function EventList({
             </div>
 
             <div className="hidden w-36 shrink-0 items-center gap-1.5 px-2 py-2.5 text-sm text-muted-foreground lg:flex">
-              <CalendarDays className="size-4 shrink-0" />
+              <CalendarDays className="size-3.5 shrink-0" />
               <span >{formatDate(event.eventDate)}</span>
             </div>
 
             {!hideFinancials && (
               <>
-                <div className="hidden w-28 shrink-0 items-center gap-1.5 px-2 py-2.5 text-sm text-muted-foreground xl:flex">
-                  <Wallet className="size-4 shrink-0" />
+                <div className="hidden w-36 shrink-0 items-center gap-1.5 px-2 py-2.5 text-sm text-muted-foreground xl:flex">
+                  <Wallet className="size-3.5 shrink-0" />
                   <span >
                     {formatCompactIDR(event.contractValue)}
                   </span>
                 </div>
 
-                <div className="hidden w-28 shrink-0 items-center gap-1.5 px-2 py-2.5 text-sm text-muted-foreground xl:flex">
-                  <TrendingUp className="size-4 shrink-0" />
+                <div className="hidden w-36 shrink-0 items-center gap-1.5 px-2 py-2.5 text-sm text-muted-foreground xl:flex">
+                  <TrendingUp className="size-3.5 shrink-0" />
                   <span >{getMarginLabel(event, db)}</span>
                 </div>
               </>
@@ -177,7 +183,7 @@ export function EventList({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Menu ${event.customerName}`}
+                  aria-label={`${tCommon("menu")} ${event.customerName}`}
                 >
                   <MoreVertical />
                 </Button>

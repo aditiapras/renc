@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
 import {
   Boxes,
   CalendarDays,
@@ -24,44 +25,44 @@ import {
 import { Blocks, CalendarDaysIcon, Coins, House, PackageIcon, ShoppingBag, SquareBarChartHorizontalEnd } from "@keyline-icons/react"
 
 type NavItem = {
-  title: string
+  titleKey: string
   url: string
   icon: React.ReactNode
 }
 
 const navItems: NavItem[] = [
   {
-    title: "Dashboard",
+    titleKey: "dashboard",
     url: "/dashboard",
     icon: <House />,
   },
   {
-    title: "Event",
+    titleKey: "events",
     url: "/events",
     icon: <CalendarDaysIcon />,
   },
   {
-    title: "Purchasing & Vendors",
+    titleKey: "purchasing",
     url: "/purchasing",
     icon: <ShoppingBag />,
   },
   {
-    title: "Finance",
+    titleKey: "finance",
     url: "/finance",
     icon: <Coins />,
   },
   {
-    title: "Assets",
+    titleKey: "assets",
     url: "/assets",
     icon: <Blocks />,
   },
   {
-    title: "Reports",
+    titleKey: "reports",
     url: "/reports",
     icon: <SquareBarChartHorizontalEnd />,
   },
   {
-    title: "Settings",
+    titleKey: "settings",
     url: "/settings",
     icon: <Settings />,
   },
@@ -74,23 +75,25 @@ function isUrlActive(pathname: string, url: string) {
 
 export function SidebarNav() {
   const pathname = usePathname()
+  const t = useTranslations("nav")
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="text-sm">Main Menu</SidebarGroupLabel>
+      <SidebarGroupLabel className="text-sm">{t("mainMenu")}</SidebarGroupLabel>
       <SidebarMenu className="gap-1">
         {navItems.map((item) => {
+          const title = t(item.titleKey)
           const isActive = isUrlActive(pathname, item.url)
           return (
             <SidebarMenuItem key={item.url}>
               <SidebarMenuButton
-                tooltip={item.title}
+                tooltip={title}
                 isActive={isActive}
                 className={`text-sm font-medium rounded-l-none border-l-2 border-transparent ${isActive ? "bg-sidebar-accent text-foreground border-emerald-500" : "text-muted-foreground"}`}
                 render={<Link href={item.url} />}
               >
                 {item.icon}
-                <span>{item.title}</span>
+                <span>{title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )

@@ -2,7 +2,11 @@
 
 import { Suspense } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import { LogOut, User } from "lucide-react"
+
+import { setLocale } from "@/lib/actions/locale"
 
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb"
 import { NotificationsPopover } from "@/components/layout/notifications-popover"
@@ -17,15 +21,30 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
 import { Sparkles as SparklesDuotone } from "@keyline-icons/react/duotone"
+import { Language } from "@keyline-icons/react"
 
 export function DashboardHeader() {
   const { open, toggle } = useSidebarRight()
+  const locale = useLocale()
+  const t = useTranslations()
+  const router = useRouter()
+
+  const changeLocale = async (value: string) => {
+    await setLocale(value)
+    router.refresh()
+  }
 
   return (
     <header className="flex sticky top-0 z-20 border-b h-12 shrink-0 items-center justify-between gap-2 bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
@@ -39,10 +58,11 @@ export function DashboardHeader() {
         <HeaderSearch />
         <Button
           variant="outline"
+          className="hidden lg:inline-flex"
           onClick={toggle}
         // aria-expanded={open}
         >
-          Ask AI <SparklesDuotone />
+          {t("header.askAi")} <SparklesDuotone />
         </Button>
         <NotificationsPopover />
         <DropdownMenu>
@@ -84,14 +104,36 @@ export function DashboardHeader() {
             <DropdownMenuGroup>
               <DropdownMenuItem render={<Link href="/settings" />}>
                 <User />
-                Profile & Settings
+                {t("header.profileSettings")}
               </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Language />
+                  {t("language.label")}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuSubContent className="w-48">
+                    <DropdownMenuLabel>{t("language.select")}</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup
+                      value={locale}
+                      onValueChange={changeLocale}
+                    >
+                      <DropdownMenuRadioItem value="en">
+                        🇬🇧 {t("language.en")}
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="id">
+                        🇮🇩 {t("language.id")}
+                      </DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuPortal>
+              </DropdownMenuSub>
               <DropdownMenuItem
                 variant="destructive"
                 render={<Link href="/login" />}
               >
                 <LogOut />
-                Sign out
+                {t("header.signOut")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

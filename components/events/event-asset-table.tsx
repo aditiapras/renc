@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import {
   CalendarCheck,
   CalendarDays,
@@ -24,6 +25,7 @@ import { SchemaFormDialog } from "@/components/forms/schema-form"
 import { formatIDR } from "@/lib/format"
 import { todayLocal } from "@/lib/period"
 import { useAssets } from "@/lib/convex-data"
+import { useStatusLabel } from "@/lib/i18n-labels"
 
 type AssetTableProps = {
   rows: AssetUsage[]
@@ -33,26 +35,16 @@ type AssetTableProps = {
   onRowsChange?: (rows: AssetUsage[]) => void
 }
 
-const conditionOptions = [
-  { label: "Good", value: "good" },
-  { label: "Damaged", value: "damaged" },
-  { label: "Lost", value: "lost" },
-]
-
-const statusOptions = [
-  { value: "reserved", label: "Reserved" },
-  { value: "out", label: "Out" },
-  { value: "returned", label: "Returned" },
-  { value: "conflict", label: "Conflict", variant: "secondary-rose" as const },
-]
-
 function usageColumns(
-  assetOptions: { label: string; value: string }[]
+  assetOptions: { label: string; value: string }[],
+  conditionOptions: { label: string; value: string }[],
+  statusOptions: { value: string; label: string; variant?: "secondary-rose" }[],
+  t: (key: string) => string
 ): EditableTableColumn<AssetUsage>[] {
   return [
     {
       id: "asset",
-      header: "Asset",
+      header: t("asset"),
       icon: Type,
       width: "w-64",
       cell: (row, update) => (
@@ -60,13 +52,13 @@ function usageColumns(
           value={row.assetId}
           onValueChange={(value) => update({ assetId: value })}
           options={assetOptions}
-          placeholder="Select asset"
+          placeholder={t("assetPlaceholder")}
         />
       ),
     },
     {
       id: "qty",
-      header: "Qty",
+      header: t("qty"),
       icon: Package,
       width: "w-20",
       align: "right",
@@ -79,7 +71,7 @@ function usageColumns(
     },
     {
       id: "allocatedCost",
-      header: "Biaya (HPP)",
+      header: t("cost"),
       icon: Coins,
       width: "w-40",
       align: "right",
@@ -91,7 +83,7 @@ function usageColumns(
     },
     {
       id: "status",
-      header: "Status",
+      header: t("status"),
       icon: CircleDot,
       width: "w-36",
       cellClassName: "px-2",
@@ -107,7 +99,7 @@ function usageColumns(
     },
     {
       id: "startDate",
-      header: "Rencana mulai",
+      header: t("plannedStart"),
       icon: CalendarDays,
       width: "w-40",
       cell: (row, update) => (
@@ -119,7 +111,7 @@ function usageColumns(
     },
     {
       id: "endDate",
-      header: "Rencana selesai",
+      header: t("plannedEnd"),
       icon: CalendarDays,
       width: "w-40",
       cell: (row, update) => (
@@ -131,7 +123,7 @@ function usageColumns(
     },
     {
       id: "outDate",
-      header: "Keluar (aktual)",
+      header: t("outActual"),
       icon: CalendarDays,
       width: "w-44",
       cell: (row, update) => (
@@ -153,7 +145,7 @@ function usageColumns(
     },
     {
       id: "returnDate",
-      header: "Kembali (aktual)",
+      header: t("returnActual"),
       icon: CalendarCheck,
       width: "w-44",
       cell: (row, update) => (
@@ -171,7 +163,7 @@ function usageColumns(
     },
     {
       id: "conditionOnReturn",
-      header: "Kondisi",
+      header: t("condition"),
       icon: Tag,
       width: "w-40",
       cell: (row, update) => (
@@ -185,7 +177,7 @@ function usageColumns(
             })
           }
           options={conditionOptions}
-          placeholder="Not inspected"
+          placeholder={t("conditionPlaceholder")}
         />
       ),
     },
@@ -200,6 +192,19 @@ export function EventAssetTable({
   onRowsChange,
 }: AssetTableProps) {
   const assets = useAssets()
+  const t = useTranslations("events.items.asset")
+  const statusLabel = useStatusLabel()
+  const conditionOptions = [
+    { label: t("conditionGood"), value: "good" },
+    { label: t("conditionDamaged"), value: "damaged" },
+    { label: t("conditionLost"), value: "lost" },
+  ]
+  const statusOptions = [
+    { value: "reserved", label: statusLabel("reserved") },
+    { value: "out", label: statusLabel("out") },
+    { value: "returned", label: statusLabel("returned") },
+    { value: "conflict", label: statusLabel("conflict"), variant: "secondary-rose" as const },
+  ]
   const assetOptions = assets.map((asset) => ({
     label: `${asset.code} — ${asset.name}`,
     value: asset.id,
@@ -240,18 +245,17 @@ export function EventAssetTable({
     <EditableTable
       rows={rows}
       getRowId={(row) => row.id}
-      columns={usageColumns(assetOptions)}
+      columns={usageColumns(assetOptions, conditionOptions, statusOptions, (key) => t(key))}
       onRowsChange={onRowsChange}
-      title="Asset Reservation & Usage"
+      title={t("title")}
       action={
         <div className="flex flex-wrap items-center gap-3">
           {rows.length > 0 && (
             <span className="text-sm text-muted-foreground">
-              Total HPP aset:{" "}
-              <span className="font-medium text-foreground tabular-nums">
-                {formatIDR(totalAllocatedCost)}
-              </span>{" "}
-              ({rows.length} baris)
+              {t("totalCost", {
+                amount: formatIDR(totalAllocatedCost),
+                count: rows.length,
+              })}
             </span>
           )}
           <SchemaFormDialog
@@ -266,28 +270,28 @@ export function EventAssetTable({
                   rows.every((row) => row.status === "returned")
                 }
               >
-                Tandai semua kembali
+                {t("markAllReturned")}
               </Button>
             }
-            title="Tandai semua aset kembali"
-            description="Isi tanggal kembali aktual dan kondisi untuk semua baris yang belum kembali."
+            title={t("markAllTitle")}
+            description={t("markAllDescription")}
             fields={[
               {
                 name: "returnDate",
-                label: "Tanggal Kembali",
+                label: t("returnDate"),
                 type: "date",
                 required: true,
                 defaultValue: teardownDate || eventDate || todayLocal(),
               },
               {
                 name: "condition",
-                label: "Kondisi (opsional)",
+                label: t("conditionOptional"),
                 type: "select",
                 options: conditionOptions,
-                placeholder: "Biarkan kondisi per baris",
+                placeholder: t("conditionKeepPerRow"),
               },
             ]}
-            submitLabel="Tandai kembali"
+            submitLabel={t("markAllSubmit")}
             onSubmit={(values) =>
               markAllReturned(values.returnDate || todayLocal(), values.condition || undefined)
             }
@@ -295,10 +299,10 @@ export function EventAssetTable({
         </div>
       }
       minWidth="1400px"
-      addLabel="Add Asset"
-      emptyMessage="No asset reservations or usage for this event yet."
+      addLabel={t("add")}
+      emptyMessage={t("empty")}
       deleteLabel={(row) =>
-        assets.find((asset) => asset.id === row.assetId)?.name ?? "aset"
+        assets.find((asset) => asset.id === row.assetId)?.name ?? t("deleteFallback")
       }
       createRow={() => ({
         id: `use${Date.now()}`,

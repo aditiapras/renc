@@ -1,14 +1,14 @@
 "use client"
 
 import { useDb } from "@/lib/convex-data"
+import { useTranslations } from "next-intl"
 import { SimpleTable } from "@/components/common/simple-table"
 import { StatusBadge } from "@/components/common/status-badge"
 import { Timeline } from "@/components/common/timeline"
 import { StatCard } from "@/components/common/stat-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import type { UserRole } from "@/lib/dummy-data/types"
-import { formatLabel, formatDate, formatIDR, formatPeriod } from "@/lib/format"
+import { formatDate, formatIDR, formatPeriod } from "@/lib/format"
 import {
   Building2,
   CalendarDays,
@@ -18,14 +18,13 @@ import {
   Users,
   Wallet,
 } from "lucide-react"
-
-const roleLabels: Record<UserRole, string> = {
-  owner: "Owner",
-  event_admin: "Event Admin",
-  warehouse: "Warehouse / Field",
-  finance: "Finance",
-  auditor: "Viewer / Auditor",
-}
+import {
+  useCostGroupLabel,
+  useLedgerAccountTypeLabel,
+  useLocationTypeLabel,
+  useNormalBalanceLabel,
+  useUserRoleLabel,
+} from "@/lib/i18n-labels"
 
 function useSettingsData() {
   const db = useDb()
@@ -38,42 +37,43 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 export function SettingsGeneralSection() {
+  const t = useTranslations("settings.general")
   const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   const rows = [
     {
       key: "currency",
-      label: "Currency",
+      label: t("rows.currency"),
       value: policy.currency,
     },
     {
       key: "timezone",
-      label: "Business timezone",
+      label: t("rows.timezone"),
       value: policy.timezone,
     },
     {
       key: "capitalization",
-      label: "Asset capitalization threshold",
+      label: t("rows.capitalization"),
       value: formatIDR(policy.capitalizationThreshold),
     },
     {
       key: "dpPolicy",
-      label: "Cancellation Policy",
-      value: "DP forfeited, no refund",
+      label: t("rows.dpPolicy"),
+      value: t("rows.dpPolicyValue"),
     },
     {
       key: "depreciation",
-      label: "Depreciation treatment",
-      value: "Business period expense (not allocated to event COGS)",
+      label: t("rows.depreciation"),
+      value: t("rows.depreciationValue"),
     },
     {
       key: "revenue",
-      label: "Revenue recognition",
-      value: "When service is complete and the right to invoice is unconditional",
+      label: t("rows.revenue"),
+      value: t("rows.revenueValue"),
     },
     {
       key: "audit",
-      label: "Authorization",
-      value: "Owner may self-approve sensitive transactions",
+      label: t("rows.authorization"),
+      value: t("rows.authorizationValue"),
     },
   ]
 
@@ -81,46 +81,46 @@ export function SettingsGeneralSection() {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Business Entity"
+          title={t("businessEntity")}
           value="Rencana Dekorasi"
-          description="1 active business entity"
+          description={t("entityDescription")}
           icon={Building2}
         />
         <StatCard
           title="Timezone"
           value={policy.timezone}
-          description="Business & posting time"
+          description={t("timezoneDescription")}
           icon={ShieldCheck}
         />
         <StatCard
-          title="Capitalization Threshold"
+          title={t("capitalizationThreshold")}
           value={formatIDR(policy.capitalizationThreshold)}
-          description="Above this amount is capitalized as a fixed asset"
+          description={t("capitalizationDescription")}
           icon={Wallet}
         />
         <StatCard
-          title="Active Users"
+          title={t("activeUsers")}
           value={users.filter((user) => user.active).length}
-          description={`${customers.length} customers · ${vendors.length} vendors`}
+          description={t("usersDescription", {
+            customers: customers.length,
+            vendors: vendors.length,
+          })}
           icon={Users}
         />
       </div>
 
       <Alert variant="info">
         <Info />
-        <AlertTitle>Active Policies (Stage 0)</AlertTitle>
-        <AlertDescription>
-          The policies below are approved by the owner and used as the basis for
-          report calculations in the dummy data.
-        </AlertDescription>
+        <AlertTitle>{t("alertTitle")}</AlertTitle>
+        <AlertDescription>{t("alertDescription")}</AlertDescription>
       </Alert>
 
       <SimpleTable
         rows={rows}
         getRowKey={(row) => row.key}
         columns={[
-          { key: "label", header: "Parameter", cell: (row) => row.label },
-          { key: "value", header: "Active Value", cell: (row) => row.value },
+          { key: "label", header: t("parameter"), cell: (row) => row.label },
+          { key: "value", header: t("activeValue"), cell: (row) => row.value },
         ]}
       />
     </div>
@@ -128,6 +128,8 @@ export function SettingsGeneralSection() {
 }
 
 export function SettingsUsersSection() {
+  const t = useTranslations("settings.users")
+  const userRoleLabel = useUserRoleLabel()
   const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   return (
     <div className="flex flex-col gap-4">
@@ -135,18 +137,18 @@ export function SettingsUsersSection() {
         rows={users}
         getRowKey={(row) => row.id}
         columns={[
-          { key: "name", header: "Name", cell: (row) => row.name },
-          { key: "email", header: "Email", cell: (row) => row.email },
+          { key: "name", header: t("columns.name"), cell: (row) => row.name },
+          { key: "email", header: t("columns.email"), cell: (row) => row.email },
           {
             key: "role",
-            header: "Role",
+            header: t("columns.role"),
             cell: (row) => (
-              <Badge variant="secondary-indigo">{roleLabels[row.role]}</Badge>
+              <Badge variant="secondary-indigo">{userRoleLabel(row.role)}</Badge>
             ),
           },
           {
             key: "active",
-            header: "Status",
+            header: t("columns.status"),
             cell: (row) => (
               <StatusBadge status={row.active ? "active" : "inactive"} />
             ),
@@ -158,27 +160,30 @@ export function SettingsUsersSection() {
 }
 
 export function SettingsAccountsSection() {
+  const t = useTranslations("settings.accounts")
+  const ledgerAccountTypeLabel = useLedgerAccountTypeLabel()
+  const normalBalanceLabel = useNormalBalanceLabel()
   const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Cash / Bank Accounts</SectionTitle>
+        <SectionTitle>{t("cashTitle")}</SectionTitle>
         <SimpleTable
           rows={cashAccounts}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Code", cell: (row) => row.code },
-            { key: "name", header: "Name", cell: (row) => row.name },
+            { key: "code", header: t("columns.code"), cell: (row) => row.code },
+            { key: "name", header: t("columns.name"), cell: (row) => row.name },
             {
               key: "type",
-              header: "Type",
+              header: t("columns.type"),
               cell: (row) => (
                 <StatusBadge status={row.type} />
               ),
             },
             {
               key: "opening",
-              header: "Opening Balance",
+              header: t("columns.opening"),
               cell: (row) => formatIDR(row.openingBalance),
               className: "text-right tabular-nums",
             },
@@ -187,22 +192,22 @@ export function SettingsAccountsSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Chart of Accounts (CoA)</SectionTitle>
+        <SectionTitle>{t("coaTitle")}</SectionTitle>
         <SimpleTable
           rows={ledgerAccounts}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Code", cell: (row) => row.code },
-            { key: "name", header: "Account Name", cell: (row) => row.name },
+            { key: "code", header: t("columns.code"), cell: (row) => row.code },
+            { key: "name", header: t("accountName"), cell: (row) => row.name },
             {
               key: "type",
-              header: "Type",
-              cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.type)}</Badge>,
+              header: t("columns.type"),
+              cell: (row) => <Badge variant="secondary-indigo">{ledgerAccountTypeLabel(row.type)}</Badge>,
             },
             {
               key: "normal",
-              header: "Normal Balance",
-              cell: (row) => row.normalBalance,
+              header: t("normalBalance"),
+              cell: (row) => normalBalanceLabel(row.normalBalance),
             },
           ]}
         />
@@ -212,23 +217,26 @@ export function SettingsAccountsSection() {
 }
 
 export function SettingsMasterSection() {
+  const t = useTranslations("settings.master")
+  const locationTypeLabel = useLocationTypeLabel()
+  const costGroupLabel = useCostGroupLabel()
   const { events, accountingPeriods, journalEntries, cashAccounts, costCategories, customers, ledgerAccounts, locations, policy, units, users, vendors } = useSettingsData()
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SectionTitle>Locations</SectionTitle>
+        <SectionTitle>{t("locations")}</SectionTitle>
         <SimpleTable
           rows={locations}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Code", cell: (row) => row.code },
-            { key: "name", header: "Location Name", cell: (row) => row.name },
+            { key: "code", header: t("columns.code"), cell: (row) => row.code },
+            { key: "name", header: t("locationName"), cell: (row) => row.name },
             {
               key: "type",
-              header: "Type",
+              header: t("columns.type"),
               cell: (row) => (
                 <Badge variant="secondary-indigo">
-                  {row.type === "warehouse" ? "Warehouse" : "Event Location"}
+                  {locationTypeLabel(row.type)}
                 </Badge>
               ),
             },
@@ -237,16 +245,16 @@ export function SettingsMasterSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Units & Conversion</SectionTitle>
+        <SectionTitle>{t("units")}</SectionTitle>
         <SimpleTable
           rows={units}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Code", cell: (row) => row.code },
-            { key: "name", header: "Name", cell: (row) => row.name },
+            { key: "code", header: t("columns.code"), cell: (row) => row.code },
+            { key: "name", header: t("columns.name"), cell: (row) => row.name },
             {
               key: "base",
-              header: "Base Unit",
+              header: t("baseUnit"),
               cell: (row) =>
                 row.baseUnitId
                   ? units.find((unit) => unit.id === row.baseUnitId)?.name ??
@@ -255,7 +263,7 @@ export function SettingsMasterSection() {
             },
             {
               key: "conversion",
-              header: "Conversion",
+              header: t("conversion"),
               cell: (row) =>
                 row.conversionFactor ? `× ${row.conversionFactor}` : "-",
             },
@@ -264,17 +272,17 @@ export function SettingsMasterSection() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionTitle>Cost & Item Categories</SectionTitle>
+        <SectionTitle>{t("categories")}</SectionTitle>
         <SimpleTable
           rows={costCategories}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "code", header: "Code", cell: (row) => row.code },
-            { key: "name", header: "Category Name", cell: (row) => row.name },
+            { key: "code", header: t("columns.code"), cell: (row) => row.code },
+            { key: "name", header: t("categoryName"), cell: (row) => row.name },
             {
               key: "group",
-              header: "Group",
-              cell: (row) => <Badge variant="secondary-indigo">{formatLabel(row.group)}</Badge>,
+              header: t("group"),
+              cell: (row) => <Badge variant="secondary-indigo">{costGroupLabel(row.group)}</Badge>,
             },
           ]}
         />

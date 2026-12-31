@@ -1,3 +1,6 @@
+"use client"
+
+import { useTranslations } from "next-intl"
 import {
   Activity,
   Ban,
@@ -133,18 +136,22 @@ export function StatusBadge({
   dimension = "general",
   className,
 }: StatusBadgeProps) {
+  const t = useTranslations("common.status")
+  const tDimension = useTranslations("common.statusDimension")
   const meta = getStatusMeta(status)
+  const key = normalizeStatus(status)
+  const label = t.has(key) ? t(key) : meta.label
   const Icon = meta.icon
 
   return (
     <Badge
       variant={meta.variant}
       data-dimension={dimension}
-      title={`${dimensionLabels[dimension]}: ${meta.label}`}
+      title={`${tDimension(dimension)}: ${label}`}
       className={cn(className)}
       icon={<Icon />}
     >
-      {meta.label}
+      {label}
     </Badge>
   )
 }

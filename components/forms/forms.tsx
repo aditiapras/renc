@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import {
   ArrowLeftRight,
   CalendarPlus,
@@ -77,17 +78,26 @@ import {
 } from "@/lib/convex-data"
 import { api } from "@/convex/_generated/api"
 import { syncEventHpp } from "@/lib/event-hpp"
+import { useAssetClassLabel, useAssetTrackingLabel, useConditionLabel, useCostGroupLabel, useEventTypeLabel, useLocationTypeLabel, usePoTypeLabel, useStatusLabel, useTxTypeLabel, useUserRoleLabel, useVendorCategoryLabel } from "@/lib/i18n-labels"
 
 const today = () => todayLocal()
 const num = (value?: string) => Number(value) || 0
 const text = (value?: string) => (value ?? "").trim()
 const yyyymm = () => today().slice(0, 7).replace("-", "")
 
-const nextNumber = (prefix: string, existing: string[]) => {
-  let n = existing.length + 1
-  while (existing.includes(`${prefix}${String(n).padStart(3, "0")}`)) n++
-  return `${prefix}${String(n).padStart(3, "0")}`
+const nextNumber = (prefix: string, existing: string[], pad = 3) => {
+  const used = new Set(existing)
+  let n = existing.filter((code) => code.startsWith(prefix)).length + 1
+  while (used.has(`${prefix}${String(n).padStart(pad, "0")}`)) n++
+  return `${prefix}${String(n).padStart(pad, "0")}`
 }
+
+const EVENT_CODE_PREFIX: Record<string, string> = {
+  Wedding: "WD",
+  Engagement: "EN",
+  Pengajian: "PN",
+}
+const eventCodePrefix = (type: string) => EVENT_CODE_PREFIX[type] ?? "OT"
 
 function budgetLineOptions(
   options: ReturnType<typeof useFormOptions>,
@@ -204,32 +214,39 @@ async function updateEvent(eventId: string, patch: Record<string, unknown>) {
 
 // ---------- Event ----------
 
-function EventFormFields(options: ReturnType<typeof useFormOptions>): FormFieldDef[] {
+function EventFormFields(
+  options: ReturnType<typeof useFormOptions>,
+  t: (key: string) => string,
+  eventTypeLabel: (value: string) => string
+): FormFieldDef[] {
   return [
     {
       name: "customerId",
-      label: "Customers",
+      label: t("customer"),
       type: "select",
       options: options.customerOptions,
     },
     {
       name: "type",
-      label: "Event Type",
+      label: t("type"),
       type: "select",
-      options: labelOptions(["Wedding", "Engagement"]),
+      options: ["Wedding", "Engagement", "Pengajian", "Lainnya"].map((value) => ({
+        label: eventTypeLabel(value),
+        value,
+      })),
       defaultValue: "Wedding",
     },
-    { name: "eventDate", label: "Event Date", type: "date", required: true },
-    { name: "setupDate", label: "Setup Date", type: "date" },
-    { name: "teardownDate", label: "Teardown Date", type: "date" },
-    { name: "venue", label: "Venue", type: "textarea", placeholder: "Venue name", required: true, span: 2 },
-    { name: "contractValue", label: "Contract Value (Rp)", type: "number" },
-    { name: "budgetBaseline", label: "Baseline Budget (Rp)", type: "number" },
+    { name: "eventDate", label: t("eventDate"), type: "date", required: true },
+    { name: "setupDate", label: t("setupDate"), type: "date" },
+    { name: "teardownDate", label: t("teardownDate"), type: "date" },
+    { name: "venue", label: t("venue"), type: "textarea", placeholder: t("venuePlaceholder"), required: true, span: 2 },
+    { name: "contractValue", label: t("contractValue"), type: "number" },
+    { name: "budgetBaseline", label: t("budgetBaseline"), type: "number" },
     {
       name: "notes",
-      label: "Notes",
+      label: t("notes"),
       type: "textarea",
-      placeholder: "Package, special requirements, etc.",
+      placeholder: t("notesPlaceholder"),
       span: 2,
     },
   ]
@@ -248,6 +265,8 @@ export function EventFormSheet({
   onOpenChange?: (open: boolean) => void
 }) {
   const options = useFormOptions()
+  const t = useTranslations("events.forms.event")
+  const eventTypeLabel = useEventTypeLabel()
   const editing = recordId ? options.events.find((item) => item.id === recordId) : undefined
   // BETA-007: nilai kontrak yang sudah diakui tidak boleh diubah langsung lewat edit event;
   // revisi setelah Completed wajib lewat "Revise Contract" (ContractFormSheet).
@@ -257,19 +276,17 @@ export function EventFormSheet({
       trigger={
         trigger ??
         (open === undefined ? (
-          <FormTrigger icon={CalendarPlus}>Create Event</FormTrigger>
+          <FormTrigger icon={CalendarPlus}>{t("createTrigger")}</FormTrigger>
         ) : undefined)
       }
-      title={initialValues ? "Edit Event" : "Create Event"}
+      title={initialValues ? t("editTitle") : t("createTitle")}
       description={
-        contractLocked
-          ? "Event Completed: Contract Value terkunci. Gunakan Revise Contract untuk perubahan kontrak."
-          : "Fill in event details, setup and teardown schedule, venue, and estimated contract value."
+        contractLocked ? t("lockedDescription") : t("description")
       }
-      fields={EventFormFields(options)}
+      fields={EventFormFields(options, (key) => t(key), eventTypeLabel)}
       initialValues={initialValues}
       columns={2}
-      submitLabel="Save Event"
+      submitLabel={t("submit")}
       open={open}
       onOpenChange={onOpenChange}
       onSubmit={async (values) => {
@@ -292,10 +309,10 @@ export function EventFormSheet({
             await updateEvent(recordId, fields)
             return
           }
-          const prefix = values.type === "Engagement" ? "EN" : "WD"
           const code = nextNumber(
-            prefix,
-            options.events.map((event) => event.code)
+            eventCodePrefix(values.type),
+            options.events.map((event) => event.code),
+            4
           )
           await mutate(api.events.create, {
             id: code,
@@ -372,34 +389,37 @@ function contractDerive(
 
 export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
   const options = useFormOptions()
+  const t = useTranslations("events.contract.form")
   const event = options.events.find((item) => item.id === eventId)
   const completed = event?.operationalStatus === "Completed"
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Pencil}>Revise Contract</FormTrigger>}
-      title="Revise Contract & Terms"
+      trigger={trigger ?? <FormTrigger icon={Pencil}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
       description={
-        completed
-          ? "PERINGATAN: event sudah Completed dan revenue sudah diakui. Revisi ini mengubah Contract Value; selisih terhadap recognized revenue dicatat di aktivitas event."
-          : "Save a new contract version with the payment schedule."
+        completed ? t("descriptionCompleted") : t("description")
       }
       fields={[
-        { name: "number", label: "No. Kontrak / Penawaran", placeholder: "mis. CTR-WD004-01" },
-        { name: "date", label: "Contract Date", type: "date", required: true },
-        { name: "originalValue", label: "Original Value (Rp)", type: "number" },
-        { name: "discount", label: "Diskon (Rp)", type: "number" },
-        { name: "netValue", label: "Net Value (Rp)", type: "number" },
-        { name: "notes", label: "Revision Notes", type: "textarea", span: 2 },
-        { name: "dpAmount", label: "Nominal DP (Rp)", type: "number" },
-        { name: "dpDueDate", label: "Jatuh Tempo DP", type: "date" },
+        { name: "number", label: t("number"), placeholder: t("numberPlaceholder") },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "originalValue", label: t("originalValue"), type: "number" },
+        { name: "discount", label: t("discount"), type: "number" },
+        { name: "netValue", label: t("netValue"), type: "number" },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
+        { name: "dpAmount", label: t("dpAmount"), type: "number" },
+        { name: "dpDueDate", label: t("dpDueDate"), type: "date" },
         {
           name: "finalAmount",
-          label: "Nominal Final Payment (Rp)",
+          label: t("finalAmount"),
           type: "number",
           hint: (values) =>
-            `Otomatis: Net Value ${formatIDR(num(values.netValue))} - DP ${formatIDR(num(values.dpAmount))} = ${formatIDR(Math.max(num(values.netValue) - num(values.dpAmount), 0))}. Total termin harus sama dengan Net Value.`,
+            t("finalAmountHint", {
+              net: formatIDR(num(values.netValue)),
+              dp: formatIDR(num(values.dpAmount)),
+              final: formatIDR(Math.max(num(values.netValue) - num(values.dpAmount), 0)),
+            }),
         },
-        { name: "finalDueDate", label: "Jatuh Tempo Final Payment", type: "date" },
+        { name: "finalDueDate", label: t("finalDueDate"), type: "date" },
       ]}
       columns={2}
       initialValues={contractInitialValues(event)}
@@ -410,20 +430,26 @@ export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId
         const netValue = num(values.netValue)
         const dpAmount = num(values.dpAmount)
         const finalAmount = num(values.finalAmount)
-        if (!values.date) return "Tanggal kontrak wajib diisi."
+        if (!values.date) return t("errors.dateRequired")
         if (originalValue < 0 || discount < 0 || netValue < 0) {
-          return "Nilai kontrak, diskon, dan net value tidak boleh negatif."
+          return t("errors.negative")
         }
         if (dpAmount < 0 || finalAmount < 0) {
-          return "Nominal DP dan Final Payment tidak boleh negatif."
+          return t("errors.negativePayments")
         }
         if (dpAmount + finalAmount !== netValue) {
           const diff = netValue - dpAmount - finalAmount
-          return `Total termin (DP ${formatIDR(dpAmount)} + Final Payment ${formatIDR(finalAmount)} = ${formatIDR(dpAmount + finalAmount)}) harus sama dengan Net Value ${formatIDR(netValue)}. Sisa yang harus diisi: ${formatIDR(Math.abs(diff))}.`
+          return t("errors.sumMismatch", {
+            dp: formatIDR(dpAmount),
+            final: formatIDR(finalAmount),
+            sum: formatIDR(dpAmount + finalAmount),
+            net: formatIDR(netValue),
+            diff: formatIDR(Math.abs(diff)),
+          })
         }
         return undefined
       }}
-      submitLabel="Save Contract"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const originalValue = num(values.originalValue)
         const discount = num(values.discount)
@@ -449,33 +475,34 @@ export function ContractFormSheet({ trigger, eventId }: TriggerProps & { eventId
 
 export function PaymentFormDialog({ trigger, eventId }: TriggerProps & { eventId: string }) {
   const options = useFormOptions()
+  const t = useTranslations("events.billing.paymentForm")
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Wallet}>Record Payment</FormTrigger>}
-      title="Record Customer Payment"
-      description="Record a deposit or final payment received into a cash or bank account."
+      trigger={trigger ?? <FormTrigger icon={Wallet}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
         {
           name: "type",
-          label: "Payment Type",
+          label: t("type"),
           type: "select",
           options: [
-            { label: "Down Payment (DP)", value: "dp" },
-            { label: "Final Payment", value: "pelunasan" },
+            { label: t("typeDp"), value: "dp" },
+            { label: t("typeFinal"), value: "pelunasan" },
           ],
           defaultValue: "dp",
         },
-        { name: "date", label: "Date", type: "date", required: true },
-        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "amount", label: t("amount"), type: "number", required: true },
         {
           name: "accountId",
-          label: "Destination Account",
+          label: t("account"),
           type: "select",
           options: options.cashAccountOptions,
         },
-        { name: "reference", label: "Reference", placeholder: "Transfer reference no." },
+        { name: "reference", label: t("reference"), placeholder: t("referencePlaceholder") },
       ]}
-      submitLabel="Save Payment"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const event = options.events.find((item) => item.id === eventId)
         const amount = num(values.amount)
@@ -518,6 +545,7 @@ function StageConfirm({
   onConfirm: (note: string, actionDate?: string) => void | Promise<unknown>
 }) {
   const Icon = icon
+  const t = useTranslations("events.forms.stageDialog")
   return (
     <SchemaFormDialog
       trigger={
@@ -537,15 +565,15 @@ function StageConfirm({
       fields={[
         {
           name: "note",
-          label: "Notes",
+          label: t("note"),
           type: "textarea",
-          placeholder: "Action note (optional)",
+          placeholder: t("notePlaceholder"),
         },
         ...(showDate
           ? [
               {
                 name: "actionDate",
-                label: "Tanggal Pengakuan / Pembatalan",
+                label: t("actionDate"),
                 type: "date" as const,
                 required: true,
                 defaultValue: defaultDate,
@@ -553,7 +581,7 @@ function StageConfirm({
             ]
           : []),
       ]}
-      submitLabel="Confirm"
+      submitLabel={t("confirm")}
       onSubmit={async (values) => {
         await onConfirm(text(values.note), values.actionDate || undefined)
       }}
@@ -593,9 +621,6 @@ export function runStageAction(
 
 export type StageAction = {
   key: StageKey
-  label: string
-  title: string
-  description: string
   icon: React.ElementType
 }
 
@@ -603,73 +628,25 @@ export function stageActionsFor(event: EventRecord | undefined): StageAction[] {
   if (!event) return []
   const actions: StageAction[] = []
   if (event.operationalStatus === "Inquiry") {
-    actions.push({
-      key: "confirm",
-      label: "Confirm Contract",
-      title: "Confirm Contract",
-      description: "Selling price and cost target will be locked as the contract version.",
-      icon: CheckCircle2,
-    })
+    actions.push({ key: "confirm", icon: CheckCircle2 })
   }
   if (event.operationalStatus === "Confirmed") {
-    actions.push({
-      key: "undoConfirm",
-      label: "Undo Confirm Contract",
-      title: "Undo Confirm Contract",
-      description: "Event kembali ke status Inquiry. Riwayat tetap tercatat.",
-      icon: Undo2,
-    })
+    actions.push({ key: "undoConfirm", icon: Undo2 })
   }
   if (event.operationalStatus === "Completed") {
-    actions.push({
-      key: "undoComplete",
-      label: "Undo Complete Service",
-      title: "Undo Complete Service",
-      description: "Pendapatan dan HPP yang diakui dikosongkan, dan event kembali ke status sebelum jasa selesai.",
-      icon: Undo2,
-    })
+    actions.push({ key: "undoComplete", icon: Undo2 })
   } else if (event.operationalStatus !== "Cancelled") {
-    actions.push({
-      key: "complete",
-      label: "Complete Service",
-      title: "Complete Service",
-      description: "Revenue is recognized and WIP moves to COGS under policy.",
-      icon: CheckCircle2,
-    })
+    actions.push({ key: "complete", icon: CheckCircle2 })
   }
   if (event.costReviewStatus === "Closed") {
-    actions.push({
-      key: "reopenReview",
-      label: "Reopen Cost Review",
-      title: "Reopen Cost Review",
-      description: "Review biaya dibuka kembali dan status kembali menjadi Needs Review.",
-      icon: Undo2,
-    })
+    actions.push({ key: "reopenReview", icon: Undo2 })
   } else {
-    actions.push({
-      key: "closeReview",
-      label: "Close Cost Review",
-      title: "Close Cost Review",
-      description: "Event costing is locked once cost review is complete.",
-      icon: Lock,
-    })
+    actions.push({ key: "closeReview", icon: Lock })
   }
   if (event.operationalStatus === "Cancelled") {
-    actions.push({
-      key: "undoCancel",
-      label: "Undo Cancel Event",
-      title: "Undo Cancel Event",
-      description: "Event kembali ke status sebelum dibatalkan, dan pendapatan pembatalan dihapus.",
-      icon: Undo2,
-    })
+    actions.push({ key: "undoCancel", icon: Undo2 })
   } else {
-    actions.push({
-      key: "cancel",
-      label: "Cancel Event (DP Forfeited)",
-      title: "Cancel Event (DP Forfeited)",
-      description: "Reservations are released, the deposit is recognized as cancellation revenue, and forfeited WIP costs are expensed separately.",
-      icon: XCircle,
-    })
+    actions.push({ key: "cancel", icon: XCircle })
   }
   return actions
 }
@@ -682,6 +659,7 @@ export function EventStageActions({
   eventId: string
 }) {
   const events = useEvents()
+  const tStage = useTranslations("events.stage")
   const event = events.find((item) => item.id === eventId)
   return (
     <>
@@ -690,9 +668,9 @@ export function EventStageActions({
           key={action.key}
           asMenuItem={asMenuItems}
           icon={action.icon}
-          label={action.label}
-          title={action.title}
-          description={action.description}
+          label={tStage(`${action.key}.label`)}
+          title={tStage(`${action.key}.title`)}
+          description={tStage(`${action.key}.description`)}
           variant="secondary"
           showDate={action.key === "complete" || action.key === "cancel"}
           defaultDate={event?.eventDate}
@@ -705,34 +683,35 @@ export function EventStageActions({
 
 export function BudgetLineFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
   const options = useFormOptions()
+  const t = useTranslations("events.forms.budgetLine")
   return (
     <SchemaFormSheet
       trigger={
         trigger ?? (
-          <FormTrigger icon={Plus}>Add Budget Line</FormTrigger>
+          <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>
         )
       }
-      title="Add Budget Line"
-      description="Fill in the category, description, and budget amount for each cost category."
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "categoryId",
-          label: "Cost Category",
+          label: t("category"),
           type: "select",
           options: options.categoryOptions,
           required: true,
         },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
-        { name: "baselineAmount", label: "Baseline (Rp)", type: "number" },
-        { name: "revisedAmount", label: "Revisi (Rp)", type: "number" },
-        { name: "actualAmount", label: "Actual (Rp)", type: "number" },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
+        { name: "baselineAmount", label: t("baseline"), type: "number" },
+        { name: "revisedAmount", label: t("revised"), type: "number" },
+        { name: "actualAmount", label: t("actual"), type: "number" },
       ]}
-      submitLabel="Save Budget"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const event = options.events.find((item) => item.id === eventId)
         if (!event) {
-          throw new Error("Event tidak ditemukan.")
+          throw new Error(t("notFound"))
         }
           await updateEvent(eventId, {
             budgetLines: [
@@ -754,6 +733,7 @@ export function BudgetLineFormSheet({ trigger, eventId }: TriggerProps & { event
 
 export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
   const options = useFormOptions()
+  const t = useTranslations("events.forms.consumable")
   const event = options.events.find((item) => item.id === eventId)
   const budgetOptions = (event?.budgetLines ?? []).map((line) => ({
     label: options.costCategories.find((category) => category.id === line.categoryId)?.name ?? line.description,
@@ -761,34 +741,34 @@ export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { event
   }))
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Add Consumable</FormTrigger>}
-      title="Add Consumable"
-      description="Catat barang consumable yang dibeli untuk event ini. Biayanya masuk ke budget line yang dipilih."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
-        { name: "date", label: "Date", type: "date", required: true },
-        { name: "category", label: "Kategori barang", type: "select", options: options.itemCategoryOptions, required: true },
-        { name: "name", label: "Nama barang", required: true, span: 2 },
-        { name: "qty", label: "Qty", type: "number" },
-        { name: "unit", label: "Satuan", type: "select", options: options.unitOptions },
-        { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "category", label: t("category"), type: "select", options: options.itemCategoryOptions, required: true },
+        { name: "name", label: t("name"), required: true, span: 2 },
+        { name: "qty", label: t("qty"), type: "number" },
+        { name: "unit", label: t("unit"), type: "select", options: options.unitOptions },
+        { name: "amount", label: t("amount"), type: "number", required: true },
         {
           name: "vendorId",
-          label: "Vendor (opsional)",
+          label: t("vendor"),
           type: "select",
           options: options.vendorOptions,
         },
-        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetOptions, required: true },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "budgetLineId", label: t("budgetLine"), type: "select", options: budgetOptions, required: true },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
       validate={(values) => {
         // BETA-029/BETA-053: validasi ramah di dalam form, bukan alert.
-        if (num(values.amount) <= 0) return "Nominal consumable harus lebih dari 0."
-        if (!text(values.name).trim()) return "Nama barang wajib diisi."
-        if (!text(values.date)) return "Tanggal consumable wajib diisi."
+        if (num(values.amount) <= 0) return t("errors.amountPositive")
+        if (!text(values.name).trim()) return t("errors.nameRequired")
+        if (!text(values.date)) return t("errors.dateRequired")
         return undefined
       }}
-      submitLabel="Save Consumable"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const amount = num(values.amount)
         const id = createId("cons")
@@ -802,14 +782,12 @@ export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { event
         )
         if (
           duplicate &&
-          !window.confirm(
-            `Consumable "${name}" dengan tanggal dan nominal yang sama sudah ada. Tetap simpan?`
-          )
+          !window.confirm(t("duplicateConfirm", { name }))
         ) {
           return false
         }
         if (!event) {
-          throw new Error("Event tidak ditemukan.")
+          throw new Error(t("notFound"))
         }
           await updateEvent(eventId, {
             consumables: [
@@ -835,6 +813,7 @@ export function ConsumableFormSheet({ trigger, eventId }: TriggerProps & { event
 
 export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { eventId: string }) {
   const options = useFormOptions()
+  const t = useTranslations("events.forms.directCost")
   const event = options.events.find((item) => item.id === eventId)
   const budgetOptions = (event?.budgetLines ?? []).map((line) => {
     const category = options.costCategories.find((item) => item.id === line.categoryId)?.name
@@ -847,38 +826,38 @@ export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { event
     <SchemaFormSheet
       trigger={
         trigger ?? (
-          <FormTrigger icon={Plus}>Record Direct Cost</FormTrigger>
+          <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>
         )
       }
-      title="Record Direct Cost"
-      description="Catat biaya langsung ke budget line yang sudah ada di tab Budget."
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
-        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetOptions, required: true },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
-        { name: "date", label: "Date", type: "date", required: true },
-        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        { name: "budgetLineId", label: t("budgetLine"), type: "select", options: budgetOptions, required: true },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "amount", label: t("amount"), type: "number", required: true },
         {
           name: "vendorId",
-          label: "Vendor (opsional)",
+          label: t("vendor"),
           type: "select",
           options: options.vendorOptions,
         },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
       validate={(values) => {
         // BETA-029/BETA-053: validasi ramah di dalam form, bukan alert.
-        if (num(values.amount) <= 0) return "Nominal direct cost harus lebih dari 0."
-        if (!text(values.description).trim()) return "Deskripsi direct cost wajib diisi."
-        if (!text(values.date)) return "Tanggal direct cost wajib diisi."
+        if (num(values.amount) <= 0) return t("errors.amountPositive")
+        if (!text(values.description).trim()) return t("errors.descriptionRequired")
+        if (!text(values.date)) return t("errors.dateRequired")
         return undefined
       }}
-      submitLabel="Save Cost"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const amount = num(values.amount)
         const id = createId("dc")
         if (!event) {
-          throw new Error("Event tidak ditemukan.")
+          throw new Error(t("notFound"))
         }
           await updateEvent(eventId, {
             directCosts: [
@@ -905,35 +884,40 @@ export function DirectCostFormSheet({ trigger, eventId }: TriggerProps & { event
 
 export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("purchasing.forms.po")
+  const poTypeLabel = usePoTypeLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Create Order</FormTrigger>}
-      title="Create Purchase Order"
-      description="Create an order for consumable stock, assets, services, or direct event purchases."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendors",
+          label: t("vendor"),
           type: "select",
           options: options.vendorOptions,
         },
         {
           name: "type",
-          label: "Type",
+          label: t("type"),
           type: "select",
-          options: labelOptions(["consumable", "asset", "service", "direct_event"]),
+          options: ["consumable", "asset", "service", "direct_event"].map((value) => ({
+            label: poTypeLabel(value),
+            value,
+          })),
           defaultValue: "consumable",
         },
-        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
-        { name: "date", label: "Date", type: "date", required: true },
-        { name: "description", label: "Goods / Service Description", type: "textarea", required: true, span: 2 },
-        { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "unit", label: "Unit", placeholder: "unit / bundle" },
-        { name: "unitPrice", label: "Unit Price (Rp)", type: "number" },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "eventCode", label: t("eventCode"), type: "select", options: options.eventOptions },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
+        { name: "qty", label: t("qty"), type: "number", required: true },
+        { name: "unit", label: t("unit"), placeholder: t("unitPlaceholder") },
+        { name: "unitPrice", label: t("unitPrice"), type: "number" },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save Order"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const qty = num(values.qty)
         const unitPrice = num(values.unitPrice)
@@ -968,35 +952,40 @@ export function PurchaseOrderFormSheet({ trigger }: TriggerProps) {
 
 export function ReceiptFormSheet({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("purchasing.forms.receipt")
+  const statusLabel = useStatusLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Receipt}>Record Receipt</FormTrigger>}
-      title="Record Goods / Service Receipt"
-      description="Receipts received before the invoice arrive are recorded as accrued expense."
+      trigger={trigger ?? <FormTrigger icon={Receipt}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendors",
+          label: t("vendor"),
           type: "select",
           options: options.vendorOptions,
         },
-        { name: "purchaseOrder", label: "PO Number", placeholder: "PO202607001" },
-        { name: "date", label: "Receipt Date", type: "date", required: true },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
-        { name: "qty", label: "Qty Received", type: "number", required: true },
-        { name: "unit", label: "Unit" },
-        { name: "unitPrice", label: "Unit Price (Rp)", type: "number" },
-        { name: "invoiceNumber", label: "Invoice No.", placeholder: "Leave blank if accrued" },
+        { name: "purchaseOrder", label: t("purchaseOrder"), placeholder: "PO202607001" },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
+        { name: "qty", label: t("qty"), type: "number", required: true },
+        { name: "unit", label: t("unit") },
+        { name: "unitPrice", label: t("unitPrice"), type: "number" },
+        { name: "invoiceNumber", label: t("invoiceNumber"), placeholder: t("invoicePlaceholder") },
         {
           name: "status",
-          label: "Status",
+          label: t("status"),
           type: "select",
-          options: labelOptions(["received", "accrued", "billed"]),
+          options: ["received", "accrued", "billed"].map((value) => ({
+            label: statusLabel(value),
+            value,
+          })),
           defaultValue: "accrued",
         },
       ]}
-      submitLabel="Save Receipt"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const qty = num(values.qty)
         const unitPrice = num(values.unitPrice)
@@ -1040,32 +1029,33 @@ export function ReceiptBillDialog({
   receiptId,
   trigger,
 }: TriggerProps & { receiptId: string }) {
+  const t = useTranslations("purchasing.forms.receiptBill")
   return (
     <SchemaFormDialog
       trigger={trigger}
-      title="Tandai Receipt Ditagih"
-      description="Catat nomor & tanggal invoice vendor. Akun biaya akrual dialihkan ke utang vendor dan tagihan muncul di Payables."
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "invoiceNumber",
-          label: "No. Invoice Vendor",
-          placeholder: "mis. INV/2026/001",
+          label: t("invoiceNumber"),
+          placeholder: t("invoicePlaceholder"),
           required: true,
         },
         {
           name: "billedDate",
-          label: "Tanggal Invoice",
+          label: t("billedDate"),
           type: "date",
           required: true,
           defaultValue: today(),
         },
       ]}
-      submitLabel="Save"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const invoiceNumber = text(values.invoiceNumber)
         if (!invoiceNumber) {
-          throw new Error("Isi nomor invoice vendor.")
+          throw new Error(t("invoiceRequired"))
         }
           await mutate(api.receipts.markBilled, {
             id: receiptId,
@@ -1080,35 +1070,36 @@ export function ReceiptBillDialog({
 
 export function RentalFormSheet({ trigger, eventId }: TriggerProps & { eventId?: string }) {
   const options = useFormOptions()
+  const t = useTranslations("events.forms.rental")
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Truck}>Create Rental</FormTrigger>}
-      title="Create Rental Order"
-      description="Record a vendor equipment rental with its period and deposit."
+      trigger={trigger ?? <FormTrigger icon={Truck}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendor Rentals",
+          label: t("vendor"),
           type: "select",
           options: options.vendorOptions,
         },
         {
           name: "eventCode",
-          label: "Event",
+          label: t("event"),
           type: "select",
           options: options.eventOptions,
           defaultValue: eventId,
         },
-        { name: "budgetLineId", label: "Budget line", type: "select", options: budgetLineOptions(options, eventId), required: true },
-        { name: "startDate", label: "Pickup Date", type: "date", required: true },
-        { name: "endDate", label: "Return Date", type: "date", required: true },
-        { name: "item", label: "Item Rental", type: "textarea", required: true, span: 2 },
-        { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "unitPrice", label: "Unit Price (Rp)", type: "number" },
-        { name: "deposit", label: "Deposit (Rp)", type: "number" },
+        { name: "budgetLineId", label: t("budgetLine"), type: "select", options: budgetLineOptions(options, eventId), required: true },
+        { name: "startDate", label: t("startDate"), type: "date", required: true },
+        { name: "endDate", label: t("endDate"), type: "date", required: true },
+        { name: "item", label: t("item"), type: "textarea", required: true, span: 2 },
+        { name: "qty", label: t("qty"), type: "number", required: true },
+        { name: "unitPrice", label: t("unitPrice"), type: "number" },
+        { name: "deposit", label: t("deposit"), type: "number" },
       ]}
-      submitLabel="Save Rental"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const qty = num(values.qty)
         const unitPrice = num(values.unitPrice)
@@ -1148,32 +1139,41 @@ export function RentalFormSheet({ trigger, eventId }: TriggerProps & { eventId?:
 }
 
 export function RentalReturnSheet({ trigger, rentalId }: TriggerProps & { rentalId: string }) {
+  const t = useTranslations("purchasing.forms.rentalReturn")
+  const conditionLabel = useConditionLabel()
+  const statusLabel = useStatusLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Truck}>Record Return</FormTrigger>}
-      title="Record Return & Deposit Settlement"
-      description="Record returned item condition and vendor deposit settlement."
+      trigger={trigger ?? <FormTrigger icon={Truck}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
-        { name: "returnDate", label: "Return Date", type: "date", required: true },
+        { name: "returnDate", label: t("returnDate"), type: "date", required: true },
         {
           name: "condition",
-          label: "Item Condition",
+          label: t("condition"),
           type: "select",
-          options: labelOptions(["good", "damaged"]),
+          options: ["good", "damaged"].map((value) => ({
+            label: conditionLabel(value),
+            value,
+          })),
           defaultValue: "good",
         },
         {
           name: "depositStatus",
-          label: "Deposit Status",
+          label: t("depositStatus"),
           type: "select",
-          options: labelOptions(["returned", "deducted", "applied"]),
+          options: ["returned", "deducted", "applied"].map((value) => ({
+            label: statusLabel(value),
+            value,
+          })),
           defaultValue: "returned",
         },
-        { name: "deduction", label: "Deposit Deduction (Rp)", type: "number" },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "deduction", label: t("deduction"), type: "number" },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save Return"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
           // Server menolak retur kedua + menghitung refund deposit otomatis.
           await mutate(api.rentalOrders.returnRentalOrder, {
@@ -1191,45 +1191,47 @@ export function RentalReturnSheet({ trigger, rentalId }: TriggerProps & { rental
 }
 
 export function VendorFormDialog({ trigger }: TriggerProps) {
+  const t = useTranslations("purchasing.forms.vendor")
+  const vendorCategoryLabel = useVendorCategoryLabel()
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={UserPlus}>Add Vendor</FormTrigger>}
-      title="Add Vendor"
-      description="Lengkapi master vendor (florist, tenda, stage, lighting, karpet, kain, catering, dekorasi/props, transport, crew, supplier)."
+      trigger={trigger ?? <FormTrigger icon={UserPlus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
-        { name: "name", label: "Vendor Name", required: true },
+        { name: "name", label: t("name"), required: true },
         {
           name: "category",
-          label: "Category",
+          label: t("category"),
           type: "select",
           options: [
-            { label: "Florist", value: "florist" },
-            { label: "Tenda", value: "tenda" },
-            { label: "Stage / Panggung", value: "stage" },
-            { label: "Lighting", value: "lighting" },
-            { label: "Karpet", value: "karpet" },
-            { label: "Kain", value: "kain" },
-            { label: "Catering", value: "catering" },
-            { label: "Dekorasi / Props", value: "dekorasi" },
-            { label: "Transport", value: "transport" },
-            { label: "Crew", value: "crew" },
-            { label: "Supplier", value: "supplier" },
-            { label: "Rental", value: "rental" },
-          ],
+            "florist",
+            "tenda",
+            "stage",
+            "lighting",
+            "karpet",
+            "kain",
+            "catering",
+            "dekorasi",
+            "transport",
+            "crew",
+            "supplier",
+            "rental",
+          ].map((value) => ({ label: vendorCategoryLabel(value), value })),
           defaultValue: "supplier",
         },
-        { name: "contactName", label: "Contact Name" },
-        { name: "phone", label: "Phone" },
-        { name: "address", label: "Address", type: "textarea" },
+        { name: "contactName", label: t("contactName") },
+        { name: "phone", label: t("phone") },
+        { name: "address", label: t("address"), type: "textarea" },
       ]}
-      submitLabel="Save Vendor"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
-        // Kode vendor VND-xxx dihitung dari daftar vendor saat ini.
+        // Kode vendor 1050xxx dihitung dari daftar vendor saat ini.
         const vendors = await getConvexClient().query(api.vendors.list, {})
         const rows = (vendors ?? []) as Array<{ code: string }>
           await mutate(api.vendors.create, {
             id: createId("vend"),
-            code: nextNumber("VND", rows.map((row) => row.code)),
+            code: nextNumber("1050", rows.map((row) => row.code)),
             name: text(values.name),
             category: values.category as VendorCategory,
             contactName: text(values.contactName),
@@ -1246,47 +1248,46 @@ export function VendorFormDialog({ trigger }: TriggerProps) {
 
 export function TransactionFormSheet({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("finance.forms.transaction")
+  const txTypeLabel = useTxTypeLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Record Transaction</FormTrigger>}
-      title="Record Cash / Bank Transaction"
-      description="Record income, expense, transfer, capital contribution, or dividend without debit/credit entry."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "type",
-          label: "Transaction Type",
+          label: t("type"),
           type: "select",
-          options: [
-            { label: "Receipts", value: "receipt" },
-            { label: "Pengeluaran", value: "payment" },
-            { label: "Inter-account Transfer", value: "transfer" },
-            { label: "Capital Contribution", value: "capital" },
-            { label: "Annual Dividend", value: "dividend" },
-          ],
+          options: ["receipt", "payment", "transfer", "capital", "dividend"].map((value) => ({
+            label: txTypeLabel(value),
+            value,
+          })),
           defaultValue: "receipt",
         },
-        { name: "date", label: "Date", type: "date", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
         {
           name: "accountId",
-          label: "Source / Destination Account",
+          label: t("account"),
           type: "select",
           options: options.cashAccountOptions,
         },
         {
           name: "toAccountId",
-          label: "Destination Account (transfer)",
+          label: t("toAccount"),
           type: "select",
           options: options.cashAccountOptions,
         },
-        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
-        { name: "transferFee", label: "Transfer Fee (Rp)", type: "number" },
-        { name: "counterparty", label: "Counterparty", placeholder: "Customer / vendor name" },
-        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
-        { name: "reference", label: "Reference", placeholder: "Receipt / transfer no." },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "amount", label: t("amount"), type: "number", required: true },
+        { name: "transferFee", label: t("transferFee"), type: "number" },
+        { name: "counterparty", label: t("counterparty"), placeholder: t("counterpartyPlaceholder") },
+        { name: "eventCode", label: t("eventCode"), type: "select", options: options.eventOptions },
+        { name: "reference", label: t("reference"), placeholder: t("referencePlaceholder") },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
       ]}
-      submitLabel="Save Transaction"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const type = values.type as CashTransaction["type"]
           // Server memecah transfer fee menjadi baris payment terpisah (parity form lama).
@@ -1312,6 +1313,7 @@ export function TransactionFormSheet({ trigger }: TriggerProps) {
 
 export function PaymentAllocationSheet({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("finance.forms.allocation")
   const targetOptions = [
     ...options.customerInvoices.map((invoice) => ({
       label: `${invoice.number} - ${invoice.eventId}`,
@@ -1324,29 +1326,29 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
   ]
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Wallet}>Allocate Payment</FormTrigger>}
-      title="Allocate Customer Payment"
-      description="Apply the payment to an invoice or customer deposit."
+      trigger={trigger ?? <FormTrigger icon={Wallet}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "target",
-          label: "Tagihan / DP",
+          label: t("target"),
           type: "select",
           options: targetOptions,
         },
-        { name: "date", label: "Date", type: "date", required: true },
-        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "amount", label: t("amount"), type: "number", required: true },
         {
           name: "accountId",
-          label: "Account",
+          label: t("account"),
           type: "select",
           options: options.cashAccountOptions,
         },
-        { name: "reference", label: "Reference" },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "reference", label: t("reference") },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save Allocation"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const [kind, targetId] = values.target.split(":")
           await mutate(api.financeOps.allocateCustomerPayment, {
@@ -1366,27 +1368,28 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
 
 export function VendorBillFormSheet({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("purchasing.forms.vendorBill")
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Record Vendor Bill</FormTrigger>}
-      title="Record Vendor Bill"
-      description="Record a vendor invoice with its due date and related event."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendors",
+          label: t("vendor"),
           type: "select",
           options: options.vendorOptions,
         },
-        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
-        { name: "date", label: "Invoice Date", type: "date", required: true },
-        { name: "dueDate", label: "Due Date", type: "date", required: true },
-        { name: "invoiceNumber", label: "Invoice No.", required: true },
-        { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "eventCode", label: t("eventCode"), type: "select", options: options.eventOptions },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "dueDate", label: t("dueDate"), type: "date", required: true },
+        { name: "invoiceNumber", label: t("invoiceNumber"), required: true },
+        { name: "amount", label: t("amount"), type: "number", required: true },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save Bill"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const eventId = values.eventCode || undefined
           await mutate(api.vendorBills.create, {
@@ -1410,48 +1413,53 @@ export function VendorPaymentDialog({
   defaultEventId,
 }: TriggerProps & { defaultVendorId?: string; defaultEventId?: string }) {
   const options = useFormOptions()
+  const t = useTranslations("purchasing.forms.vendorPayment")
   const db = useDb()
   const vendorBills = useVendorBills()
   const openBills = vendorBills.filter((bill) => bill.status !== "paid")
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Wallet}>Record Vendor Payment</FormTrigger>}
-      title="Record Vendor Payment"
-      description="Catat pembayaran kas/bank ke vendor. Pilih tagihan atau isi nominal manual."
+      trigger={trigger ?? <FormTrigger icon={Wallet}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "billId",
-          label: "Tagihan Vendor",
+          label: t("bill"),
           type: "select",
           options: openBills.map((bill) => ({
-            label: `${bill.number} — ${options.vendors.find((vendor) => vendor.id === bill.vendorId)?.name ?? bill.vendorId} (sisa ${formatIDR(bill.amount - bill.paidAmount)})`,
+            label: t("billOption", {
+              number: bill.number,
+              vendor: options.vendors.find((vendor) => vendor.id === bill.vendorId)?.name ?? bill.vendorId,
+              amount: formatIDR(bill.amount - bill.paidAmount),
+            }),
             value: bill.id,
           })),
           defaultValue: openBills[0]?.id,
         },
-        { name: "date", label: "Tanggal Bayar", type: "date", required: true },
-        { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "amount", label: t("amount"), type: "number", required: true },
         {
           name: "accountId",
-          label: "Rekening Sumber",
+          label: t("account"),
           type: "select",
           options: options.cashAccountOptions,
           required: true,
         },
-        { name: "reference", label: "Referensi", placeholder: "No. transfer / bukti bayar" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "reference", label: t("reference"), placeholder: t("referencePlaceholder") },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save Payment"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const bill = openBills.find((row) => row.id === values.billId)
         const amount = num(values.amount) || (bill ? bill.amount - bill.paidAmount : 0)
         if (!bill || amount <= 0) {
-          throw new Error("Pilih tagihan vendor dan nominal pembayaran yang valid.")
+          throw new Error(t("errorSelectBill"))
         }
         const accountId = values.accountId
         if (!accountId) {
-          throw new Error("Pilih rekening sumber pembayaran.")
+          throw new Error(t("errorSelectAccount"))
         }
           // BETA-038: cek saldo dengan data Convex yang sudah dilanggan halaman.
           const balance =
@@ -1466,7 +1474,12 @@ export function VendorPaymentDialog({
             ).find((row) => row.account.id === accountId)?.balance ?? 0
           if (amount > balance) {
             const proceed = window.confirm(
-              `Saldo ${options.cashAccounts.find((row) => row.id === accountId)?.name ?? "rekening"} per ${values.date} hanya ${formatIDR(balance)}. Tetap simpan pembayaran ${formatIDR(amount)}?`
+              t("balanceConfirm", {
+                account: options.cashAccounts.find((row) => row.id === accountId)?.name ?? "rekening",
+                date: values.date,
+                balance: formatIDR(balance),
+                amount: formatIDR(amount),
+              })
             )
             if (!proceed) return false
           }
@@ -1492,17 +1505,18 @@ export function VendorDepositDialog({
   defaultVendorId,
 }: TriggerProps & { defaultVendorId?: string }) {
   const options = useFormOptions()
+  const t = useTranslations("purchasing.forms.vendorDeposit")
   const rentalOrders = useRentalOrders()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Wallet}>Catat Deposit Vendor</FormTrigger>}
-      title="Catat Deposit Vendor"
-      description="Catat uang jaminan/deposit yang dibayarkan ke vendor. Kas keluar dan jurnal jaminan dibuat otomatis."
+      trigger={trigger ?? <FormTrigger icon={Wallet}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "vendorId",
-          label: "Vendor",
+          label: t("vendor"),
           type: "select",
           options: options.vendorOptions,
           defaultValue: defaultVendorId,
@@ -1510,24 +1524,27 @@ export function VendorDepositDialog({
         },
         {
           name: "rentalOrderId",
-          label: "Rental Order (opsional)",
+          label: t("rentalOrder"),
           type: "select",
           options: rentalOrders
             .filter((order) => !defaultVendorId || order.vendorId === defaultVendorId)
-            .map((order) => ({ label: `${order.number} — deposit ${formatIDR(order.deposit)}`, value: order.id })),
+            .map((order) => ({
+              label: t("rentalOption", { number: order.number, amount: formatIDR(order.deposit) }),
+              value: order.id,
+            })),
         },
-        { name: "date", label: "Tanggal Bayar", type: "date", required: true },
-        { name: "amount", label: "Nominal (Rp)", type: "number", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "amount", label: t("amount"), type: "number", required: true },
         {
           name: "accountId",
-          label: "Rekening Sumber",
+          label: t("account"),
           type: "select",
           options: options.cashAccountOptions,
         },
-        { name: "reference", label: "Referensi", placeholder: "No. transfer / bukti bayar" },
-        { name: "notes", label: "Catatan", type: "textarea", span: 2 },
+        { name: "reference", label: t("reference"), placeholder: t("referencePlaceholder") },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save Deposit"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const amount = num(values.amount)
         if (!values.vendorId || amount <= 0) return false
@@ -1549,23 +1566,24 @@ export function VendorDepositDialog({
 
 export function BankImportDialog({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("finance.forms.bankImport")
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Upload}>Import Bank Statement (CSV)</FormTrigger>}
-      title="Import Bank Statement (CSV)"
-      description="Upload a bank statement file to match system transactions. Format per baris: tanggal (YYYY-MM-DD), keterangan, nominal (negatif untuk keluar). Baris pertama dianggap header."
+      trigger={trigger ?? <FormTrigger icon={Upload}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
         {
           name: "accountId",
-          label: "Bank Account",
+          label: t("account"),
           type: "select",
           options: options.cashAccountOptions,
         },
-        { name: "period", label: "Periods", placeholder: "YYYY-MM" },
-        { name: "file", label: "File CSV", type: "file", required: true },
-        { name: "notes", label: "Notes", type: "textarea" },
+        { name: "period", label: t("period"), placeholder: "YYYY-MM" },
+        { name: "file", label: t("file"), type: "file", required: true },
+        { name: "notes", label: t("notes"), type: "textarea" },
       ]}
-      submitLabel="Import"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const lines = (values["file__text"] ?? "")
           .split(/\r?\n/)
@@ -1591,23 +1609,24 @@ export function BankImportDialog({ trigger }: TriggerProps) {
 
 export function BankFeeDialog({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("finance.forms.bankFee")
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger variant="outline" icon={Receipt}>Record Bank Fee</FormTrigger>}
-      title="Record Bank Fee / Difference"
-      description="Record bank administration fees or reconciliation differences."
+      trigger={trigger ?? <FormTrigger variant="outline" icon={Receipt}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
-        { name: "date", label: "Date", type: "date", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
         {
           name: "accountId",
-          label: "Account",
+          label: t("account"),
           type: "select",
           options: options.cashAccountOptions,
         },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
-        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
+        { name: "amount", label: t("amount"), type: "number", required: true },
       ]}
-      submitLabel="Save"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
           await mutate(api.cashTransactions.create, {
             id: createId("cash"),
@@ -1626,32 +1645,33 @@ export function BankFeeDialog({ trigger }: TriggerProps) {
 
 export function ManualJournalSheet({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("finance.forms.manualJournal")
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Create Manual Journal</FormTrigger>}
-      title="Create Manual Journal"
-      description="Manual double-entry journal for authorized Finance/Owner users with evidence and review."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
-        { name: "date", label: "Date", type: "date", required: true },
-        { name: "period", label: "Periods", placeholder: "YYYY-MM", required: true },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "period", label: t("period"), placeholder: "YYYY-MM", required: true },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
         {
           name: "debitAccountId",
-          label: "Debit Account",
+          label: t("debitAccount"),
           type: "select",
           options: options.ledgerAccountOptions,
         },
         {
           name: "creditAccountId",
-          label: "Credit Account",
+          label: t("creditAccount"),
           type: "select",
           options: options.ledgerAccountOptions,
         },
-        { name: "amount", label: "Amount (Rp)", type: "number", required: true },
-        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
+        { name: "amount", label: t("amount"), type: "number", required: true },
+        { name: "eventCode", label: t("eventCode"), type: "select", options: options.eventOptions },
       ]}
-      submitLabel="Post Journal"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const amount = num(values.amount)
           await mutate(api.journalEntries.create, {
@@ -1672,16 +1692,17 @@ export function ManualJournalSheet({ trigger }: TriggerProps) {
 }
 
 export function ReversalDialog({ trigger, journalId }: TriggerProps & { journalId: string }) {
+  const t = useTranslations("finance.forms.reversal")
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger variant="outline" icon={RotateCcw}>Reverse Journal</FormTrigger>}
-      title="Reverse Journal"
-      description="A reversal creates an offsetting entry; the original entry remains visible in the audit trail."
+      trigger={trigger ?? <FormTrigger variant="outline" icon={RotateCcw}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
-        { name: "date", label: "Reversal Date", type: "date", required: true },
-        { name: "reason", label: "Reversal Reason", type: "textarea", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
+        { name: "reason", label: t("reason"), type: "textarea", required: true },
       ]}
-      submitLabel="Confirm Reversal"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
           await mutate(api.journalEntries.reverse, {
             journalId,
@@ -1696,12 +1717,17 @@ export function ReversalDialog({ trigger, journalId }: TriggerProps & { journalI
 // QA-073: opsi periode tutup buku tidak bergantung pada baris accountingPeriods.
 // Fresh deployment tetap punya pilihan (bulan berjalan + 12 bulan ke belakang +
 // periode yang punya aktivitas data); periode yang sudah Closed ditandai.
-function closePeriodOptions(db: ReturnType<typeof useDb>) {
+function closePeriodOptions(
+  db: ReturnType<typeof useDb>,
+  closedLabel: (values: { period: string }) => string
+) {
   const closed = new Set(
     db.accountingPeriods.filter((item) => item.status === "Closed").map((item) => item.period)
   )
   return periodOptions(db).map((period) => ({
-    label: closed.has(period) ? `${formatPeriod(period)} (sudah ditutup)` : formatPeriod(period),
+    label: closed.has(period)
+      ? closedLabel({ period: formatPeriod(period) })
+      : formatPeriod(period),
     value: period,
     disabled: closed.has(period),
   }))
@@ -1710,29 +1736,30 @@ function closePeriodOptions(db: ReturnType<typeof useDb>) {
 export function ClosePeriodDialog({ trigger }: TriggerProps) {
   const db = useDb()
   const options = useFormOptions()
-  const periodChoices = closePeriodOptions(db)
+  const t = useTranslations("finance.forms.closePeriod")
+  const periodChoices = closePeriodOptions(db, (values) => t("closedOption", values))
   const openPeriods = periodChoices.filter((choice) => !choice.disabled)
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Lock}>Close Period</FormTrigger>}
-      title="Close Accounting Period"
-      description="Make sure every pre-close checklist item is done. A locked period rejects backdated postings."
+      trigger={trigger ?? <FormTrigger icon={Lock}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
         {
           name: "period",
-          label: "Periods",
+          label: t("period"),
           type: "select",
           options: periodChoices,
           defaultValue: openPeriods[0]?.value,
           required: true,
         },
-        { name: "reason", label: "Notes / Reason", type: "textarea" },
+        { name: "reason", label: t("reason"), type: "textarea" },
       ]}
-      submitLabel="Lock Period"
+      submitLabel={t("submit")}
       validate={(values) => {
-        if (!isPeriod(values.period)) return "Pilih periode yang akan ditutup."
+        if (!isPeriod(values.period)) return t("periodRequired")
         if (db.accountingPeriods.some((item) => item.period === values.period && item.status === "Closed")) {
-          return `Periode ${formatPeriod(values.period)} sudah ditutup.`
+          return t("alreadyClosed", { period: formatPeriod(values.period) })
         }
         return undefined
       }}
@@ -1762,20 +1789,21 @@ export function ReopenPeriodDialog({
   period,
   trigger,
 }: TriggerProps & { period: string }) {
+  const t = useTranslations("finance.forms.reopenPeriod")
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={RotateCcw}>Reopen Period</FormTrigger>}
-      title={`Reopen Periode ${formatPeriod(period)}?`}
-      description="Periode akan kembali Open sehingga koreksi dan jurnal baru bisa diposting. Jurnal yang sudah ada tetap dipertahankan; setelah reopen laporan dihitung ulang."
+      trigger={trigger ?? <FormTrigger icon={RotateCcw}>{t("trigger")}</FormTrigger>}
+      title={t("title", { period: formatPeriod(period) })}
+      description={t("description")}
       fields={[
         {
           name: "reason",
-          label: "Alasan Reopen",
+          label: t("reason"),
           type: "textarea",
-          placeholder: "mis. koreksi jurnal Desember",
+          placeholder: t("reasonPlaceholder"),
         },
       ]}
-      submitLabel="Reopen Period"
+      submitLabel={t("submit")}
       onSubmit={async () => {
         await mutate(api.accountingPeriods.reopen, { period })
         await syncDerived()
@@ -1786,57 +1814,73 @@ export function ReopenPeriodDialog({
 
 // ---------- Assets ----------
 
-function assetFields(locationOptions: { label: string; value: string }[]): FormFieldDef[] {
+function assetFields(
+  locationOptions: { label: string; value: string }[],
+  t: (key: string) => string,
+  assetClassLabel: (value: string) => string,
+  assetTrackingLabel: (value: string) => string,
+  statusLabel: (value: string) => string,
+  suggestedCode?: string
+): FormFieldDef[] {
   return [
-    { name: "code", label: "Asset Code", required: true },
-    { name: "name", label: "Asset Name", required: true },
+    { name: "code", label: t("code"), required: true, defaultValue: suggestedCode },
+    { name: "name", label: t("name"), required: true },
     {
       name: "class",
-      label: "Class",
+      label: t("class"),
       type: "select",
-      options: labelOptions(["fixed_asset", "operational"]),
+      options: ["fixed_asset", "operational"].map((value) => ({
+        label: assetClassLabel(value),
+        value,
+      })),
       defaultValue: "fixed_asset",
     },
     {
       name: "tracking",
-      label: "Tracking",
+      label: t("tracking"),
       type: "select",
-      options: labelOptions(["unit", "lot"]),
+      options: ["unit", "lot"].map((value) => ({
+        label: assetTrackingLabel(value),
+        value,
+      })),
       defaultValue: "unit",
     },
-    { name: "category", label: "Category" },
-    { name: "acquisitionDate", label: "Purchase Date", type: "date" },
-    { name: "acquisitionCost", label: "Acquisition Cost (Rp)", type: "number" },
+    { name: "category", label: t("category") },
+    { name: "acquisitionDate", label: t("acquisitionDate"), type: "date" },
+    { name: "acquisitionCost", label: t("acquisitionCost"), type: "number" },
     {
       name: "durasiPakai",
-      label: "Durasi Pakai (jumlah pemakaian)",
+      label: t("usageCount"),
       type: "number",
       placeholder: "0",
     },
     {
       name: "unitPrice",
-      label: "Harga per Unit Pakai (Rp)",
+      label: t("unitPrice"),
       type: "number",
-      placeholder: "kosong = harga beli / qty",
+      placeholder: t("unitPricePlaceholder"),
     },
-    { name: "residualValue", label: "Residual Value (Rp)", type: "number" },
-    { name: "usefulLifeMonths", label: "Useful Life (months)", type: "number" },
+    { name: "residualValue", label: t("residualValue"), type: "number" },
+    { name: "usefulLifeMonths", label: t("usefulLife"), type: "number" },
     {
       name: "locationId",
-      label: "Location",
+      label: t("location"),
       type: "select",
       options: locationOptions,
     },
     {
       name: "condition",
-      label: "Condition",
+      label: t("condition"),
       type: "select",
-      options: labelOptions(["available", "in_use", "maintenance", "damaged", "lost"]),
+      options: ["available", "in_use", "maintenance", "damaged", "lost"].map((value) => ({
+        label: statusLabel(value),
+        value,
+      })),
       defaultValue: "available",
     },
-    { name: "quantity", label: "Qty", type: "number" },
-    { name: "unit", label: "Unit", placeholder: "unit" },
-    { name: "lot", label: "Lot / Serial", span: 2 },
+    { name: "quantity", label: t("quantity"), type: "number" },
+    { name: "unit", label: t("unit"), placeholder: "unit" },
+    { name: "lot", label: t("lot"), span: 2 },
   ]
 }
 
@@ -1878,15 +1922,28 @@ export function AssetFormSheet({
   recordId,
 }: TriggerProps & { initialValues?: Record<string, string>; recordId?: string }) {
   const options = useFormOptions()
+  const t = useTranslations("assets.forms.asset")
+  const assetClassLabel = useAssetClassLabel()
+  const assetTrackingLabel = useAssetTrackingLabel()
+  const statusLabel = useStatusLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Add Asset</FormTrigger>}
-      title={initialValues ? "Edit Asset" : "Add Asset"}
-      description="Complete hybrid asset master data (serial unit or group/lot)."
-      fields={assetFields(options.locationOptions)}
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("addTitle")}</FormTrigger>}
+      title={initialValues ? t("editTitle") : t("addTitle")}
+      description={t("description")}
+      fields={assetFields(
+        options.locationOptions,
+        t,
+        assetClassLabel,
+        assetTrackingLabel,
+        statusLabel,
+        recordId
+          ? undefined
+          : nextNumber("AST", options.assets.map((asset) => asset.code), 4)
+      )}
       initialValues={initialValues}
       columns={2}
-      submitLabel="Save Asset"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         // BETA-030: kode aset harus unik (case-insensitive), kecuali record sendiri saat edit.
         const code = text(values.code)
@@ -1896,7 +1953,7 @@ export function AssetFormSheet({
             asset.code.trim().toLowerCase() === code.toLowerCase()
         )
         if (duplicate) {
-          throw new Error(`Kode aset "${code}" sudah dipakai.`)
+          throw new Error(t("duplicateCode", { code }))
         }
         // Field turunan (bookValue, monthlyDepreciation) dihitung server.
         const payload = {
@@ -1930,13 +1987,14 @@ export function AssetFormSheet({
 }
 
 export function AssetImportDialog({ trigger }: TriggerProps) {
+  const t = useTranslations("assets.forms.import")
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Upload}>Import Assets (CSV)</FormTrigger>}
-      title="Import Assets (CSV)"
-      description="Kolom per baris: nama aset, kategori, Qty, Unit Price, Durasi Pakai, Nilai Beli. Baris pertama dianggap header."
-      fields={[{ name: "file", label: "File CSV", type: "file", required: true }]}
-      submitLabel="Import"
+      trigger={trigger ?? <FormTrigger icon={Upload}>{t("title")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
+      fields={[{ name: "file", label: t("file"), type: "file", required: true }]}
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const rows = parseCsv(values["file__text"] ?? "").slice(1)
           const current = (await getConvexClient().query(api.assets.list, {})) as AssetRecord[]
@@ -1956,8 +2014,8 @@ export function AssetImportDialog({ trigger }: TriggerProps) {
             return true
           })
           for (const row of unique) {
-            const [name, category, qty, unitPrice, durasi, nilai] = row
-            const code = nextNumber("AST", codes)
+            const [name, category, qty, unitPrice, durasi, nilai, assetClass] = row
+            const code = nextNumber("AST", codes, 4)
             codes.push(code)
             const acquisitionCost = num(nilai)
             const quantity = num(qty)
@@ -1965,7 +2023,7 @@ export function AssetImportDialog({ trigger }: TriggerProps) {
               id: createId("ast"),
               code,
               name: text(name),
-              class: "fixed_asset",
+              class: text(assetClass) === "operational" ? "operational" : "fixed_asset",
               tracking: quantity > 1 ? "lot" : "unit",
               category: text(category),
               acquisitionDate: "",
@@ -1988,30 +2046,35 @@ export function AssetImportDialog({ trigger }: TriggerProps) {
 
 export function AssetUsageFormSheet({ trigger, eventId }: TriggerProps & { eventId?: string }) {
   const options = useFormOptions()
+  const t = useTranslations("assets.forms.usage")
+  const conditionLabel = useConditionLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Add Asset Usage</FormTrigger>}
-      title="Asset Reservation & Usage"
-      description="Rencana pemakaian aset untuk event. Isi tanggal keluar dan kembali saat aset benar-benar digunakan."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
-        { name: "assetId", label: "Asset", type: "select", options: options.assetOptions },
-        { name: "eventCode", label: "Event", type: "select", options: options.eventOptions, defaultValue: eventId },
-        { name: "qty", label: "Qty", type: "number", required: true },
-        { name: "startDate", label: "Rencana mulai", type: "date", required: true },
-        { name: "endDate", label: "Rencana selesai", type: "date", required: true },
-        { name: "outDate", label: "Tanggal keluar (aktual)", type: "date" },
-        { name: "returnDate", label: "Tanggal kembali (aktual)", type: "date" },
+        { name: "assetId", label: t("asset"), type: "select", options: options.assetOptions },
+        { name: "eventCode", label: t("event"), type: "select", options: options.eventOptions, defaultValue: eventId },
+        { name: "qty", label: t("qty"), type: "number", required: true },
+        { name: "startDate", label: t("startDate"), type: "date", required: true },
+        { name: "endDate", label: t("endDate"), type: "date", required: true },
+        { name: "outDate", label: t("outDate"), type: "date" },
+        { name: "returnDate", label: t("returnDate"), type: "date" },
         {
           name: "conditionOnReturn",
-          label: "Kondisi saat kembali",
+          label: t("conditionOnReturn"),
           type: "select",
-          options: labelOptions(["good", "damaged", "lost"]),
+          options: ["good", "damaged", "lost"].map((value) => ({
+            label: conditionLabel(value),
+            value,
+          })),
           defaultValue: "good",
         },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const outDate = values.outDate || undefined
         const returnDate = values.returnDate || undefined
@@ -2038,42 +2101,50 @@ export function AssetUsageFormSheet({ trigger, eventId }: TriggerProps & { event
 
 export function MaintenanceFormSheet({
   trigger,
-  defaultLabel = "Schedule Maintenance",
+  defaultLabel,
 }: TriggerProps & { defaultLabel?: string }) {
   const options = useFormOptions()
+  const t = useTranslations("assets.forms.maintenance")
+  const statusLabel = useStatusLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Wrench}>{defaultLabel}</FormTrigger>}
-      title="Schedule Asset Maintenance"
-      description="Record routine maintenance or repair work and its cost."
+      trigger={trigger ?? <FormTrigger icon={Wrench}>{defaultLabel ?? t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "assetId",
-          label: "Assets",
+          label: t("asset"),
           type: "select",
           options: options.assetOptions,
         },
-        { name: "date", label: "Date", type: "date", required: true },
+        { name: "date", label: t("date"), type: "date", required: true },
         {
           name: "type",
-          label: "Type",
+          label: t("type"),
           type: "select",
-          options: labelOptions(["routine", "repair"]),
+          options: ["routine", "repair"].map((value) => ({
+            label: statusLabel(value),
+            value,
+          })),
           defaultValue: "routine",
         },
-        { name: "description", label: "Description", type: "textarea", required: true, span: 2 },
-        { name: "cost", label: "Cost (Rp)", type: "number" },
-        { name: "eventCode", label: "Related Event", type: "select", options: options.eventOptions },
+        { name: "description", label: t("descriptionField"), type: "textarea", required: true, span: 2 },
+        { name: "cost", label: t("cost"), type: "number" },
+        { name: "eventCode", label: t("eventCode"), type: "select", options: options.eventOptions },
         {
           name: "status",
-          label: "Status",
+          label: t("status"),
           type: "select",
-          options: labelOptions(["planned", "done"]),
+          options: ["planned", "done"].map((value) => ({
+            label: statusLabel(value),
+            value,
+          })),
           defaultValue: "planned",
         },
       ]}
-      submitLabel="Save Maintenance"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
           await mutate(api.maintenanceJobs.create, {
             id: createId("mnt"),
@@ -2091,18 +2162,19 @@ export function MaintenanceFormSheet({
 }
 
 export function DepreciationDialog({ trigger }: TriggerProps) {
+  const t = useTranslations("assets.forms.depreciation")
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Coins}>Run Depreciation</FormTrigger>}
-      title="Run Depreciation Posting"
-      description="Monthly straight-line depreciation is recorded as a business period expense."
+      trigger={trigger ?? <FormTrigger icon={Coins}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
-        { name: "period", label: "Periods", defaultValue: today().slice(0, 7), required: true },
-        { name: "notes", label: "Notes", type: "textarea" },
+        { name: "period", label: t("period"), defaultValue: today().slice(0, 7), required: true },
+        { name: "notes", label: t("notes"), type: "textarea" },
       ]}
-      submitLabel="Run"
+      submitLabel={t("submit")}
       validate={(values) =>
-        isPeriod(values.period) ? undefined : "Format periode tidak valid (YYYY-MM)."
+        isPeriod(values.period) ? undefined : t("invalidPeriod")
       }
       onSubmit={async (values) => {
         // BETA-026: idempoten per aset/periode; periode Closed ditolak server.
@@ -2118,25 +2190,26 @@ export function DepreciationDialog({ trigger }: TriggerProps) {
 
 export function RecoveryTargetSheet({ trigger }: TriggerProps) {
   const options = useFormOptions()
+  const t = useTranslations("assets.forms.recovery")
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Target}>Set Recovery Target</FormTrigger>}
-      title="Set Cost Recovery Target"
-      description="Cost recovery is a management and pricing indicator only. It does not enter COGS or journals."
+      trigger={trigger ?? <FormTrigger icon={Target}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "assetId",
-          label: "Assets",
+          label: t("asset"),
           type: "select",
           options: options.assetOptions,
         },
-        { name: "targetAmount", label: "Target Amount (Rp)", type: "number", required: true },
-        { name: "targetUses", label: "Target Usage Count", type: "number", required: true },
-        { name: "tariffPerUse", label: "Tarif Internal / Pakai (Rp)", type: "number" },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "targetAmount", label: t("targetAmount"), type: "number", required: true },
+        { name: "targetUses", label: t("targetUses"), type: "number", required: true },
+        { name: "tariffPerUse", label: t("tariffPerUse"), type: "number" },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
-      submitLabel="Save Target"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
           // Field kemajuan (actualUses/accumulatedRecovery/...) diturunkan server.
           await mutate(api.recoveryTargets.upsert, {
@@ -2154,50 +2227,51 @@ export function RecoveryTargetSheet({ trigger }: TriggerProps) {
 // ---------- Settings ----------// ---------- Settings ----------
 
 export function BusinessSettingsSheet({ trigger }: TriggerProps) {
+  const t = useTranslations("settings.forms.policies")
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Save}>Save Policies</FormTrigger>}
-      title="Business Profile & Active Policies"
-      description="Operational parameters that affect report calculations."
+      trigger={trigger ?? <FormTrigger icon={Save}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
-        { name: "timezone", label: "Zona Waktu", defaultValue: "Asia/Jakarta" },
+        { name: "timezone", label: t("timezone"), defaultValue: "Asia/Jakarta" },
         {
           name: "capitalizationThreshold",
-          label: "Capitalization Threshold (Rp)",
+          label: t("capitalizationThreshold"),
           type: "number",
           defaultValue: "1000000",
         },
         {
           name: "dpPolicy",
-          label: "Cancellation Policy",
+          label: t("dpPolicy"),
           type: "select",
-          options: [{ label: "DP Forfeited, No Refund", value: "forfeited" }],
+          options: [{ label: t("dpPolicyOption"), value: "forfeited" }],
           defaultValue: "forfeited",
         },
         {
           name: "depreciationTreatment",
-          label: "Depreciation Treatment",
+          label: t("depreciationTreatment"),
           type: "select",
-          options: [{ label: "Business Period Expense", value: "period_expense" }],
+          options: [{ label: t("depreciationOption"), value: "period_expense" }],
           defaultValue: "period_expense",
         },
         {
           name: "revenueRecognition",
-          label: "Revenue Recognition",
+          label: t("revenueRecognition"),
           type: "select",
-          options: [{ label: "On Service Completion", value: "on_service_completion" }],
+          options: [{ label: t("revenueOption"), value: "on_service_completion" }],
           defaultValue: "on_service_completion",
         },
         {
           name: "inventoryValuation",
-          label: "Inventory Valuation",
+          label: t("inventoryValuation"),
           type: "select",
-          options: [{ label: "Moving Average", value: "moving_average" }],
+          options: [{ label: t("inventoryOption"), value: "moving_average" }],
           defaultValue: "moving_average",
         },
       ]}
-      submitLabel="Save Policies"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
           await mutate(api.settings.update, {
             timezone: values.timezone,
@@ -2209,42 +2283,40 @@ export function BusinessSettingsSheet({ trigger }: TriggerProps) {
 }
 
 export function UserFormDialog({ trigger }: TriggerProps) {
+  const t = useTranslations("settings.forms.user")
+  const roleLabel = useUserRoleLabel()
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={UserPlus}>Add User</FormTrigger>}
-      title="Add User"
-      description="Create a user account and assign its access role."
+      trigger={trigger ?? <FormTrigger icon={UserPlus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
-        { name: "name", label: "Name", required: true },
-        { name: "email", label: "Email", type: "email", required: true },
+        { name: "name", label: t("name"), required: true },
+        { name: "email", label: t("email"), type: "email", required: true },
         {
           name: "role",
-          label: "Role",
+          label: t("role"),
           type: "select",
-          options: [
-            { label: "Owner", value: "owner" },
-            { label: "Event Admin", value: "event_admin" },
-            { label: "Warehouse / Field", value: "warehouse" },
-            { label: "Finance", value: "finance" },
-            { label: "Viewer / Auditor", value: "auditor" },
-          ],
+          options: ["owner", "event_admin", "warehouse", "finance", "auditor"].map(
+            (role) => ({ label: roleLabel(role), value: role })
+          ),
           defaultValue: "event_admin",
         },
         {
           name: "active",
-          label: "Status",
+          label: t("status"),
           type: "select",
           options: [
-            { label: "Active", value: "true" },
-            { label: "Inactive", value: "false" },
+            { label: t("active"), value: "true" },
+            { label: t("inactive"), value: "false" },
           ],
           defaultValue: "true",
         },
       ]}
-      submitLabel="Save User"
+      submitLabel={t("submit")}
       onSubmit={() => {
         // Tabel users ditunda sampai integrasi auth (keputusan Bos).
-        window.alert("Kelola pengguna akan tersedia setelah integrasi autentikasi.")
+        window.alert(t("authPending"))
         return false
       }}
     />
@@ -2252,24 +2324,26 @@ export function UserFormDialog({ trigger }: TriggerProps) {
 }
 
 export function AccountFormDialog({ trigger }: TriggerProps) {
+  const t = useTranslations("settings.forms.account")
+  const statusLabel = useStatusLabel()
   return (
     <SchemaFormDialog
-      trigger={trigger ?? <FormTrigger icon={Plus}>Add Account</FormTrigger>}
-      title="Add Account"
-      description="Add a cash/bank account or ledger account."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       fields={[
-        { name: "code", label: "Account Code", required: true },
-        { name: "name", label: "Account Name", required: true },
+        { name: "code", label: t("code"), required: true },
+        { name: "name", label: t("name"), required: true },
         {
           name: "type",
-          label: "Type",
+          label: t("type"),
           type: "select",
-          options: labelOptions(["bank", "cash"]),
+          options: ["bank", "cash"].map((value) => ({ label: statusLabel(value), value })),
           defaultValue: "bank",
         },
-        { name: "openingBalance", label: "Opening Balance (Rp)", type: "number" },
+        { name: "openingBalance", label: t("openingBalance"), type: "number" },
       ]}
-      submitLabel="Save Account"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
           await mutate(api.cashAccounts.create, {
             id: createId("acc"),
@@ -2296,68 +2370,74 @@ const COST_CATEGORY_GROUP_OPTIONS: Array<{ label: string; value: CostCategoryGro
 ]
 
 export function MasterDataSheet({ trigger }: TriggerProps) {
+  const t = useTranslations("settings.forms.master")
+  const locationTypeLabel = useLocationTypeLabel()
+  const costGroupLabel = useCostGroupLabel()
   return (
     <SchemaFormSheet
-      trigger={trigger ?? <FormTrigger icon={Plus}>Add Master Data</FormTrigger>}
-      title="Add Master Data"
-      description="Add a warehouse location, unit and conversion, or cost/item category."
+      trigger={trigger ?? <FormTrigger icon={Plus}>{t("trigger")}</FormTrigger>}
+      title={t("title")}
+      description={t("description")}
       columns={2}
       fields={[
         {
           name: "jenis",
-          label: "Master Type",
+          label: t("masterType"),
           type: "select",
           options: [
-            { label: "Location", value: "location" },
-            { label: "Units & Conversion", value: "unit" },
-            { label: "Cost / Item Category", value: "category" },
-            { label: "Item Category (kategori barang)", value: "item-category" },
+            { label: t("masterOptions.location"), value: "location" },
+            { label: t("masterOptions.unit"), value: "unit" },
+            { label: t("masterOptions.category"), value: "category" },
+            { label: t("masterOptions.itemCategory"), value: "item-category" },
           ],
           defaultValue: "location",
         },
-        { name: "code", label: "Code", required: true },
-        { name: "name", label: "Name", required: true },
+        { name: "code", label: t("code"), required: true },
+        { name: "name", label: t("name"), required: true },
         {
           name: "locationType",
-          label: "Location Type",
+          label: t("locationType"),
           type: "select",
-          options: [
-            { label: "Warehouse", value: "warehouse" },
-            { label: "Event Location", value: "event" },
-          ],
+          options: ["warehouse", "event"].map((value) => ({
+            label: locationTypeLabel(value),
+            value,
+          })),
           defaultValue: "warehouse",
           when: (values) => values.jenis === "location",
         },
         {
           // BETA-055: grup kategori biaya wajib pilih dari enum schema, bukan teks bebas.
           name: "group",
-          label: "Type / Group",
+          label: t("typeGroup"),
           type: "select",
-          options: COST_CATEGORY_GROUP_OPTIONS,
+          options: COST_CATEGORY_GROUP_OPTIONS.map((option) => ({
+            ...option,
+            label: costGroupLabel(option.value),
+          })),
           defaultValue: "consumable",
-          placeholder: "Pilih grup",
+          placeholder: t("groupPlaceholder"),
           when: (values) => values.jenis === "category",
         },
         {
           name: "conversion",
-          label: "Conversion Factor",
+          label: t("conversionFactor"),
           type: "number",
           when: (values) => values.jenis === "unit",
         },
-        { name: "notes", label: "Notes", type: "textarea", span: 2 },
+        { name: "notes", label: t("notes"), type: "textarea", span: 2 },
       ]}
       validate={(values) => {
-        if (!text(values.code).trim()) return "Code wajib diisi."
-        if (!text(values.name).trim()) return "Name wajib diisi."
+        if (!text(values.code).trim()) return t("codeRequired")
+        if (!text(values.name).trim()) return t("nameRequired")
         if (values.jenis === "category") {
           const allowed = COST_CATEGORY_GROUP_OPTIONS.map((option) => option.value as string)
           if (!allowed.includes(text(values.group))) {
-            return "Grup kategori tidak dikenal. Pilih salah satu dari daftar yang tersedia."
+            return t("groupInvalid")
           }
         }
         return undefined
       }}
-      submitLabel="Save Master"
+      submitLabel={t("submit")}
       onSubmit={async (values) => {
         const code = text(values.code)
         const name = text(values.name)

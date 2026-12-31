@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import {
   FinanceTransactionsTable,
   JournalsTable,
@@ -24,47 +25,48 @@ import {
 } from "@/components/forms/forms"
 import { SectionAction } from "@/components/common/section-header"
 
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations("finance.page")
   return (
     <TabbedPage
-      title="Finance"
-      description="Review and posting queue, cash and bank transactions, receivables and deposits, payables and deposits, reconciliation, journals, and period close."
+      title={t("title")}
+      description={t("description")}
       defaultTab="overview"
       headerExtra={<PeriodSelectBar />}
       tabs={[
         {
           value: "overview",
-          label: "Overview",
+          label: t("tabs.overview"),
           content: <FinanceOverviewSection />,
           action: (
             <TransactionFormSheet
               trigger={
-                <SectionAction icon={Plus}>Record Transaction</SectionAction>
+                <SectionAction icon={Plus}>{t("actions.recordTransaction")}</SectionAction>
               }
             />
           ),
         },
         {
           value: "transactions",
-          label: "Transactions",
+          label: t("tabs.transactions"),
           content: <FinanceTransactionsTable />,
           action: (
             <TransactionFormSheet
               trigger={
-                <SectionAction icon={Plus}>Record Transaction</SectionAction>
+                <SectionAction icon={Plus}>{t("actions.recordTransaction")}</SectionAction>
               }
             />
           ),
         },
         {
           value: "receivables",
-          label: "Receivables & DP",
+          label: t("tabs.receivables"),
           content: <ReceivablesSection />,
           action: (
             <PaymentAllocationSheet
               trigger={
                 <SectionAction icon={Wallet}>
-                  Allocate Payment
+                  {t("actions.allocatePayment")}
                 </SectionAction>
               }
             />
@@ -72,21 +74,21 @@ export default function Page() {
         },
         {
           value: "payables",
-          label: "Payables & Deposits",
+          label: t("tabs.payables"),
           content: <PayablesSection />,
           action: (
             <div className="flex items-center gap-2">
               <VendorPaymentDialog
                 trigger={
                   <SectionAction icon={Wallet}>
-                    Record Vendor Payment
+                    {t("actions.recordVendorPayment")}
                   </SectionAction>
                 }
               />
               <VendorBillFormSheet
                 trigger={
                   <SectionAction icon={Plus}>
-                    Record Vendor Bill
+                    {t("actions.recordVendorBill")}
                   </SectionAction>
                 }
               />
@@ -95,13 +97,13 @@ export default function Page() {
         },
         {
           value: "reconciliation",
-          label: "Reconciliation",
+          label: t("tabs.reconciliation"),
           content: <ReconciliationSection />,
           action: (
             <BankImportDialog
               trigger={
                 <SectionAction icon={Upload}>
-                  Import Bank Statement (CSV)
+                  {t("actions.importBankStatement")}
                 </SectionAction>
               }
             />
@@ -109,13 +111,13 @@ export default function Page() {
         },
         {
           value: "journals",
-          label: "Journals",
+          label: t("tabs.journals"),
           content: <JournalsTable />,
           action: (
             <ManualJournalSheet
               trigger={
                 <SectionAction icon={Plus}>
-                  Create Manual Journal
+                  {t("actions.createManualJournal")}
                 </SectionAction>
               }
             />
@@ -123,12 +125,12 @@ export default function Page() {
         },
         {
           value: "periods",
-          label: "Periods",
+          label: t("tabs.periods"),
           content: <PeriodsSection />,
           action: (
             <ClosePeriodDialog
               trigger={
-                <SectionAction icon={Lock}>Close Period</SectionAction>
+                <SectionAction icon={Lock}>{t("actions.closePeriod")}</SectionAction>
               }
             />
           ),

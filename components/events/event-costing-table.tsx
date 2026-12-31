@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import {
   CheckCircle2,
   Clock,
@@ -32,34 +33,20 @@ type CostingTableProps = {
   onRowsChange?: (rows: BudgetLine[]) => void
 }
 
-const costingStatusOptions = [
-  {
-    label: "Draft",
-    value: "draft",
-    variant: "outline-slate" as const,
-    icon: <FileText className="size-3" />,
-  },
-  {
-    label: "PDP",
-    value: "pdp",
-    variant: "secondary-amber" as const,
-    icon: <Clock className="size-3" />,
-  },
-  {
-    label: "HPP",
-    value: "hpp",
-    variant: "secondary-emerald" as const,
-    icon: <CheckCircle2 className="size-3" />,
-  },
-]
-
 function costingColumns(
-  categoryOptions: { label: string; value: string }[]
+  categoryOptions: { label: string; value: string }[],
+  t: (key: string) => string,
+  costingStatusOptions: {
+    label: string
+    value: string
+    variant: "outline-slate" | "secondary-amber" | "secondary-emerald"
+    icon: React.ReactNode
+  }[]
 ): EditableTableColumn<CostingRow>[] {
   return [
     {
       id: "category",
-      header: "Category",
+      header: t("category"),
       icon: Tag,
       width: "w-48",
       cell: (row, update) => (
@@ -67,13 +54,13 @@ function costingColumns(
           value={row.categoryId}
           onValueChange={(value) => update({ categoryId: value })}
           options={categoryOptions}
-          placeholder="Select category"
+          placeholder={t("selectCategory")}
         />
       ),
     },
     {
       id: "description",
-      header: "Description",
+      header: t("description"),
       icon: Type,
       width: "w-56",
       cell: (row, update) => (
@@ -85,7 +72,7 @@ function costingColumns(
     },
     {
       id: "budget",
-      header: "Budget",
+      header: t("budget"),
       icon: Wallet,
       width: "w-36",
       align: "right",
@@ -98,7 +85,7 @@ function costingColumns(
     },
     {
       id: "actual",
-      header: "Actual",
+      header: t("actual"),
       icon: Receipt,
       width: "w-36",
       align: "right",
@@ -111,7 +98,7 @@ function costingColumns(
     },
     {
       id: "status",
-      header: "Status",
+      header: t("costStatus"),
       icon: CheckCircle2,
       width: "w-32",
       cell: (row, update) => (
@@ -121,7 +108,7 @@ function costingColumns(
             update({ status: value as CostingRow["status"] })
           }
           options={costingStatusOptions}
-          placeholder="Select status"
+          placeholder={t("selectStatus")}
         />
       ),
     },
@@ -134,10 +121,31 @@ export function EventCostingTable({
   onRowsChange,
 }: CostingTableProps) {
   const costCategories = useCostCategories()
+  const t = useTranslations("events.costing")
   const categoryOptions = costCategories.map((category) => ({
     label: category.name,
     value: category.id,
   }))
+  const costingStatusOptions = [
+    {
+      label: t("statusDraftLabel"),
+      value: "draft",
+      variant: "outline-slate" as const,
+      icon: <FileText className="size-3" />,
+    },
+    {
+      label: t("statusPdpLabel"),
+      value: "pdp",
+      variant: "secondary-amber" as const,
+      icon: <Clock className="size-3" />,
+    },
+    {
+      label: t("statusHppLabel"),
+      value: "hpp",
+      variant: "secondary-emerald" as const,
+      icon: <CheckCircle2 className="size-3" />,
+    },
+  ]
   const initialRows = React.useMemo<CostingRow[]>(
     () =>
       rows.map((row) => ({
@@ -156,7 +164,7 @@ export function EventCostingTable({
     <EditableTable
       rows={initialRows}
       getRowId={(row) => row.id}
-      columns={costingColumns(categoryOptions)}
+      columns={costingColumns(categoryOptions, (key) => t(key), costingStatusOptions)}
       onRowsChange={(next) =>
         onRowsChange?.(
           next.map(
@@ -171,10 +179,10 @@ export function EventCostingTable({
           )
         )
       }
-      title="Direct Cost Details"
+      title={t("tableTitle")}
       minWidth="1000px"
-      addLabel="Add Item"
-      deleteLabel={(row) => row.description || "direct cost"}
+      addLabel={t("addItem")}
+      deleteLabel={(row) => row.description || t("deleteFallback")}
       createRow={() => ({
         id: `bl${Date.now()}`,
         categoryId: costCategories[0]?.id ?? "",

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { Trash2 } from "lucide-react"
 import {
   ArrowLeft,
@@ -86,7 +87,7 @@ import {
 } from "@/lib/format"
 import { cn } from "cn"
 import { getBadgeVariant } from "@/components/common/badge-variants"
-import { formatLabel } from "@/lib/format"
+import { useEventTypeLabel, useTxTypeLabel } from "@/lib/i18n-labels"
 
 function InfoStat({
   label,
@@ -154,6 +155,16 @@ export function EventDetailView({
   const costCategories = useCostCategories()
   const customers = useCustomers()
   const vendors = useVendors()
+  const tDetail = useTranslations("events.detail")
+  const tContract = useTranslations("events.contract")
+  const tBudget = useTranslations("events.budget")
+  const tItems = useTranslations("events.items")
+  const tAsset = useTranslations("events.items.asset")
+  const tCosting = useTranslations("events.costing")
+  const tBilling = useTranslations("events.billing")
+  const tHistory = useTranslations("events.history")
+  const eventTypeLabel = useEventTypeLabel()
+  const txTypeLabel = useTxTypeLabel()
   const customer = customers.find((item) => item.id === event.customerId)
   // BETA-053: error validasi tabel inline ditampilkan sebagai banner di dalam
   // halaman (bukan alert beruntun). Di-refresh hanya saat baris berikutnya valid.
@@ -168,7 +179,7 @@ export function EventDetailView({
       await syncDerived()
       setInlineError(null)
     } catch (error) {
-      const message = errorMessage(error) || "Gagal menyimpan perubahan event."
+      const message = errorMessage(error) || tDetail("errors.saveEvent")
       setInlineError(message)
     }
   }
@@ -201,7 +212,7 @@ export function EventDetailView({
       }
       await syncDerived()
     } catch (error) {
-      window.alert(errorMessage(error) || "Gagal menyimpan pemakaian aset.")
+      window.alert(errorMessage(error) || tDetail("errors.saveUsage"))
     }
   }
   const latestContract =
@@ -224,7 +235,7 @@ export function EventDetailView({
   const assetCostLine: EventRecord["budgetLines"][number] = {
     id: assetCostLineId,
     categoryId: "",
-    description: "Biaya pemakaian aset sendiri",
+    description: tBudget("assetUsageLine"),
     baselineAmount: 0,
     revisedAmount: 0,
     actualAmount: 0,
@@ -254,8 +265,7 @@ export function EventDetailView({
           tx.billId === `auto-vb:rental:${id}`)
     )
   }
-  const rentalDeleteBlockedMessage =
-    "Rental sudah memiliki pembayaran (deposit/tagihan). Gunakan Record Return untuk penyelesaian, bukan hapus."
+  const rentalDeleteBlockedMessage = tDetail("rentalBlocked")
   const deleteRental = async (id: string) => {
     if (rentalHasPayments(id)) {
       window.alert(rentalDeleteBlockedMessage)
@@ -265,7 +275,7 @@ export function EventDetailView({
       await mutate(api.rentalOrders.remove, { id })
       await syncDerived()
     } catch (error) {
-      window.alert(errorMessage(error) || "Gagal menghapus rental.")
+      window.alert(errorMessage(error) || tDetail("errors.deleteRental"))
     }
   }
   const deleteBlockedBy = (line: EventRecord["budgetLines"][number]) => {
@@ -273,7 +283,7 @@ export function EventDetailView({
     const directCosts = (event.directCosts ?? []).filter((item) => item.budgetLineId === line.id).length
     const rentals = eventRentals.filter((order) => order.budgetLineId === line.id).length
     if (consumables + directCosts + rentals === 0) return undefined
-    return "Tidak bisa dihapus karena budget ini sudah dipakai. Hapus dulu pengeluaran yang berkaitan dengan budget ini."
+    return tDetail("budgetLineInUse")
   }
   const eventInvoices = customerInvoices.filter(
     (invoice) => invoice.eventId === event.id
@@ -310,30 +320,30 @@ export function EventDetailView({
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <InfoStat
-          label="Contract Value"
+          label={tContract("value")}
           value={formatIDR(event.contractValue)}
           icon={Wallet}
         />
         <InfoStat
-          label="Total Discount"
+          label={tContract("totalDiscount")}
           value={formatIDR(totalDiscount)}
           icon={Banknote}
         />
         <InfoStat
-          label="Net Value"
+          label={tContract("netValue")}
           value={formatIDR(latestContract?.netValue ?? event.contractValue)}
-          description={`Versi kontrak terakhir: ${latestContract?.version ?? 1}`}
+          description={tContract("latestVersion", { version: latestContract?.version ?? 1 })}
           icon={Banknote}
         />
       </div>
 
       <div className="flex flex-col gap-2">
         <SectionHeader
-          title="Contract Version History"
+          title={tContract("versionHistory")}
           action={
             <ContractFormSheet eventId={event.id}
               trigger={
-                <SectionAction icon={Pencil}>Revise Contract</SectionAction>
+                <SectionAction icon={Pencil}>{tContract("revise")}</SectionAction>
               }
             />
           }
@@ -342,46 +352,46 @@ export function EventDetailView({
           rows={event.contractVersions}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "version", header: "Version", cell: (row) => `v${row.version}` },
+            { key: "version", header: tContract("columns.version"), cell: (row) => `v${row.version}` },
             {
               key: "number",
-              header: "No. Kontrak",
+              header: tContract("columns.number"),
               cell: (row) => row.number || <span className="text-muted-foreground">-</span>,
             },
             {
               key: "date",
-              header: "Date",
+              header: tContract("columns.date"),
               cell: (row) => formatDate(row.date),
             },
             {
               key: "original",
-              header: "Original Value",
+              header: tContract("columns.original"),
               cell: (row) => formatIDR(row.originalValue),
               className: "text-right tabular-nums",
             },
             {
               key: "discount",
-              header: "Discount",
+              header: tContract("columns.discount"),
               cell: (row) => formatIDR(row.discount),
               className: "text-right tabular-nums",
             },
             {
               key: "net",
-              header: "Neto",
+              header: tContract("columns.net"),
               cell: (row) => formatIDR(row.netValue),
               className: "text-right tabular-nums",
             },
-            { key: "notes", header: "Notes", cell: (row) => row.notes },
+            { key: "notes", header: tContract("columns.notes"), cell: (row) => row.notes },
           ]}
         />
       </div>
 
       <div className="flex flex-col gap-2">
         <SectionHeader
-          title="Payment Schedule"
+          title={tContract("paymentSchedule")}
           action={
             <ContractFormSheet eventId={event.id}
-              trigger={<SectionAction>Set Terms</SectionAction>}
+              trigger={<SectionAction>{tContract("setTerms")}</SectionAction>}
             />
           }
         />
@@ -389,21 +399,21 @@ export function EventDetailView({
           rows={event.paymentTerms}
           getRowKey={(row) => row.id}
           columns={[
-            { key: "label", header: "Term", cell: (row) => row.label },
+            { key: "label", header: tContract("termLabel"), cell: (row) => row.label },
             {
               key: "amount",
-              header: "Amount",
+              header: tContract("termAmount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
             {
               key: "due",
-              header: "Due Date",
+              header: tContract("termDue"),
               cell: (row) => formatDate(row.dueDate),
             },
             {
               key: "status",
-              header: "Status",
+              header: tContract("termStatus"),
               cell: (row) => (
                 <StatusBadge dimension="payment" status={row.status} />
               ),
@@ -414,12 +424,8 @@ export function EventDetailView({
 
       <Alert variant="warning">
         <TriangleAlert />
-        <AlertTitle>Cancellation Policy</AlertTitle>
-        <AlertDescription>
-          DP is forfeited and non-refundable. If the event is cancelled, the DP already
-          received is recognized as cancellation revenue, while WIP costs
-          already incurred are expensed separately.
-        </AlertDescription>
+        <AlertTitle>{tContract("cancellationPolicyTitle")}</AlertTitle>
+        <AlertDescription>{tContract("cancellationPolicy")}</AlertDescription>
       </Alert>
     </div>
   )
@@ -427,14 +433,14 @@ export function EventDetailView({
   const budgetTab = (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-4">
-        <InfoStat label="Baseline" value={formatCompactIDR(baselineTotal)} />
-        <InfoStat label="Revised" value={formatCompactIDR(revisedTotal)} />
-        <InfoStat label="Actual" value={formatCompactIDR(actualTotal)} />
+        <InfoStat label={tBudget("baseline")} value={formatCompactIDR(baselineTotal)} />
+        <InfoStat label={tBudget("revised")} value={formatCompactIDR(revisedTotal)} />
+        <InfoStat label={tBudget("actual")} value={formatCompactIDR(actualTotal)} />
         <InfoStat
-          label="Variance (Actual - Baseline)"
+          label={tBudget("variance")}
           value={formatCompactIDR(actualTotal - baselineTotal)}
           description={
-            actualTotal > baselineTotal ? "Over budget" : "Within budget"
+            actualTotal > baselineTotal ? tBudget("overBudget") : tBudget("withinBudget")
           }
         />
       </div>
@@ -447,16 +453,18 @@ export function EventDetailView({
       {event.budgetTarget != null && baselineTotal > event.budgetTarget && (
         <Alert variant="warning">
           <TriangleAlert />
-          <AlertTitle>Baseline Budget terlampaui</AlertTitle>
+          <AlertTitle>{tBudget("targetExceededTitle")}</AlertTitle>
           <AlertDescription>
-            Total baseline budget lines {formatIDR(baselineTotal)} melebihi target
-            budget {formatIDR(event.budgetTarget)}.
+            {tBudget("targetExceeded", {
+              total: formatIDR(baselineTotal),
+              target: formatIDR(event.budgetTarget),
+            })}
           </AlertDescription>
         </Alert>
       )}
       {assetCost > 0 && (
         <p className="text-sm text-muted-foreground">
-          Biaya pemakaian aset sendiri sebesar {formatIDR(assetCost)} langsung masuk HPP dan tidak ada di tabel ini.
+          {tBudget("assetUsageNote", { amount: formatIDR(assetCost) })}
         </p>
       )}
     </div>
@@ -482,22 +490,22 @@ export function EventDetailView({
 
       <div className="flex flex-col gap-2">
         <SectionHeader
-          title="Vendor Rentals"
+          title={tItems("vendorRentals")}
           action={
             <RentalFormSheet eventId={event.id}
-              trigger={<SectionAction icon={Plus}>Create Rental</SectionAction>}
+              trigger={<SectionAction icon={Plus}>{tItems("createRental")}</SectionAction>}
             />
           }
         />
         <SimpleTable
           rows={eventRentals}
           getRowKey={(row) => row.id}
-          emptyMessage="No vendor rentals for this event yet."
+          emptyMessage={tItems("rentalsEmpty")}
           columns={[
-            { key: "number", header: "Rental No.", cell: (row) => row.number },
+            { key: "number", header: tItems("rentalNumber"), cell: (row) => row.number },
             {
               key: "budget",
-              header: "Budget Line",
+              header: tItems("budgetLine"),
               cell: (row) => {
                 const line = event.budgetLines.find((item) => item.id === row.budgetLineId)
                 return line ? categoryName(line.categoryId) : "-"
@@ -505,28 +513,28 @@ export function EventDetailView({
             },
             {
               key: "vendor",
-              header: "Vendor",
+              header: tItems("vendor"),
               cell: (row) => vendors.find((vendor) => vendor.id === row.vendorId)?.name ?? row.vendorId,
             },
             {
               key: "period",
-              header: "Period",
+              header: tItems("period"),
               cell: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
             },
             {
               key: "total",
-              header: "Total",
+              header: tItems("total"),
               cell: (row) => formatIDR(row.total),
               className: "text-right tabular-nums",
             },
-            { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            { key: "status", header: tItems("status"), cell: (row) => <StatusBadge status={row.status} /> },
             {
               key: "actions",
-              header: "Aksi",
+              header: tItems("actions"),
               cell: (row) => (
                 <ConfirmDeleteDialog
-                  title="Hapus rental ini?"
-                  description="Rental tanpa pembayaran akan dihapus beserta tagihan & deposit turunannya. Rental yang sudah dibayar tidak bisa dihapus — gunakan Record Return."
+                  title={tItems("deleteRentalTitle")}
+                  description={tItems("deleteRentalDescription")}
                   onBeforeOpen={() => {
                     if (rentalHasPayments(row.id)) {
                       window.alert(rentalDeleteBlockedMessage)
@@ -540,7 +548,7 @@ export function EventDetailView({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="Hapus rental"
+                      aria-label={tItems("deleteRentalAria")}
                     >
                       <Trash2 />
                     </Button>
@@ -558,27 +566,27 @@ export function EventDetailView({
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-4">
         <InfoStat
-          label="Baseline Budget"
+          label={tCosting("baselineBudget")}
           value={formatCompactIDR(event.budgetBaseline)}
           description={
             event.budgetTarget != null
-              ? `Target ${formatCompactIDR(event.budgetTarget)}`
+              ? tCosting("target", { amount: formatCompactIDR(event.budgetTarget) })
               : undefined
           }
         />
         <InfoStat
-          label="Actual COGS"
+          label={tCosting("actualCogs")}
           value={formatCompactIDR(totalActual)}
           description={
-            event.recognizedRevenue > 0 ? "Recognized" : "Still PDP/Draft"
+            event.recognizedRevenue > 0 ? tCosting("recognized") : tCosting("stillDraft")
           }
         />
         <InfoStat
-          label="Recognized Revenue"
+          label={tCosting("recognizedRevenue")}
           value={formatCompactIDR(event.recognizedRevenue)}
         />
         <InfoStat
-          label="Margin"
+          label={tCosting("margin")}
           value={
             event.recognizedRevenue > 0
               ? formatMargin(event.recognizedRevenue, totalActual)
@@ -587,35 +595,33 @@ export function EventDetailView({
           description={
             event.recognizedRevenue > 0
               ? formatCompactIDR(event.recognizedRevenue - totalActual)
-              : "No revenue recognized yet"
+              : tCosting("noRevenue")
           }
         />
       </div>
       {event.budgetTarget != null && baselineTotal > event.budgetTarget && (
         <Alert variant="warning">
           <TriangleAlert />
-          <AlertTitle>Baseline Budget terlampaui</AlertTitle>
+          <AlertTitle>{tBudget("targetExceededTitle")}</AlertTitle>
           <AlertDescription>
-            Total baseline budget lines {formatIDR(baselineTotal)} melebihi target
-            budget {formatIDR(event.budgetTarget)}.
+            {tBudget("targetExceeded", {
+              total: formatIDR(baselineTotal),
+              target: formatIDR(event.budgetTarget),
+            })}
           </AlertDescription>
         </Alert>
       )}
       <Alert variant="info">
         <Info />
-        <AlertTitle>Cost Separation</AlertTitle>
-        <AlertDescription>
-          Eligible direct costs sit in WIP before the service is complete,
-          then move to COGS when the service is complete. Costs that are still
-          budget or commitments are not actual COGS yet.
-        </AlertDescription>
+        <AlertTitle>{tCosting("costSeparationTitle")}</AlertTitle>
+        <AlertDescription>{tCosting("costSeparation")}</AlertDescription>
       </Alert>
       <div className="flex flex-col gap-2">
-        <SectionHeader title="COGS per Budget Line" />
+        <SectionHeader title={tCosting("cogsPerLine")} />
         {event.recognizedRevenue > 0 && (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
             <span className="text-muted-foreground">
-              HPP live (dari biaya aktual) — dipakai laporan & margin
+              {tCosting("liveCogs")}
             </span>
             <span className="font-medium tabular-nums">{formatIDR(totalActual)}</span>
           </div>
@@ -624,12 +630,18 @@ export function EventDetailView({
           Math.abs(totalActual - event.actualHpp) > 0.5 && (
             <Alert variant="warning">
               <Info />
-              <AlertTitle>HPP tersimpan vs aktual: selisih {formatIDR(totalActual - event.actualHpp)}</AlertTitle>
+              <AlertTitle>
+                {tCosting("storedVsActualTitle", {
+                  diff: formatIDR(totalActual - event.actualHpp),
+                })}
+              </AlertTitle>
               <AlertDescription className="flex flex-col gap-2">
                 <span>
-                  HPP tersimpan {formatIDR(event.actualHpp)}, HPP aktual sekarang{" "}
-                  {formatIDR(totalActual)} (selisih {formatIDR(totalActual - event.actualHpp)}).
-                  Laporan memakai HPP aktual. Klik Sinkronkan HPP untuk memperbarui snapshot tersimpan.
+                  {tCosting("storedVsActual", {
+                    stored: formatIDR(event.actualHpp),
+                    actual: formatIDR(totalActual),
+                    diff: formatIDR(totalActual - event.actualHpp),
+                  })}
                 </span>
                 <span>
                   <Button
@@ -638,7 +650,7 @@ export function EventDetailView({
                     variant="outline"
                     onClick={() => void syncDerived().catch((error) => window.alert(errorMessage(error)))}
                   >
-                    Sinkronkan HPP
+                    {tCosting("syncCogs")}
                   </Button>
                 </span>
               </AlertDescription>
@@ -650,35 +662,35 @@ export function EventDetailView({
           columns={[
             {
               key: "category",
-              header: "Category",
+              header: tCosting("category"),
               cell: (row) =>
                 row.id === assetCostLineId
-                  ? "Pemakaian Aset"
+                  ? tCosting("assetUsageCategory")
                   : categoryName(row.categoryId),
             },
             {
               key: "description",
-              header: "Description",
+              header: tCosting("description"),
               cell: (row) => row.description,
             },
             {
               key: "baseline",
-              header: "Budget",
+              header: tCosting("budget"),
               cell: (row) =>
                 row.id === assetCostLineId ? "-" : formatIDR(row.baselineAmount),
               className: "text-right tabular-nums",
             },
             {
               key: "actual",
-              header: "Actual",
+              header: tCosting("actual"),
               cell: (row) => formatIDR(actualOf(row)),
               className: "text-right tabular-nums",
             },
             {
               key: "status",
-              header: "Cost Status",
+              header: tCosting("costStatus"),
               cell: (row) =>
-                event.recognizedRevenue > 0 ? "HPP" : "PDP / Draft",
+                event.recognizedRevenue > 0 ? tCosting("statusCogs") : tCosting("statusDraft"),
             },
           ]}
         />
@@ -695,12 +707,12 @@ export function EventDetailView({
   const billingTab = (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-5">
-        <InfoStat label="Contract Value" value={formatCompactIDR(event.contractValue)} />
+        <InfoStat label={tContract("value")} value={formatCompactIDR(event.contractValue)} />
         <InfoStat
           label={
             event.operationalStatus === "Cancelled"
-              ? "DP Hangus (Pendapatan Pembatalan)"
-              : "DP Received (Liability)"
+              ? tBilling("forfeitedDp")
+              : tBilling("dpReceivedLiability")
           }
           value={formatCompactIDR(
             event.operationalStatus === "Cancelled"
@@ -709,44 +721,43 @@ export function EventDetailView({
           )}
         />
         <InfoStat
-          label="Recognized Revenue"
+          label={tBilling("recognizedRevenue")}
           value={formatCompactIDR(event.recognizedRevenue)}
         />
-        <InfoStat label="Accounts Receivable" value={formatCompactIDR(outstandingInvoice)} />
-        <InfoStat label="Cash In" value={formatCompactIDR(cashIn)} />
+        <InfoStat label={tBilling("receivables")} value={formatCompactIDR(outstandingInvoice)} />
+        <InfoStat label={tBilling("cashIn")} value={formatCompactIDR(cashIn)} />
       </div>
 
       {event.operationalStatus === "Cancelled" && (
         <Alert variant="warning">
           <TriangleAlert />
-          <AlertTitle>Event dibatalkan — DP hangus</AlertTitle>
+          <AlertTitle>{tBilling("cancelledTitle")}</AlertTitle>
           <AlertDescription>
-            DP yang sudah diterima sebesar {formatIDR(event.cancellationRevenue ?? 0)}{" "}
-            diakui sebagai pendapatan pembatalan (bukan pendapatan event dan bukan HPP).
-            Piutang dan liabilitas DP untuk event ini ditutup; biaya WIP yang terlanjur keluar
-            dibebankan terpisah.
+            {tBilling("cancelledDescription", {
+              amount: formatIDR(event.cancellationRevenue ?? 0),
+            })}
           </AlertDescription>
         </Alert>
       )}
 
       {eventInvoices.length > 0 && (
         <div className="flex flex-col gap-2">
-          <SectionHeader title="Customer Invoices" />
+          <SectionHeader title={tBilling("invoices")} />
           <SimpleTable
             rows={eventInvoices}
             getRowKey={(row) => row.id}
             columns={[
-              { key: "number", header: "Invoice No.", cell: (row) => row.number },
-              { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+              { key: "number", header: tBilling("invoiceNumber"), cell: (row) => row.number },
+              { key: "date", header: tBilling("date"), cell: (row) => formatDate(row.date) },
               {
                 key: "due",
-                header: "Due Date",
+                header: tBilling("dueDate"),
                 cell: (row) => (
-                  <span className="inline-flex flex-col">
+                  <span className="inline-flex items-baseline gap-1.5">
                     <span>{formatDate(row.dueDate)}</span>
                     {row.termDueDate && row.termDueDate !== row.dueDate && (
                       <span className="text-xs text-muted-foreground">
-                        Termin asli {formatDate(row.termDueDate)}
+                        {tBilling("originalTerm", { date: formatDate(row.termDueDate) })}
                       </span>
                     )}
                   </span>
@@ -754,19 +765,19 @@ export function EventDetailView({
               },
               {
                 key: "amount",
-                header: "Amount",
+                header: tBilling("amount"),
                 cell: (row) => formatIDR(row.amount),
                 className: "text-right tabular-nums",
               },
               {
                 key: "paid",
-                header: "Paid",
+                header: tBilling("paid"),
                 cell: (row) => formatIDR(row.paidAmount),
                 className: "text-right tabular-nums",
               },
               {
                 key: "status",
-                header: "Status",
+                header: tBilling("status"),
                 cell: (row) => <StatusBadge status={row.status} />,
               },
             ]}
@@ -776,27 +787,27 @@ export function EventDetailView({
 
       {eventDeposits.length > 0 && (
         <div className="flex flex-col gap-2">
-          <SectionHeader title="Customer Deposits (DP)" />
+          <SectionHeader title={tBilling("deposits")} />
           <SimpleTable
             rows={eventDeposits}
             getRowKey={(row) => row.id}
             columns={[
-              { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
+              { key: "date", header: tBilling("date"), cell: (row) => formatDate(row.date) },
               {
                 key: "amount",
-                header: "Amount",
+                header: tBilling("amount"),
                 cell: (row) => formatIDR(row.amount),
                 className: "text-right tabular-nums",
               },
               {
                 key: "applied",
-                header: "Diterapkan",
+                header: tBilling("applied"),
                 cell: (row) => formatIDR(row.appliedAmount),
                 className: "text-right tabular-nums",
               },
               {
                 key: "status",
-                header: "Status",
+                header: tBilling("status"),
                 cell: (row) => <StatusBadge status={row.status} />,
               },
             ]}
@@ -806,11 +817,11 @@ export function EventDetailView({
 
       <div className="flex flex-col gap-2">
         <SectionHeader
-          title="Event Payments"
+          title={tBilling("payments")}
           action={
             <PaymentFormDialog eventId={event.id}
               trigger={
-                <SectionAction icon={Wallet}>Record Payment</SectionAction>
+                <SectionAction icon={Wallet}>{tBilling("recordPayment")}</SectionAction>
               }
             />
           }
@@ -818,18 +829,18 @@ export function EventDetailView({
         <SimpleTable
           rows={eventCash}
           getRowKey={(row) => row.id}
-          emptyMessage="No payments recorded yet."
+          emptyMessage={tBilling("paymentsEmpty")}
           columns={[
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Description", cell: (row) => row.description },
-            { key: "type", header: "Type", cell: (row) => row.type },
+            { key: "date", header: tBilling("date"), cell: (row) => formatDate(row.date) },
+            { key: "desc", header: tBilling("description"), cell: (row) => row.description },
+            { key: "type", header: tBilling("type"), cell: (row) => txTypeLabel(row.type) },
             {
               key: "amount",
-              header: "Amount",
+              header: tBilling("amount"),
               cell: (row) => formatIDR(row.amount),
               className: "text-right tabular-nums",
             },
-            { key: "ref", header: "Reference", cell: (row) => row.reference ?? "-" },
+            { key: "ref", header: tBilling("reference"), cell: (row) => row.reference ?? "-" },
           ]}
         />
       </div>
@@ -840,13 +851,13 @@ export function EventDetailView({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <SectionHeader
-          title="Timeline Aktivitas"
+          title={tHistory("timeline")}
           action={
             <SectionAction
               icon={Download}
               onClick={() =>
                 downloadCsv(`riwayat-${event.code}.csv`, [
-                  ["Tanggal", "Aktor", "Aktivitas", "Deskripsi"],
+                  [tHistory("csvDate"), tHistory("csvActor"), tHistory("csvActivity"), tHistory("csvDescription")],
                   ...event.activities.map((activity) => [
                     activity.date,
                     activity.actor,
@@ -856,7 +867,7 @@ export function EventDetailView({
                 ])
               }
             >
-              Export History
+              {tHistory("export")}
             </SectionAction>
           }
         />
@@ -889,15 +900,15 @@ export function EventDetailView({
       </div>
 
       <div className="flex flex-col gap-2">
-        <SectionHeader title="Related Journals" />
+        <SectionHeader title={tHistory("relatedJournals")} />
         <SimpleTable
           rows={eventJournals}
           getRowKey={(row) => row.id}
-          emptyMessage="No journals linked to this event yet."
+          emptyMessage={tHistory("journalsEmpty")}
           columns={[
             {
               key: "number",
-              header: "Journal No.",
+              header: tHistory("journalNumber"),
               cell: (row) => (
                 <Link
                   href={`/finance/journals/${row.id}`}
@@ -907,11 +918,11 @@ export function EventDetailView({
                 </Link>
               ),
             },
-            { key: "date", header: "Date", cell: (row) => formatDate(row.date) },
-            { key: "desc", header: "Description", cell: (row) => row.description },
+            { key: "date", header: tHistory("date"), cell: (row) => formatDate(row.date) },
+            { key: "desc", header: tHistory("description"), cell: (row) => row.description },
             {
               key: "status",
-              header: "Status",
+              header: tHistory("status"),
               cell: (row) => (
                 <StatusBadge dimension="posting" status={row.status} />
               ),
@@ -927,7 +938,7 @@ export function EventDetailView({
       {inlineError && (
         <Alert variant="destructive" className="mb-3">
           <TriangleAlert />
-          <AlertTitle>Perubahan belum tersimpan</AlertTitle>
+          <AlertTitle>{tDetail("errors.unsavedTitle")}</AlertTitle>
           <AlertDescription>{inlineError}</AlertDescription>
         </Alert>
       )}
@@ -946,7 +957,7 @@ export function EventDetailView({
                 className={buttonVariants({ variant: "outline" })}
               >
                 <ArrowLeft />
-                Return
+                {tDetail("return")}
               </Link>
               <EventV2ActionMenu
                 eventId={event.id}
@@ -969,7 +980,7 @@ export function EventDetailView({
               </h1>
               <div className="flex items-center gap-2 text-sm">
                 <Badge variant="secondary-pink" className="rounded-sm">
-                  {formatLabel(event.type)}
+                  {eventTypeLabel(event.type)}
                 </Badge>
                 <span className="text-muted-foreground">·</span>
                 <span className="text-muted-foreground">{formatDate(event.eventDate)}</span>
@@ -979,7 +990,7 @@ export function EventDetailView({
 
           <div className="flex flex-col gap-3 pb-2 px-4">
             <div className="flex items-center gap-2 text-sm font-medium">
-              Customer
+              {tDetail("v2.customer")}
             </div>
             {customer ? (
               <div className="flex flex-col gap-3">
@@ -1023,10 +1034,10 @@ export function EventDetailView({
           </div>
 
           <div className="flex flex-col gap-3 pb-2 px-4">
-            <p className="text-sm font-medium">Status</p>
+            <p className="text-sm font-medium">{tDetail("status")}</p>
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-muted-foreground">Operational</span>
+                <span className="text-muted-foreground">{tDetail("statusOperational")}</span>
                 <StatusBadge
                   className="rounded-sm"
                   dimension="operational"
@@ -1034,7 +1045,7 @@ export function EventDetailView({
                 />
               </div>
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-muted-foreground">Cost Review</span>
+                <span className="text-muted-foreground">{tDetail("statusCostReview")}</span>
                 <StatusBadge
                   className="rounded-sm"
                   dimension="costReview"
@@ -1042,7 +1053,7 @@ export function EventDetailView({
                 />
               </div>
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-muted-foreground">Payment</span>
+                <span className="text-muted-foreground">{tDetail("statusPayment")}</span>
                 <StatusBadge
                   className="rounded-sm"
                   dimension="payment"
@@ -1050,7 +1061,7 @@ export function EventDetailView({
                 />
               </div>
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-muted-foreground">Posting</span>
+                <span className="text-muted-foreground">{tDetail("statusPosting")}</span>
                 <StatusBadge
                   className="rounded-sm"
                   dimension="posting"
@@ -1061,55 +1072,55 @@ export function EventDetailView({
           </div>
 
           <div className="flex flex-col gap-3 pb-2 px-4">
-            <p className="text-sm font-medium">Event Details</p>
+            <p className="text-sm font-medium">{tDetail("v2.eventDetails")}</p>
             <div className="flex flex-col gap-2">
-              <V2InfoRow label="Event Code">{event.code}</V2InfoRow>
-              <V2InfoRow label="Event Type">
-                {formatLabel(event.type)}
+              <V2InfoRow label={tDetail("v2.eventCode")}>{event.code}</V2InfoRow>
+              <V2InfoRow label={tDetail("v2.eventType")}>
+                {eventTypeLabel(event.type)}
               </V2InfoRow>
-              <V2InfoRow label="Event Date">
+              <V2InfoRow label={tDetail("v2.eventDate")}>
                 {formatDate(event.eventDate)}
               </V2InfoRow>
-              <V2InfoRow label="Setup Date">
+              <V2InfoRow label={tDetail("v2.setupDate")}>
                 {formatDate(event.setupDate)}
               </V2InfoRow>
-              <V2InfoRow label="Teardown Date">
+              <V2InfoRow label={tDetail("v2.teardownDate")}>
                 {formatDate(event.teardownDate)}
               </V2InfoRow>
-              <V2InfoRow label="Venue">{event.venue}</V2InfoRow>
-              <V2InfoRow label="Notes">{event.notes || "-"}</V2InfoRow>
+              <V2InfoRow label={tDetail("v2.venue")}>{event.venue}</V2InfoRow>
+              <V2InfoRow label={tDetail("v2.notes")}>{event.notes || "-"}</V2InfoRow>
             </div>
           </div>
 
           <div className="flex flex-col gap-3 pb-4 px-4">
-            <p className="text-sm font-medium">Financial Summary</p>
+            <p className="text-sm font-medium">{tDetail("v2.financialSummary")}</p>
             <div className="flex flex-col gap-2">
-              <V2InfoRow label="Contract Value">
+              <V2InfoRow label={tDetail("v2.contractValue")}>
                 {formatIDR(event.contractValue)}
               </V2InfoRow>
-              <V2InfoRow label="DP Received">
+              <V2InfoRow label={tDetail("v2.dpReceived")}>
                 {formatIDR(depositReceived)}
               </V2InfoRow>
-              <V2InfoRow label="Recognized Revenue">
+              <V2InfoRow label={tDetail("v2.recognizedRevenue")}>
                 {formatIDR(event.recognizedRevenue)}
               </V2InfoRow>
-              <V2InfoRow label="Actual COGS">
+              <V2InfoRow label={tDetail("v2.actualCogs")}>
                 {formatIDR(totalActual)}
               </V2InfoRow>
-              <V2InfoRow label="Gross Profit">
+              <V2InfoRow label={tDetail("v2.grossProfit")}>
                 {event.recognizedRevenue > 0
                   ? formatIDR(event.recognizedRevenue - totalActual)
                   : "-"}
               </V2InfoRow>
-              <V2InfoRow label="Margin">
+              <V2InfoRow label={tDetail("v2.margin")}>
                 {event.recognizedRevenue > 0
                   ? formatMargin(event.recognizedRevenue, totalActual)
                   : "-"}
               </V2InfoRow>
-              <V2InfoRow label="Receivables">
+              <V2InfoRow label={tDetail("v2.receivables")}>
                 {formatIDR(outstandingInvoice)}
               </V2InfoRow>
-              <V2InfoRow label="Cash In">
+              <V2InfoRow label={tDetail("v2.cashIn")}>
                 {formatIDR(cashIn)}
               </V2InfoRow>
             </div>
@@ -1123,26 +1134,26 @@ export function EventDetailView({
             tabs={[
               {
                 value: "contract",
-                label: "Contract & Terms",
+                label: tDetail("tabs.contract"),
                 content: contractTab,
               },
-              { value: "budget", label: "Budget", content: budgetTab },
+              { value: "budget", label: tDetail("tabs.budget"), content: budgetTab },
               {
                 value: "items",
-                label: "Items & Rentals",
+                label: tDetail("tabs.items"),
                 content: itemsTab,
               },
               {
                 value: "costing",
-                label: "Actuals & COGS",
+                label: tDetail("tabs.costing"),
                 content: costingTab,
               },
               {
                 value: "billing",
-                label: "Invoices & Payments",
+                label: tDetail("tabs.billing"),
                 content: billingTab,
               },
-              { value: "history", label: "History", content: historyTab },
+              { value: "history", label: tDetail("tabs.history"), content: historyTab },
             ]}
           />
         </section>
@@ -1161,7 +1172,7 @@ export function EventDetailView({
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowLeft />
-          Return
+          {tDetail("return")}
         </Link>
       }
       headerExtra={
@@ -1169,48 +1180,44 @@ export function EventDetailView({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <Calendar className="size-4 shrink-0" />
             <span>
-              Event date{" "}
+              {tDetail("eventDate")}{" "}
               <span className="font-medium text-foreground">
                 {formatDate(event.eventDate)}
               </span>
             </span>
             <span>·</span>
             <span>
-              Created by{" "}
-              <span className="font-medium text-foreground">
-                {event.activities[0]?.actor ?? "Event Admin"}
-              </span>{" "}
-              on{" "}
-              <span className="font-medium text-foreground">
-                {formatDate(event.activities[0]?.date ?? event.setupDate)}
-              </span>
+              {tDetail("createdBy", {
+                actor: event.activities[0]?.actor ?? "Event Admin",
+                date: formatDate(event.activities[0]?.date ?? event.setupDate),
+              })}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
             <Tag className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground">Status</span>
+            <span className="text-muted-foreground">{tDetail("status")}</span>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">Operational:</span>
+                <span className="text-muted-foreground">{tDetail("statusOperational")}:</span>
                 <StatusBadge
                   dimension="operational"
                   status={event.operationalStatus}
                 />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">Cost Review:</span>
+                <span className="text-muted-foreground">{tDetail("statusCostReview")}:</span>
                 <StatusBadge
                   dimension="costReview"
                   status={event.costReviewStatus}
                 />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">Payment:</span>
+                <span className="text-muted-foreground">{tDetail("statusPayment")}:</span>
                 <StatusBadge dimension="payment" status={event.paymentStatus} />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">Posting:</span>
+                <span className="text-muted-foreground">{tDetail("statusPosting")}:</span>
                 <StatusBadge dimension="posting" status={event.postingStatus} />
               </div>
             </div>
@@ -1224,7 +1231,7 @@ export function EventDetailView({
             trigger={
               <Button variant="secondary">
                 <Pencil />
-                Edit Event
+                {tDetail("editEvent")}
               </Button>
             }
             initialValues={{
@@ -1245,37 +1252,37 @@ export function EventDetailView({
       tabs={[
         {
           value: "contract",
-          label: "Contract & Terms",
+          label: tDetail("tabs.contract"),
           content: contractTab,
           hideTabHeader: true,
         },
         {
           value: "budget",
-          label: "Budget",
+          label: tDetail("tabs.budget"),
           content: budgetTab,
           hideTabHeader: true,
         },
         {
           value: "items",
-          label: "Items & Rentals",
+          label: tDetail("tabs.items"),
           content: itemsTab,
           hideTabHeader: true,
         },
         {
           value: "costing",
-          label: "Actuals & COGS",
+          label: tDetail("tabs.costing"),
           content: costingTab,
           hideTabHeader: true,
         },
         {
           value: "billing",
-          label: "Invoices & Payments",
+          label: tDetail("tabs.billing"),
           content: billingTab,
           hideTabHeader: true,
         },
         {
           value: "history",
-          label: "History",
+          label: tDetail("tabs.history"),
           content: historyTab,
           hideTabHeader: true,
         },

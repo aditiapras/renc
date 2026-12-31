@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,9 +16,9 @@ import {
 
 export function ConfirmDeleteDialog({
   trigger,
-  title = "Hapus data ini?",
-  description = "Data yang dihapus tidak bisa dikembalikan.",
-  confirmLabel = "Hapus",
+  title,
+  description,
+  confirmLabel,
   disabled = false,
   onBeforeOpen,
   onConfirm,
@@ -31,7 +32,11 @@ export function ConfirmDeleteDialog({
   onBeforeOpen?: () => boolean
   onConfirm: () => void
 }) {
+  const t = useTranslations("common")
   const [open, setOpen] = React.useState(false)
+  const resolvedTitle = title ?? t("confirmDelete.title")
+  const resolvedDescription = description ?? t("confirmDelete.description")
+  const resolvedConfirmLabel = confirmLabel ?? t("confirmDelete.confirm")
 
   return (
     <>
@@ -48,12 +53,12 @@ export function ConfirmDeleteDialog({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            <DialogTitle>{resolvedTitle}</DialogTitle>
+            <DialogDescription>{resolvedDescription}</DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4">
             <DialogClose render={<Button variant="outline" type="button" />}>
-              Batal
+              {t("form.cancel")}
             </DialogClose>
             <Button
               type="button"
@@ -63,7 +68,7 @@ export function ConfirmDeleteDialog({
                 setOpen(false)
               }}
             >
-              {confirmLabel}
+              {resolvedConfirmLabel}
             </Button>
           </DialogFooter>
         </DialogContent>

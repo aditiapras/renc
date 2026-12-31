@@ -25,6 +25,7 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table"
+import { useTranslations } from "next-intl"
 import { ChevronLeft, ChevronRight, Search } from "lucide-react"
 import {
   parseAsInteger,
@@ -190,7 +191,7 @@ export function DataTable<TData extends RowData>({
   getRowId,
   className,
   classNames,
-  emptyMessage = "No results.",
+  emptyMessage,
   enableSorting = true,
   sorting: sortingProp,
   onSortingChange: onSortingChangeProp,
@@ -200,7 +201,7 @@ export function DataTable<TData extends RowData>({
   enableGlobalSearch = false,
   globalFilter: globalFilterProp,
   onGlobalFilterChange: onGlobalFilterChangeProp,
-  searchPlaceholder = "Search...",
+  searchPlaceholder,
   enableFilter = false,
   filters = EMPTY_FILTERS,
   enableSelectionActions = false,
@@ -212,6 +213,9 @@ export function DataTable<TData extends RowData>({
   onPaginationChange: onPaginationChangeProp,
   queryKey = "table",
 }: DataTableProps<TData>) {
+  const t = useTranslations("common.table")
+  const resolvedEmptyMessage = emptyMessage ?? t("empty")
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t("searchPlaceholder")
   const [internalSorting, setInternalSorting] = React.useState<SortingState>([])
   const [internalRowSelection, setInternalRowSelection] =
     React.useState<RowSelectionState>({})
@@ -347,7 +351,7 @@ export function DataTable<TData extends RowData>({
       enableGlobalFilter: false,
       header: ({ table }) => (
         <Checkbox
-          aria-label="Select all rows"
+          aria-label={t("selectAllRows")}
           className={cn("cursor-pointer align-middle", classNames?.checkbox)}
           checked={table.getIsAllRowsSelected()}
           indeterminate={
@@ -358,7 +362,7 @@ export function DataTable<TData extends RowData>({
       ),
       cell: ({ row }) => (
         <Checkbox
-          aria-label="Select row"
+          aria-label={t("selectRow")}
           className={cn("cursor-pointer align-middle", classNames?.checkbox)}
           checked={row.getIsSelected()}
           disabled={!row.getCanSelect()}
@@ -366,7 +370,7 @@ export function DataTable<TData extends RowData>({
         />
       ),
     }),
-    [classNames?.checkbox]
+    [classNames?.checkbox, t]
   )
 
   const filterColumnIds = React.useMemo(
@@ -484,8 +488,8 @@ export function DataTable<TData extends RowData>({
                   onChange={(event) =>
                     table.setGlobalFilter(event.target.value)
                   }
-                  placeholder={searchPlaceholder}
-                  aria-label={searchPlaceholder}
+                  placeholder={resolvedSearchPlaceholder}
+                  aria-label={resolvedSearchPlaceholder}
                   className={cn(classNames?.searchInput)}
                 />
               </InputGroup>
@@ -509,7 +513,7 @@ export function DataTable<TData extends RowData>({
                     (typeof column.columnDef.header === "string"
                       ? column.columnDef.header
                       : filter.columnId)
-                  const placeholder = filter.placeholder ?? `Filter ${label}`
+                  const placeholder = filter.placeholder ?? t("filterLabel", { label })
 
                   return (
                     <Select
@@ -551,7 +555,7 @@ export function DataTable<TData extends RowData>({
                           value={ALL_FILTER_VALUE}
                           className="text-muted-foreground data-[selected]:text-foreground data-[highlighted]:text-foreground"
                         >
-                          All {label}
+                          {t("allOption", { label })}
                         </SelectItem>
                         {options.map((option) => (
                           <SelectItem
@@ -613,7 +617,7 @@ export function DataTable<TData extends RowData>({
                             : undefined
                       }
                       className={cn(
-                        "whitespace-normal border-b border-border px-3 text-muted-foreground",
+                        "whitespace-nowrap border-b border-border px-3 text-muted-foreground",
                         alignRight && "text-right",
                         classNames?.headerCell,
                         meta?.headerClassName
@@ -669,7 +673,7 @@ export function DataTable<TData extends RowData>({
                     classNames?.empty
                   )}
                 >
-                  {emptyMessage}
+                  {resolvedEmptyMessage}
                 </TableCell>
               </TableRow>
             ) : (
@@ -683,7 +687,7 @@ export function DataTable<TData extends RowData>({
                     <TableCell
                       key={cell.id}
                       className={cn(
-                        "whitespace-normal border-b border-border px-3",
+                        "whitespace-nowrap border-b border-border px-3",
                         classNames?.cell,
                         cell.column.columnDef.meta?.cellClassName
                       )}
@@ -721,7 +725,7 @@ export function DataTable<TData extends RowData>({
               )}
             >
               <span className="text-muted-foreground whitespace-nowrap">
-                Rows per page
+                {t("rowsPerPage")}
               </span>
               <Select
                 value={String(pagination.pageSize)}
@@ -730,7 +734,7 @@ export function DataTable<TData extends RowData>({
                 }}
               >
                 <SelectTrigger
-                  aria-label="Rows per page"
+                  aria-label={t("rowsPerPage")}
                   className={cn("w-fit bg-background", classNames?.pageSizeSelect)}
                 >
                   <SelectValue>
@@ -758,12 +762,12 @@ export function DataTable<TData extends RowData>({
             )}
           >
             <span className="text-muted-foreground">
-              Page {pageCount === 0 ? 0 : pageIndex + 1} of {pageCount}
+              {t("pageInfo", { page: pageCount === 0 ? 0 : pageIndex + 1, total: pageCount })}
             </span>
             <Button
               variant="outline"
               size="icon"
-              aria-label="Previous page"
+              aria-label={t("previousPage")}
               className={cn(classNames?.paginationButton)}
               disabled={!table.getCanPreviousPage()}
               onClick={() => table.previousPage()}
@@ -773,7 +777,7 @@ export function DataTable<TData extends RowData>({
             <Button
               variant="outline"
               size="icon"
-              aria-label="Next page"
+              aria-label={t("nextPage")}
               className={cn(classNames?.paginationButton)}
               disabled={!table.getCanNextPage()}
               onClick={() => table.nextPage()}

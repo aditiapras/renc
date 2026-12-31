@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 import {
   Breadcrumb,
@@ -180,17 +181,28 @@ type Crumb = {
 
 export function AppBreadcrumb() {
   const db = useDb()
+  const t = useTranslations("breadcrumb")
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const segments = pathname.split("/").filter(Boolean)
   const activeTab = searchParams.get("tabs")
+
+  const segmentLabel = (segment: string) =>
+    t.has(`segments.${segment}`)
+      ? t(`segments.${segment}`)
+      : (segmentLabels[segment] ?? segment.toUpperCase())
+
+  const tabLabel = (page: string, tab: string) =>
+    t.has(`tabs.${page}.${tab}`)
+      ? t(`tabs.${page}.${tab}`)
+      : (tabLabels[page]?.[tab] ?? tab)
 
   if (segments.length === 0) {
     return (
       <Breadcrumb className="tracking-tight font-medium">
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbPage>Dashboard</BreadcrumbPage>
+            <BreadcrumbPage>{segmentLabel("dashboard")}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -201,7 +213,7 @@ export function AppBreadcrumb() {
   const crumbs: Crumb[] = []
 
   if (segments.length === 1) {
-    const pageLabel = segmentLabels[root] ?? root.toUpperCase()
+    const pageLabel = segmentLabel(root)
     crumbs.push({ label: pageLabel, href: `/${root}` })
 
     const pageTabs = tabLabels[root]
@@ -209,7 +221,7 @@ export function AppBreadcrumb() {
     if (pageTabs && pageDefaultTab) {
       const resolvedTab =
         activeTab && pageTabs[activeTab] ? activeTab : pageDefaultTab
-      crumbs.push({ label: pageTabs[resolvedTab] })
+      crumbs.push({ label: tabLabel(root, resolvedTab) })
     }
   } else {
     segments.forEach((segment, index) => {
@@ -220,26 +232,26 @@ export function AppBreadcrumb() {
       if (isLast) {
         const detailLabel = getDetailLabel(db, segments)
         const pageTabs = tabLabels[root]
-        const tabLabel = activeTab ? pageTabs?.[activeTab] : undefined
+        const activeTabLabel = activeTab ? pageTabs?.[activeTab] : undefined
 
         if (detailLabel) {
           crumbs.push({
             label: detailLabel,
-            href: tabLabel ? rawHref : undefined,
+            href: activeTabLabel ? rawHref : undefined,
           })
         } else {
           crumbs.push({
-            label: segmentLabels[segment] ?? segment.toUpperCase(),
-            href: tabLabel ? rawHref : undefined,
+            label: segmentLabel(segment),
+            href: activeTabLabel ? rawHref : undefined,
           })
         }
 
-        if (tabLabel) {
-          crumbs.push({ label: tabLabel })
+        if (activeTabLabel) {
+          crumbs.push({ label: tabLabel(root, activeTab ?? "") })
         }
       } else {
         crumbs.push({
-          label: segmentLabels[segment] ?? segment.toUpperCase(),
+          label: segmentLabel(segment),
           href,
         })
       }

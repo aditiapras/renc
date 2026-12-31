@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
 import {
@@ -36,10 +37,12 @@ export function SimpleTable<T>({
   columns,
   rows,
   getRowKey,
-  emptyMessage = "No data yet.",
+  emptyMessage,
   className,
   enableRowSelection = true,
 }: SimpleTableProps<T>) {
+  const t = useTranslations("common.simpleTable")
+  const resolvedEmptyMessage = emptyMessage ?? t("empty")
   const rowKeys = rows.map((row, index) =>
     getRowKey ? String(getRowKey(row, index)) : String(index)
   )
@@ -59,7 +62,7 @@ export function SimpleTable<T>({
                 <TableHead
                   key={column.key}
                   className={cn(
-                    "whitespace-normal border-b border-border px-3 text-muted-foreground",
+                    "whitespace-nowrap border-b border-border px-3 text-muted-foreground",
                     column.className?.includes("text-right") && "text-right",
                     column.headerClassName
                   )}
@@ -76,7 +79,7 @@ export function SimpleTable<T>({
                   colSpan={columns.length + (enableRowSelection ? 1 : 0)}
                   className="px-3 py-8 text-center text-muted-foreground"
                 >
-                  {emptyMessage}
+                  {resolvedEmptyMessage}
                 </TableCell>
               </TableRow>
             ) : (
@@ -93,7 +96,7 @@ export function SimpleTable<T>({
                       <TableCell
                         key={column.key}
                         className={cn(
-                          "whitespace-normal border-b border-border px-3",
+                          "whitespace-nowrap border-b border-border px-3",
                           column.className
                         )}
                       >

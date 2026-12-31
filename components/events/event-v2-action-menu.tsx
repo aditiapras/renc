@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { MoreHorizontal, Pencil } from "lucide-react"
 
 import {
@@ -29,6 +30,9 @@ export function EventV2ActionMenu({
   initialValues: Record<string, string>
 }) {
   const events = useEvents()
+  const t = useTranslations("events")
+  const tStage = useTranslations("events.stage")
+  const tStageDialog = useTranslations("events.forms.stageDialog")
   const event = events.find((item) => item.id === eventId)
   const stageDialogs = stageActionsFor(event)
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -47,7 +51,7 @@ export function EventV2ActionMenu({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Menu aksi event"
+              aria-label={t("detail.actionMenuAria")}
             />
           }
         >
@@ -56,7 +60,7 @@ export function EventV2ActionMenu({
         <DropdownMenuContent align="end" className="w-fit">
           <DropdownMenuItem onClick={() => openAction("edit")}>
             <Pencil />
-            Edit Event
+            {t("detail.editEvent")}
           </DropdownMenuItem>
           {stageDialogs.map((dialog) => {
             const Icon = dialog.icon
@@ -66,7 +70,7 @@ export function EventV2ActionMenu({
                 onClick={() => openAction(dialog.key)}
               >
                 <Icon />
-                {dialog.label}
+                {tStage(`${dialog.key}.label`)}
               </DropdownMenuItem>
             )
           })}
@@ -89,20 +93,20 @@ export function EventV2ActionMenu({
           onOpenChange={(open) => {
             if (!open) setActive(null)
           }}
-          title={dialog.title}
-          description={dialog.description}
+          title={tStage(`${dialog.key}.title`)}
+          description={tStage(`${dialog.key}.description`)}
           fields={[
             {
               name: "note",
-              label: "Notes",
+              label: tStageDialog("note"),
               type: "textarea",
-              placeholder: "Action note (optional)",
+              placeholder: tStageDialog("notePlaceholder"),
             },
             ...(dialog.key === "complete" || dialog.key === "cancel"
               ? [
                   {
                     name: "actionDate",
-                    label: "Tanggal Pengakuan / Pembatalan",
+                    label: tStageDialog("actionDate"),
                     type: "date" as const,
                     required: true,
                     defaultValue: event?.eventDate,
@@ -110,7 +114,7 @@ export function EventV2ActionMenu({
                 ]
               : []),
           ]}
-          submitLabel="Confirm"
+          submitLabel={tStageDialog("confirm")}
           onSubmit={(values) =>
             runStageAction(dialog.key, eventId, values.note ?? "", values.actionDate || undefined)
           }

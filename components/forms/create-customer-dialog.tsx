@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { UserPlus } from "lucide-react"
 
 import { useCustomers } from "@/components/events/customers-provider"
@@ -29,6 +30,7 @@ function normalizeCustomerKey(value: string) {
 
 export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactNode }) {
   const { customers, addCustomer } = useCustomers()
+  const t = useTranslations("events.customers")
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState("")
   const [phone, setPhone] = React.useState("")
@@ -87,7 +89,7 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
       ) : (
         <Button type="button" onClick={() => setOpen(true)}>
           <UserPlus />
-          Add Customer
+          {t("add")}
         </Button>
       )}
 
@@ -101,11 +103,8 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleSubmit}>
             <DialogHeader>
-              <DialogTitle>Add Customer</DialogTitle>
-              <DialogDescription>
-                Add a new customer for a wedding or
-                engagement event.
-              </DialogDescription>
+              <DialogTitle>{t("title")}</DialogTitle>
+              <DialogDescription>{t("description")}</DialogDescription>
             </DialogHeader>
 
             <FieldGroup className="mt-4">
@@ -114,13 +113,11 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
                   role="alert"
                   className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
                 >
-                  Customer duplikat: nama dan telepon sudah terdaftar sebagai{" "}
-                  <span className="font-medium">{duplicateOf}</span>. Ubah nama
-                  atau telepon untuk melanjutkan.
+                  {t("duplicate", { name: duplicateOf })}
                 </p>
               )}
               <Field>
-                <FieldLabel htmlFor="customer-name">Customer Name</FieldLabel>
+                <FieldLabel htmlFor="customer-name">{t("name")}</FieldLabel>
                 <Input
                   id="customer-name"
                   value={name}
@@ -128,12 +125,12 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
                     setName(event.target.value)
                     if (duplicateOf) setDuplicateOf(null)
                   }}
-                  placeholder="Contoh: Andi & Sari"
+                  placeholder={t("namePlaceholder")}
                   required
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="customer-phone">Telepon</FieldLabel>
+                <FieldLabel htmlFor="customer-phone">{t("phone")}</FieldLabel>
                 <Input
                   id="customer-phone"
                   value={phone}
@@ -145,7 +142,7 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="customer-email">Email</FieldLabel>
+                <FieldLabel htmlFor="customer-email">{t("email")}</FieldLabel>
                 <Input
                   id="customer-email"
                   type="email"
@@ -155,12 +152,12 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="customer-address">Alamat</FieldLabel>
+                <FieldLabel htmlFor="customer-address">{t("address")}</FieldLabel>
                 <Textarea
                   id="customer-address"
                   value={address}
                   onChange={(event) => setAddress(event.target.value)}
-                  placeholder="Customer address"
+                  placeholder={t("addressPlaceholder")}
                   rows={3}
                 />
               </Field>
@@ -168,9 +165,9 @@ export function CreateCustomerDialogButton({ trigger }: { trigger?: React.ReactN
 
             <DialogFooter className="mt-4">
               <DialogClose render={<Button variant="outline" type="button" />}>
-                Cancel
+                {t("cancel")}
               </DialogClose>
-              <Button type="submit">Save Customer</Button>
+              <Button type="submit">{t("save")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

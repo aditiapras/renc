@@ -4,6 +4,7 @@ import { useDb } from "@/lib/convex-data"
 
 import * as React from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useQueryState } from "nuqs"
 import {
   ArrowRight,
@@ -63,6 +64,7 @@ function DashboardEventStats({
   showFinancials: boolean
 }) {
   const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
+  const t = useTranslations("dashboard.events")
   const { period } = useReportPeriod()
   const activeStatuses = new Set([
     "Confirmed",
@@ -105,20 +107,20 @@ function DashboardEventStats({
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Total Event</p>
+          <p className="text-sm font-medium">{t("totalEvents")}</p>
           <Badge variant="outline-slate">
-            {summary.events.totalEvents} event
+            {t("eventBadge", { count: summary.events.totalEvents })}
           </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {summary.events.totalEvents}{" "}
           <span className="text-sm font-normal text-muted-foreground">
-            terdaftar
+            {t("registered")}
           </span>
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Active events</span>
+            <span className="text-muted-foreground">{t("activeEvents")}</span>
             <span className="tabular-nums">
               {summary.events.activeEvents}/{summary.events.totalEvents}
             </span>
@@ -128,13 +130,15 @@ function DashboardEventStats({
             className="[&_[data-slot=progress-indicator]]:bg-sky-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {summary.events.activeEvents} active events out of{" "}
-            {summary.events.totalEvents} event.{" "}
+            {t("activeCaption", {
+              active: summary.events.activeEvents,
+              total: summary.events.totalEvents,
+            })}{" "}
             <Link
               href="/events?tabs=events"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View events
+              {t("viewEvents")}
             </Link>
           </p>
         </div>
@@ -142,7 +146,7 @@ function DashboardEventStats({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Active Events</p>
+          <p className="text-sm font-medium">{t("activeTitle")}</p>
           <Badge
             variant={
               summary.events.activeEvents > 0
@@ -150,18 +154,18 @@ function DashboardEventStats({
                 : "outline-slate"
             }
           >
-            {summary.events.activeEvents} active
+            {t("activeBadge", { count: summary.events.activeEvents })}
           </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {summary.events.activeEvents}{" "}
           <span className="text-sm font-normal text-muted-foreground">
-            in progress
+            {t("inProgress")}
           </span>
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Active event ratio</span>
+            <span className="text-muted-foreground">{t("activeRatio")}</span>
             <span className="tabular-nums">{activePercent}%</span>
           </div>
           <Progress
@@ -169,12 +173,12 @@ function DashboardEventStats({
             className="[&_[data-slot=progress-indicator]]:bg-emerald-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            Events not yet completed or cancelled.{" "}
+            {t("activeHint")}{" "}
             <Link
               href="/events?tabs=events"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              Manage events
+              {t("manageEvents")}
             </Link>
           </p>
         </div>
@@ -182,9 +186,11 @@ function DashboardEventStats({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Contract Value</p>
+          <p className="text-sm font-medium">{t("contractValue")}</p>
           <Badge variant="outline-slate">
-            {formatCompactIDR(activeContractValue)} active
+            {t("activeBadgeAmount", {
+              amount: formatCompactIDR(activeContractValue),
+            })}
           </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -192,7 +198,7 @@ function DashboardEventStats({
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Active event contracts</span>
+            <span className="text-muted-foreground">{t("activeContracts")}</span>
             <span className="tabular-nums">{activeContractPercent}%</span>
           </div>
           <Progress
@@ -200,13 +206,15 @@ function DashboardEventStats({
             className="[&_[data-slot=progress-indicator]]:bg-indigo-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {formatCompactIDR(activeContractValue)} of{" "}
-            {summary.events.totalEvents} event.{" "}
+            {t("contractCaption", {
+              amount: formatCompactIDR(activeContractValue),
+              total: summary.events.totalEvents,
+            })}{" "}
             <Link
               href="/events?tabs=events"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View contracts
+              {t("viewContracts")}
             </Link>
           </p>
         </div>
@@ -215,9 +223,9 @@ function DashboardEventStats({
       {showFinancials && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">Gross Profit</p>
+            <p className="text-sm font-medium">{t("grossProfit")}</p>
             <Badge variant="secondary-emerald">
-              Margin {summary.events.margin}
+              {t("marginBadge", { margin: summary.events.margin })}
             </Badge>
           </div>
           <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -225,7 +233,7 @@ function DashboardEventStats({
           </p>
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-muted-foreground">Gross margin</span>
+              <span className="text-muted-foreground">{t("grossMargin")}</span>
               <span className="tabular-nums">{grossMarginLabel}</span>
             </div>
             <Progress
@@ -233,12 +241,12 @@ function DashboardEventStats({
               className="[&_[data-slot=progress-indicator]]:bg-emerald-500 [&_[data-slot=progress-track]]:h-1.5"
             />
             <p className="text-xs text-muted-foreground">
-              Gross profit from recognized events.{" "}
+              {t("grossProfitHint")}{" "}
               <Link
                 href="/reports?tabs=profit-loss"
                 className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
               >
-                View reports
+                {t("viewReports")}
               </Link>
             </p>
           </div>
@@ -260,6 +268,7 @@ function DashboardFinanceStats({
   openBalanceTotal: number
 }) {
   const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
+  const t = useTranslations("dashboard.finance")
   const { period: activePeriod } = useReportPeriod()
   const asOf = lastDayOfMonth(activePeriod)
   const finance = summary.finance
@@ -300,7 +309,7 @@ function DashboardFinanceStats({
     <div className="grid gap-4 border-b pb-4 sm:grid-cols-2 lg:grid-cols-3">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Posisi Cash Total</p>
+          <p className="text-sm font-medium">{t("cashPosition")}</p>
           <Badge variant="outline-slate">{formatDate(asOf)}</Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -308,7 +317,7 @@ function DashboardFinanceStats({
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Cash vs open payables</span>
+            <span className="text-muted-foreground">{t("cashVsPayables")}</span>
             <span className="tabular-nums">{cashCoverage}%</span>
           </div>
           <Progress
@@ -316,12 +325,15 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-sky-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            Cash {formatCompactIDR(cash)} · Payables {formatCompactIDR(payableTotal)}.{" "}
+            {t("cashCaption", {
+              cash: formatCompactIDR(cash),
+              payables: formatCompactIDR(payableTotal),
+            })}{" "}
             <Link
               href="/finance?tabs=overview"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View finance
+              {t("viewFinance")}
             </Link>
           </p>
         </div>
@@ -329,7 +341,7 @@ function DashboardFinanceStats({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Recognized Revenue</p>
+          <p className="text-sm font-medium">{t("recognizedRevenue")}</p>
           <Badge variant="outline-slate">{formatPeriod(activePeriod)}</Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -337,7 +349,7 @@ function DashboardFinanceStats({
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Recognized from contracts</span>
+            <span className="text-muted-foreground">{t("recognizedFromContracts")}</span>
             <span className="tabular-nums">{revenuePercent}%</span>
           </div>
           <Progress
@@ -345,12 +357,12 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-emerald-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            Recognized for {formatPeriod(activePeriod)}.{" "}
+            {t("recognizedCaption", { period: formatPeriod(activePeriod) })}{" "}
             <Link
               href="/reports?tabs=profit-loss"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View profit & loss
+              {t("viewProfitLoss")}
             </Link>
           </p>
         </div>
@@ -358,15 +370,15 @@ function DashboardFinanceStats({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">HPP</p>
-          <Badge variant="outline-slate">Direct cost</Badge>
+          <p className="text-sm font-medium">{t("cogs")}</p>
+          <Badge variant="outline-slate">{t("directCost")}</Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {formatCompactIDR(cogs)}
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Rasio HPP</span>
+            <span className="text-muted-foreground">{t("cogsRatio")}</span>
             <span className="tabular-nums">{cogsRatio}%</span>
           </div>
           <Progress
@@ -374,12 +386,12 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-amber-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {cogsRatio}% of pendapatan diakui.{" "}
+            {t("cogsCaption", { ratio: cogsRatio })}{" "}
             <Link
               href="/reports?tabs=events"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View costing
+              {t("viewCosting")}
             </Link>
           </p>
         </div>
@@ -387,15 +399,17 @@ function DashboardFinanceStats({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Gross Profit</p>
-          <Badge variant="secondary-emerald">Margin {finance.profitLoss.margin}</Badge>
+          <p className="text-sm font-medium">{t("grossProfit")}</p>
+          <Badge variant="secondary-emerald">
+            {t("marginBadge", { margin: finance.profitLoss.margin })}
+          </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {formatCompactIDR(grossProfit)}
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Gross margin</span>
+            <span className="text-muted-foreground">{t("grossMargin")}</span>
             <span className="tabular-nums">{marginLabel}</span>
           </div>
           <Progress
@@ -403,12 +417,12 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-emerald-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            Gross profit from recognized events.{" "}
+            {t("grossProfitHint")}{" "}
             <Link
               href="/reports?tabs=profit-loss"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View reports
+              {t("viewReports")}
             </Link>
           </p>
         </div>
@@ -416,9 +430,9 @@ function DashboardFinanceStats({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Open Receivables & Payables</p>
+          <p className="text-sm font-medium">{t("openBalances")}</p>
           <Badge variant="outline-slate">
-            {receivable.openInvoices.length} receivables
+            {t("receivablesBadge", { count: receivable.openInvoices.length })}
           </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -426,7 +440,7 @@ function DashboardFinanceStats({
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Receivable share</span>
+            <span className="text-muted-foreground">{t("receivableShare")}</span>
             <span className="tabular-nums">{receivableShare}%</span>
           </div>
           <Progress
@@ -434,13 +448,15 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-indigo-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            Receivables {formatCompactIDR(receivableOpen)} · Payables{" "}
-            {formatCompactIDR(payableTotal)}.{" "}
+            {t("balancesCaption", {
+              receivables: formatCompactIDR(receivableOpen),
+              payables: formatCompactIDR(payableTotal),
+            })}{" "}
             <Link
               href="/finance?tabs=receivables"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View balances
+              {t("viewBalances")}
             </Link>
           </p>
         </div>
@@ -448,9 +464,9 @@ function DashboardFinanceStats({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Customer Deposits</p>
+          <p className="text-sm font-medium">{t("customerDeposits")}</p>
           <Badge variant="outline-slate">
-            {receivable.openDeposits.length} DP
+            {t("depositsBadge", { count: receivable.openDeposits.length })}
           </Badge>
         </div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -458,7 +474,7 @@ function DashboardFinanceStats({
         </p>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Deposits applied</span>
+            <span className="text-muted-foreground">{t("depositsApplied")}</span>
             <span className="tabular-nums">{depositAppliedPercent}%</span>
           </div>
           <Progress
@@ -466,12 +482,12 @@ function DashboardFinanceStats({
             className="[&_[data-slot=progress-indicator]]:bg-violet-500 [&_[data-slot=progress-track]]:h-1.5"
           />
           <p className="text-xs text-muted-foreground">
-            {receivable.openDeposits.length} DP belum diterapkan.{" "}
+            {t("depositsCaption", { count: receivable.openDeposits.length })}{" "}
             <Link
               href="/finance?tabs=receivables"
               className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              View deposits
+              {t("viewDeposits")}
             </Link>
           </p>
         </div>
@@ -482,6 +498,7 @@ function DashboardFinanceStats({
 
 function DashboardTabs() {
   const { assetUsages, events, customerDeposits, rentalOrders, getVendorById } = useDashboardData()
+  const t = useTranslations("dashboard")
   const db = useDb()
   const [tab, setTab] = useQueryState("tabs", { defaultValue: "events" })
   const { period, options, setPeriod } = useReportPeriod()
@@ -508,20 +525,20 @@ function DashboardTabs() {
     tab === "events" ? (
       <EventFormSheet
         trigger={
-          <SectionAction icon={CalendarPlus}>Create Event</SectionAction>
+          <SectionAction icon={CalendarPlus}>{t("createEvent")}</SectionAction>
         }
       />
     ) : tab === "finance" ? (
       <TransactionFormSheet
-        trigger={<SectionAction icon={Plus}>Record Transaction</SectionAction>}
+        trigger={<SectionAction icon={Plus}>{t("recordTransaction")}</SectionAction>}
       />
     ) : null
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Dashboard"
-        description="Operational summary of events, finance, and assets for the decoration business."
+        title={t("title")}
+        description={t("description")}
         actions={
           <>
             <PeriodSelect period={period} options={options} onChange={setPeriod} />
@@ -532,18 +549,15 @@ function DashboardTabs() {
       {readOnly && (
         <Alert variant="info">
           <Info />
-          <AlertTitle>Mode baca-saja</AlertTitle>
-          <AlertDescription>
-            The Viewer / Auditor role can only view data without changing
-            transactions or running actions.
-          </AlertDescription>
+          <AlertTitle>{t("readOnlyTitle")}</AlertTitle>
+          <AlertDescription>{t("readOnlyDescription")}</AlertDescription>
         </Alert>
       )}
 
       <Tabs value={tab} onValueChange={(value) => void setTab(value)}>
         <TabsList variant="muted">
-          <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="finance">Finance</TabsTrigger>
+          <TabsTrigger value="events">{t("tabs.events")}</TabsTrigger>
+          <TabsTrigger value="finance">{t("tabs.finance")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="events" className="mt-2">
@@ -558,7 +572,7 @@ function DashboardTabs() {
               className="group flex w-fit items-center"
             >
               <p className="text-base font-medium tracking-tighter">
-                Recent Events
+                {t("recentEvents")}
               </p>
               <ChevronRight className="size-4 group-hover:ml-1" />
             </Link>
@@ -574,11 +588,8 @@ function DashboardTabs() {
           {!canViewFinance ? (
             <Alert variant="destructive">
               <TriangleAlert />
-              <AlertTitle>Akses keuangan dibatasi</AlertTitle>
-              <AlertDescription>
-                The Warehouse / Field role cannot view cash position,
-                revenue, COGS, or account balances.
-              </AlertDescription>
+              <AlertTitle>{t("financeRestrictedTitle")}</AlertTitle>
+              <AlertDescription>{t("financeRestrictedDescription")}</AlertDescription>
             </Alert>
           ) : (
             <div className="flex flex-col gap-4">
@@ -593,7 +604,7 @@ function DashboardTabs() {
                 className="group flex w-fit items-center"
               >
                 <p className="text-base font-medium tracking-tighter">
-                  Recent Transactions
+                  {t("recentTransactions")}
                 </p>
                 <ChevronRight className="size-4 group-hover:ml-1" />
               </Link>

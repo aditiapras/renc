@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslations } from "next-intl"
 
 export type PlaceholderPageProps = {
   title: string
@@ -11,6 +12,7 @@ export function PlaceholderPage({
   description,
   children,
 }: PlaceholderPageProps) {
+  const t = useTranslations("common")
   return (
     <div className="flex flex-1 flex-col gap-4 mt-8">
       <div>
@@ -21,7 +23,7 @@ export function PlaceholderPage({
       </div>
       {children ?? (
         <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          The {title} page is ready to be filled in the next stage.
+          {t("placeholderPage", { title })}
         </div>
       )}
     </div>
