@@ -1351,7 +1351,9 @@ export function PaymentAllocationSheet({ trigger }: TriggerProps) {
       ]}
       submitLabel={t("submit")}
       onSubmit={async (values) => {
-        const [kind, targetId] = values.target.split(":")
+        const sep = values.target.indexOf(":")
+        const kind = values.target.slice(0, sep)
+        const targetId = values.target.slice(sep + 1)
           await mutate(api.financeOps.allocateCustomerPayment, {
             targetKind: kind === "deposit" ? "deposit" : "invoice",
             targetId,
