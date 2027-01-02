@@ -18,6 +18,10 @@ import {
 import { TabbedPage } from "@/components/common/tabbed-page"
 import { ResetDataButton } from "@/components/settings/reset-data-button"
 import { AuditTrailExportButton } from "@/components/settings/audit-export-button"
+import {
+  DividendPolicySheet,
+  SettingsDividendSection,
+} from "@/components/settings/dividend-policy-section"
 
 export default async function Page() {
   const t = await getTranslations("settings.page")
@@ -85,6 +89,18 @@ export default async function Page() {
           label: t("tabs.audit"),
           content: <SettingsAuditSection />,
           action: <AuditTrailExportButton />,
+        },
+        {
+          value: "dividends",
+          label: t("tabs.dividends"),
+          content: <SettingsDividendSection />,
+          action: (
+            <DividendPolicySheet
+              trigger={
+                <SectionAction icon={Save}>{t("actions.setDividendPolicy")}</SectionAction>
+              }
+            />
+          ),
         },
       ]}
     />

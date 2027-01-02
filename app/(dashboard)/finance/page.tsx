@@ -10,6 +10,7 @@ import {
   ReceivablesSection,
   ReconciliationSection,
 } from "@/components/finance/finance-sections"
+import { DividendsSection } from "@/components/finance/dividend-sections"
 import { TabbedPage } from "@/components/common/tabbed-page"
 import { PeriodSelectBar } from "@/components/common/period-select"
 import { Lock, Plus, Upload, Wallet } from "lucide-react"
@@ -134,6 +135,11 @@ export default async function Page() {
               }
             />
           ),
+        },
+        {
+          value: "dividends",
+          label: t("tabs.dividends"),
+          content: <DividendsSection />,
         },
       ]}
     />

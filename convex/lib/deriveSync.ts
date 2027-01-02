@@ -1,4 +1,4 @@
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import type { Id } from "../_generated/dataModel";
 import {
@@ -77,7 +77,8 @@ function fieldDiff(
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
-async function loadDeriveDb(ctx: MutationCtx): Promise<DeriveDb> {
+/** Muat seluruh tabel untuk prepareDb + aturan billDueDays dari settings. */
+export async function loadDeriveDb(ctx: { db: QueryCtx["db"] }): Promise<DeriveDb> {
   const [
     accountingPeriods,
     assets,
@@ -96,6 +97,7 @@ async function loadDeriveDb(ctx: MutationCtx): Promise<DeriveDb> {
     rentalOrders,
     vendorBills,
     vendorDeposits,
+    settings,
   ] = await Promise.all([
     ctx.db.query("accountingPeriods").collect(),
     ctx.db.query("assets").collect(),
@@ -114,8 +116,12 @@ async function loadDeriveDb(ctx: MutationCtx): Promise<DeriveDb> {
     ctx.db.query("rentalOrders").collect(),
     ctx.db.query("vendorBills").collect(),
     ctx.db.query("vendorDeposits").collect(),
+    ctx.db.query("settings").first(),
   ]);
+  const billDueDays = settings?.dividendPolicy?.billDueDays;
   return {
+    billDueDays:
+      Number.isFinite(billDueDays) && (billDueDays ?? 0) >= 0 ? billDueDays : 15,
     accountingPeriods,
     assets,
     assetUsages,

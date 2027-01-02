@@ -231,7 +231,14 @@ function addDays(date: string, days: number) {
 
 // ---------- Koleksi turunan ----------
 
+function billDueDaysOf(db: Db): number {
+  const value = db.policy?.dividendPolicy?.billDueDays;
+  return Number.isFinite(value) && (value ?? 0) >= 0 ? (value as number) : 15;
+}
+
 export function deriveVendorBills(db: Db): VendorBill[] {
+  // Satu aturan jatuh tempo tagihan otomatis: date + billDueDays (default 15).
+  const billDueDays = billDueDaysOf(db);
   const storedManual = db.vendorBills
     .filter(
       (bill) =>
@@ -268,7 +275,7 @@ export function deriveVendorBills(db: Db): VendorBill[] {
       vendorId: order.vendorId,
       eventId: order.eventId,
       date: attributed,
-      dueDate: normalizeDate(order.endDate, attributed),
+      dueDate: addDays(attributed, billDueDays),
       amount: order.total,
       paidAmount: paid,
       status: billStatus(order.total, paid),
@@ -293,8 +300,8 @@ export function deriveVendorBills(db: Db): VendorBill[] {
         vendorId: cost.vendorId ?? "",
         eventId: event.id,
         date: attributed,
-        // Tidak ada termin vendor eksplisit: jatuh tempo default 30 hari dari tanggal biaya.
-        dueDate: addDays(attributed, 30),
+        // Tidak ada termin vendor eksplisit: ikut billDueDays kebijakan dividen.
+        dueDate: addDays(attributed, billDueDays),
         amount: cost.amount,
         paidAmount: paid,
         status: billStatus(cost.amount, paid),
@@ -316,8 +323,8 @@ export function deriveVendorBills(db: Db): VendorBill[] {
         vendorId: item.vendorId ?? "",
         eventId: event.id,
         date: attributed,
-        // Tidak ada termin vendor eksplisit: jatuh tempo default 30 hari dari tanggal biaya.
-        dueDate: addDays(attributed, 30),
+        // Tidak ada termin vendor eksplisit: ikut billDueDays kebijakan dividen.
+        dueDate: addDays(attributed, billDueDays),
         amount: item.amount,
         paidAmount: paid,
         status: billStatus(item.amount, paid),
@@ -349,7 +356,7 @@ export function deriveVendorBills(db: Db): VendorBill[] {
       vendorId: receipt.vendorId,
       eventId: receipt.eventId,
       date: billDate,
-      dueDate: addDays(billDate, 30),
+      dueDate: addDays(billDate, billDueDays),
       amount: receipt.total,
       paidAmount: paid,
       status: billStatus(receipt.total, paid),
@@ -689,6 +696,34 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
         ],
       })
     }
+    if (tx.type === "dividend_reversal") {
+      // Reversal dividen = uang masuk kembali, jurnal mirror Dr 1100 / Cr 3200.
+      add({
+        sourceType: "payment",
+        sourceId: tx.id,
+        date: tx.date,
+        description: tx.description,
+        lines: [
+          { accountId: ACC.kas, debit: tx.amount },
+          { accountId: ACC.prive, credit: tx.amount },
+        ],
+      })
+    }
+  }
+
+  // 2c. Pembelian aset tetap (BETA-054): kas keluar -> Aset Tetap / Kas.
+  for (const tx of db.cashTransactions) {
+    if (tx.status !== "posted" || tx.type !== "payment" || !tx.assetId) continue
+    add({
+      sourceType: "payment",
+      sourceId: tx.id,
+      date: tx.date,
+      description: tx.description,
+      lines: [
+        { accountId: ACC.aset, debit: tx.amount, description: tx.description },
+        { accountId: ACC.kas, credit: tx.amount },
+      ],
+    })
   }
 
   // 2b. Penerimaan vendor tanpa invoice (accrued) -> PDP / biaya akrual.

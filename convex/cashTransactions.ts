@@ -80,8 +80,35 @@ export const get = query({
 
 function flowCategoryFor(type: Doc<"cashTransactions">["type"]) {
   if (type === "transfer") return "transfer" as const;
-  if (type === "capital" || type === "dividend") return "financing" as const;
+  if (type === "capital" || type === "dividend" || type === "dividend_reversal") {
+    return "financing" as const;
+  }
   return "operating" as const;
+}
+
+const DIVIDEND_TYPES = new Set(["dividend", "dividend_reversal"]);
+
+/** Transaksi dividen hanya boleh lahir dari fitur Dividen (gate kebijakan). */
+async function assertNotDividendManaged(
+  ctx: MutationCtx,
+  tx: { id: string; type: string }
+) {
+  if (DIVIDEND_TYPES.has(tx.type)) {
+    throw new ConvexError(
+      "Transaksi dividen tidak bisa diubah manual — gunakan fitur Dividen / Reversal Dividen"
+    );
+  }
+  const decisions = await ctx.db.query("dividendDecisions").collect();
+  const managed = decisions.some(
+    (decision) =>
+      decision.cashTransactionIds.includes(tx.id) ||
+      (decision.reversalTransactionIds ?? []).includes(tx.id)
+  );
+  if (managed) {
+    throw new ConvexError(
+      "Transaksi ini tercatat pada keputusan dividen — tidak bisa diubah atau dihapus"
+    );
+  }
 }
 
 async function assertRefsExist(
@@ -165,6 +192,11 @@ export const create = mutation({
     status: v.optional(cashTransactionStatus),
   },
   handler: async (ctx, args) => {
+    if (DIVIDEND_TYPES.has(args.type)) {
+      throw new ConvexError(
+        "Dividen hanya bisa dicatat lewat fitur Dividen (Kebijakan Dividen)"
+      );
+    }
     const description = requireText(args.description, "Deskripsi transaksi");
     const date = requireDate(args.date, "Tanggal transaksi");
     await assertDateOpen(ctx, date, "Tanggal transaksi");
@@ -248,6 +280,13 @@ export const update = mutation({
       .withIndex("by_appId", (q) => q.eq("id", args.id))
       .unique();
     if (!existing) throw new ConvexError(`Transaksi ${args.id} tidak ditemukan`);
+    if (args.type !== undefined && DIVIDEND_TYPES.has(args.type)) {
+      throw new ConvexError(
+        "Dividen hanya bisa dicatat lewat fitur Dividen (Kebijakan Dividen)"
+      );
+    }
+    // Semua edit pada transaksi dividen (nominal, tanggal, rekening, status, dll.) ditolak.
+    await assertNotDividendManaged(ctx, { id: existing.id, type: existing.type });
     // Transaksi di periode Closed membeku — jurnal auto-nya tidak berubah.
     if (await isClosedPeriod(ctx, periodOfDate(existing.date))) {
       throw new ConvexError(
@@ -330,6 +369,7 @@ export const remove = mutation({
       .withIndex("by_appId", (q) => q.eq("id", args.id))
       .unique();
     if (!existing) throw new ConvexError(`Transaksi ${args.id} tidak ditemukan`);
+    await assertNotDividendManaged(ctx, { id: existing.id, type: existing.type });
     // Transaksi di periode Closed tidak boleh dihapus.
     if (await isClosedPeriod(ctx, periodOfDate(existing.date))) {
       throw new ConvexError(

@@ -1261,7 +1261,8 @@ export function TransactionFormSheet({ trigger }: TriggerProps) {
           name: "type",
           label: t("type"),
           type: "select",
-          options: ["receipt", "payment", "transfer", "capital", "dividend"].map((value) => ({
+          // Tipe dividen/dividend_reversal hanya lewat fitur Dividen (server juga menolak).
+          options: ["receipt", "payment", "transfer", "capital"].map((value) => ({
             label: txTypeLabel(value),
             value,
           })),

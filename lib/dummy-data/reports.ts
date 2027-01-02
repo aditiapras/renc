@@ -142,7 +142,10 @@ export function getBalanceSheet(db: Db, requestedAsOf?: string) {
 function signedCashFlow(tx: Db["cashTransactions"][number]) {
   if (tx.status !== "posted") return 0
   if (tx.type === "transfer") return 0
-  return tx.type === "receipt" || tx.type === "capital" ? tx.amount : -tx.amount
+  // dividend_reversal = uang masuk kembali (reversal dividen), bukan keluar.
+  return tx.type === "receipt" || tx.type === "capital" || tx.type === "dividend_reversal"
+    ? tx.amount
+    : -tx.amount
 }
 
 function effectiveCashAccountId(db: Db, accountId: string | undefined) {

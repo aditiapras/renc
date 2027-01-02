@@ -41,7 +41,7 @@ function useFinanceListData() {
 }
 
 function isIncomeTransaction(type: CashTransaction["type"]) {
-  return type === "receipt" || type === "capital"
+  return type === "receipt" || type === "capital" || type === "dividend_reversal"
 }
 
 export type FinanceListProps = {

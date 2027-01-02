@@ -62,7 +62,9 @@ function buildTxColumns(col: (key: string) => string) {
       cell: (info) => {
         const row = info.row.original
         const isIncome =
-          row.type === "receipt" || row.type === "capital"
+          row.type === "receipt" ||
+          row.type === "capital" ||
+          row.type === "dividend_reversal"
         return (
           <span
             className={cn(
@@ -116,7 +118,14 @@ export function FinanceTransactionsTable() {
       {
         columnId: "typeLabel",
         label: tFilters("type"),
-        options: ["receipt", "payment", "transfer", "capital", "dividend"].map(
+        options: [
+          "receipt",
+          "payment",
+          "transfer",
+          "capital",
+          "dividend",
+          "dividend_reversal",
+        ].map(
           (value) => ({ label: txTypeLabel(value), value: txTypeLabel(value) })
         ),
       },

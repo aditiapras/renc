@@ -122,6 +122,53 @@ export interface LedgerAccount {
   normalBalance: "debit" | "credit"
 }
 
+export type DividendFrequency = "monthly" | "quarterly" | "yearly"
+
+export interface DividendOwner {
+  name: string
+  pct: number
+}
+
+export type OpexMode = "auto" | "manual"
+
+export interface DividendPolicy {
+  enabled: boolean
+  frequency: DividendFrequency
+  coverageMonths: number
+  billDueDays: number
+  minCashReserve: number
+  monthlyOpexEstimate: number
+  /** Sumber opex rutin; absen = auto (kebijakan lama). */
+  opexMode?: OpexMode
+  owners: DividendOwner[]
+}
+
+export type DividendDecisionStatus = "distributed" | "skipped" | "reversed"
+
+export interface DividendShareLine {
+  ownerName: string
+  pct: number
+  amount: number
+}
+
+export interface DividendDecision {
+  id: string
+  period: string
+  periodStart: string
+  periodEnd: string
+  status: DividendDecisionStatus
+  date: string
+  totalAmount: number
+  shares: DividendShareLine[]
+  accountId?: string
+  notes?: string
+  force: boolean
+  cashTransactionIds: string[]
+  reversalTransactionIds?: string[]
+  reversalDate?: string
+  reversalNotes?: string
+}
+
 export interface PolicySettings {
   currency: "IDR"
   timezone: string
@@ -130,6 +177,8 @@ export interface PolicySettings {
   depreciationTreatment: "period_expense"
   revenueRecognition: "on_service_completion"
   inventoryValuation: "moving_average"
+  /** Kebijakan dividen (plan dividen v4 §3.1). */
+  dividendPolicy?: DividendPolicy
 }
 
 export interface PaymentTerm {
@@ -501,6 +550,7 @@ export type CashTransactionType =
   | "transfer"
   | "capital"
   | "dividend"
+  | "dividend_reversal"
 
 export type CashFlowCategory = "operating" | "investing" | "financing" | "transfer"
 

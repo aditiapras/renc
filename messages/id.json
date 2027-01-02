@@ -202,7 +202,9 @@
       "open": "Terbuka",
       "bank": "Bank",
       "kas": "Kas",
-      "cash": "Kas"
+      "cash": "Kas",
+      "distributed": "Dibagikan",
+      "skipped": "Dilewati"
     },
     "statusDimension": {
       "operational": "Status operasional",
@@ -216,7 +218,8 @@
       "payment": "Pengeluaran",
       "transfer": "Transfer",
       "capital": "Setoran Modal",
-      "dividend": "Dividen"
+      "dividend": "Dividen",
+      "dividend_reversal": "Pembalikan Dividen"
     },
     "eventType": {
       "Wedding": "Wedding",
@@ -1253,7 +1256,8 @@
         "payables": "Utang & Deposit",
         "reconciliation": "Rekonsiliasi",
         "journals": "Jurnal",
-        "periods": "Periode"
+        "periods": "Periode",
+        "dividends": "Dividen"
       },
       "actions": {
         "recordTransaction": "Catat Transaksi",
@@ -1553,6 +1557,95 @@
         "reasonPlaceholder": "mis. koreksi jurnal Desember",
         "submit": "Buka Kembali Periode"
       }
+    },
+    "dividends": {
+      "title": "Dividen",
+      "reviewTitle": "Peninjauan Dividen",
+      "periodLabel": "Periode keputusan",
+      "periodRange": "Rentang periode: {start} – {end}",
+      "statusPending": "Menunggu keputusan",
+      "statusDistributed": "Sudah dibagikan",
+      "statusSkipped": "Sudah dilewati — bisa direvisi menjadi distribusi",
+      "disabledTitle": "Kebijakan dividen belum diaktifkan",
+      "disabledDescription": "Atur dan aktifkan kebijakan dividen di Pengaturan → Dividen.",
+      "blockedTitle": "Periode ini beririsan dengan dividen {period} yang sudah dibagikan",
+      "poolLaba": "Pool laba kumulatif",
+      "poolDescription": "Laba kumulatif − dividen yang sudah dibagi",
+      "kasTotal": "Kas tersedia",
+      "kasDescription": "Termasuk saldo awal rekening, per {date}",
+      "dMax": "Batas aman kas (D_max)",
+      "dMaxDescription": "Dividen terbesar yang menjaga saldo ≥ dana darurat ({reserve}) tiap bulan",
+      "suggested": "Saran dividen",
+      "suggestedDescription": "Nilai terkecil dari pool laba dan batas aman kas",
+      "forecastTitle": "Proyeksi kas {months} bulan ke depan",
+      "forecastPeriod": "Periode keputusan: {period}",
+      "columns": {
+        "month": "Bulan",
+        "receipts": "Kas masuk",
+        "payments": "Kas keluar",
+        "opex": "Opex rutin",
+        "net": "Net",
+        "balance": "Saldo akhir (setelah saran)"
+      },
+      "sharesTitle": "Rincian per owner (saran)",
+      "owner": "Owner",
+      "pct": "Persentase",
+      "amount": "Nominal",
+      "warningBeyondHorizon": "Dana event {code} ({date}, kontrak {contract}) di luar horizon coverage",
+      "warningNoPool": "Pool laba kumulatif ≤ 0 — belum ada yang bisa dibagikan.",
+      "warningNoCapacity": "Kas tidak menyisakan ruang untuk dividen setelah kewajiban dan opex.",
+      "distribute": "Bagikan Dividen",
+      "skip": "Lewati Periode",
+      "reverse": "Reversal",
+      "reversalTitle": "Reversal Dividen {period}",
+      "reversalDescription": "Reversal mencatat transaksi kas masuk (tipe dividend_reversal) dan jurnal lawan Dr 1100 / Cr 3200. Keputusan asal tetap tercatat dengan status reversed.",
+      "skippedNote": "Periode {period} sudah dilewati. Keputusan bisa diganti menjadi distribusi.",
+      "historyTitle": "Riwayat Dividen",
+      "historyHint": "Semua periode ditampilkan.",
+      "historyEmpty": "Belum ada keputusan dividen.",
+      "decisionDate": "Tanggal",
+      "decisionTotal": "Total",
+      "decisionAccount": "Rekening sumber",
+      "decisionNotes": "Catatan",
+      "decisionShares": "Rincian owner",
+      "txCount": "{count} transaksi kas",
+      "prerequisites": "Pool laba masih memakai jurnal HPP/PDP yang belum diperbaiki, dan mutation Convex masih publik (belum ada auth). Angka di bawah bisa dipakai untuk simulasi, belum untuk membagikan uang asli.",
+      "distributeDialog": {
+        "title": "Bagikan Dividen {period}",
+        "description": "Nominal tidak bisa melebihi batas aman: terkecil dari pool laba, saldo rekening sumber, dan total kas. Melebihi saran butuh override + catatan.",
+        "amount": "Nominal dividen",
+        "account": "Rekening sumber",
+        "date": "Tanggal keputusan",
+        "notes": "Catatan",
+        "notesPlaceholder": "mis. hasil rapat owner",
+        "force": "Override gate forecast (force)",
+        "forceHint": "Centang hanya bila owner tetap membagi di atas saran. Batas aman tidak bisa dilewati.",
+        "sharePreview": "Rincian per owner: {shares}",
+        "suggestedHint": "Saran: {suggested}",
+        "overSuggested": "Nominal melebihi saran ({suggested}) — wajib force + catatan.",
+        "submit": "Bagikan",
+        "errorAmount": "Nominal harus lebih dari 0."
+      },
+      "skipDialog": {
+        "title": "Lewati Periode {period}",
+        "description": "Keputusan skip dicatat. Uang tetap di kas dan pool laba kumulatif menumpuk untuk periode berikutnya.",
+        "notes": "Catatan",
+        "notesPlaceholder": "mis. owner sepakat menahan dividen",
+        "submit": "Catat Skip"
+      },
+      "reverseDialog": {
+        "date": "Tanggal reversal",
+        "notes": "Alasan reversal",
+        "notesPlaceholder": "mis. salah input nominal",
+        "submit": "Konfirmasi Reversal",
+        "notesRequired": "Alasan reversal wajib diisi."
+      },
+      "prerequisitesTitle": "Prasyarat fitur dividen belum selesai",
+      "forceTitle": "Mode paksa — prasyarat belum selesai",
+      "forceDescription": "Fitur dividen dipaksa aktif untuk uji coba. Pool laba bisa bias (jurnal HPP/PDP belum diperbaiki); anggap angka sebagai simulasi.",
+      "opexAuto": "Opex: otomatis — rata-rata {months} bulan observasi, {value}/bulan",
+      "opexFallback": "Opex: estimasi manual {value}/bulan — auto belum ada data non-event",
+      "opexManual": "Opex: estimasi manual — {value}/bulan"
     }
   },
   "assets": {
@@ -1969,13 +2062,15 @@
         "users": "Pengguna & Peran",
         "accounts": "Akun & Buku Besar",
         "master": "Data Master",
-        "audit": "Jejak Audit"
+        "audit": "Jejak Audit",
+        "dividends": "Dividen"
       },
       "actions": {
         "savePolicies": "Simpan Kebijakan",
         "addUser": "Tambah Pengguna",
         "addAccount": "Tambah Akun",
-        "addMaster": "Tambah Data Master"
+        "addMaster": "Tambah Data Master",
+        "setDividendPolicy": "Kebijakan Dividen"
       }
     },
     "general": {
@@ -2114,6 +2209,55 @@
         "trigger": "Reset Data"
       },
       "auditExport": "Ekspor Jejak Audit"
+    },
+    "dividends": {
+      "title": "Kebijakan Dividen",
+      "description": "Frekuensi peninjauan, gate likuiditas, jatuh tempo tagihan otomatis, dan pembagian owner.",
+      "enabled": "Status",
+      "enabledOn": "Aktif",
+      "enabledOff": "Nonaktif",
+      "frequency": "Frekuensi",
+      "frequencyMonthly": "Bulanan",
+      "frequencyQuarterly": "Kuartalan",
+      "frequencyYearly": "Tahunan",
+      "coverageMonths": "Cakupan bulan gate kas",
+      "billDueDays": "Jatuh tempo tagihan otomatis (hari)",
+      "minCashReserve": "Dana Darurat",
+      "opexMode": "Sumber opex",
+      "opexModeAuto": "Otomatis — rata-rata pengeluaran non-event",
+      "opexModeManual": "Manual",
+      "opexAutoHint": "Dihitung dari payment non-event kategori operating (asset purchase tidak ikut). Estimasi manual di bawah dipakai selama belum ada data.",
+      "opexManualHint": "Dipakai saat mode Manual, atau sebagai cadangan di mode Auto selama belum ada data non-event.",
+      "monthlyOpexEstimate": "Estimasi opex manual / bulan",
+      "owners": "Owner",
+      "ownerName": "Nama owner",
+      "ownerPct": "Persentase",
+      "ownerTotal": "Total persentase: {total}%",
+      "prerequisites": "Pool laba kumulatif bergantung pada jurnal yang akurat dan pembagian uang asli butuh pembatasan akses. Dua hal ini harus selesai dulu.",
+      "formTitle": "Ubah Kebijakan Dividen",
+      "formDescription": "Satu aturan jatuh tempo tagihan otomatis: tanggal tagihan + billDueDays. Tagihan manual dengan dueDate sendiri tetap dihormati.",
+      "addOwner": "Tambah owner",
+      "removeOwner": "Hapus",
+      "save": "Simpan Kebijakan",
+      "cancel": "Batal",
+      "errors": {
+        "owners": "Daftar owner wajib diisi.",
+        "name": "Nama owner wajib diisi.",
+        "pct": "Persentase owner harus lebih dari 0.",
+        "total": "Total persentase owner harus 100%.",
+        "coverage": "Cakupan bulan minimal 1.",
+        "billDue": "Jatuh tempo tagihan tidak boleh negatif.",
+        "reserve": "Dana Darurat tidak boleh negatif.",
+        "opex": "Estimasi opex manual wajib diisi (> 0) saat mode opex Manual dan kebijakan diaktifkan.",
+        "prerequisites": "Kebijakan belum bisa diaktifkan: perbaikan jurnal HPP/PDP dan auth + role belum selesai."
+      },
+      "errorTitle": "Gagal menyimpan",
+      "prerequisitesTitle": "Prasyarat belum selesai — fitur belum bisa diaktifkan",
+      "prerequisiteHpp": "Perbaikan jurnal HPP/PDP (actualAmount masuk HPP dengan jurnal Dr PDP)",
+      "prerequisiteAuth": "Auth + role Convex",
+      "prerequisitesHint": "Aktif belum tersedia sampai kedua prasyarat selesai.",
+      "forceTitle": "Mode paksa — prasyarat belum selesai",
+      "forceDescription": "Fitur dividen dipaksa aktif untuk uji coba. Pool laba bisa bias (jurnal HPP/PDP belum diperbaiki); anggap angka sebagai simulasi."
     }
   }
 }

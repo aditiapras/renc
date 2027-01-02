@@ -177,7 +177,8 @@ export const cashTransactionType = v.union(
   v.literal("payment"),
   v.literal("transfer"),
   v.literal("capital"),
-  v.literal("dividend")
+  v.literal("dividend"),
+  v.literal("dividend_reversal")
 );
 export const cashTransactionStatus = v.union(
   v.literal("posted"),
@@ -423,6 +424,8 @@ export default defineSchema({
     depreciationTreatment: v.literal("period_expense"),
     revenueRecognition: v.literal("on_service_completion"),
     inventoryValuation: v.literal("moving_average"),
+    /** Kebijakan dividen (plan dividen v4 §3.1). */
+    dividendPolicy: v.optional(dividendPolicy),
   }),
 
   // ===== Master data =====
@@ -869,4 +872,34 @@ export default defineSchema({
     closedAt: v.optional(v.string()),
     checklist: v.array(checklistItem),
   }).index("by_period", ["period"]),
+
+  // ===== Dividen =====
+  dividendDecisions: defineTable({
+    id: v.string(),
+    period: v.string(),
+    periodStart: v.string(),
+    periodEnd: v.string(),
+    status: dividendDecisionStatus,
+    date: v.string(),
+    totalAmount: v.number(),
+    shares: v.array(
+      v.object({
+        ownerName: v.string(),
+        pct: v.number(),
+        amount: v.number(),
+      })
+    ),
+    accountId: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    force: v.boolean(),
+    cashTransactionIds: v.array(v.string()),
+    reversalTransactionIds: v.optional(v.array(v.string())),
+    reversalDate: v.optional(v.string()),
+    reversalNotes: v.optional(v.string()),
+    requestId: v.optional(v.string()),
+  })
+    .index("by_appId", ["id"])
+    .index("by_period", ["period"])
+    .index("by_status", ["status"])
+    .index("by_requestId", ["requestId"]),
 });

@@ -202,7 +202,9 @@
       "open": "Open",
       "bank": "Bank",
       "kas": "Cash",
-      "cash": "Cash"
+      "cash": "Cash",
+      "distributed": "Distributed",
+      "skipped": "Skipped"
     },
     "statusDimension": {
       "operational": "Operational status",
@@ -216,7 +218,8 @@
       "payment": "Expense",
       "transfer": "Transfer",
       "capital": "Capital Contribution",
-      "dividend": "Dividend"
+      "dividend": "Dividend",
+      "dividend_reversal": "Dividend Reversal"
     },
     "eventType": {
       "Wedding": "Wedding",
@@ -1253,7 +1256,8 @@
         "payables": "Payables & Deposits",
         "reconciliation": "Reconciliation",
         "journals": "Journals",
-        "periods": "Periods"
+        "periods": "Periods",
+        "dividends": "Dividends"
       },
       "actions": {
         "recordTransaction": "Record Transaction",
@@ -1553,6 +1557,95 @@
         "reasonPlaceholder": "e.g. December journal correction",
         "submit": "Reopen Period"
       }
+    },
+    "dividends": {
+      "title": "Dividend",
+      "reviewTitle": "Dividend Review",
+      "periodLabel": "Decision period",
+      "periodRange": "Period range: {start} – {end}",
+      "statusPending": "Awaiting decision",
+      "statusDistributed": "Distributed",
+      "statusSkipped": "Skipped — can be revised to a distribution",
+      "disabledTitle": "Dividend policy is not enabled",
+      "disabledDescription": "Set and enable the dividend policy in Settings → Dividend.",
+      "blockedTitle": "This period overlaps dividend {period} that has already been distributed",
+      "poolLaba": "Cumulative profit pool",
+      "poolDescription": "Cumulative profit − dividends already paid",
+      "kasTotal": "Cash available",
+      "kasDescription": "Includes account opening balances, as of {date}",
+      "dMax": "Cash safety limit (D_max)",
+      "dMaxDescription": "Largest dividend keeping every month's balance ≥ emergency fund ({reserve})",
+      "suggested": "Suggested dividend",
+      "suggestedDescription": "Lower of profit pool and cash safety limit",
+      "forecastTitle": "{months}-month cash forecast",
+      "forecastPeriod": "Decision period: {period}",
+      "columns": {
+        "month": "Month",
+        "receipts": "Cash in",
+        "payments": "Cash out",
+        "opex": "Routine opex",
+        "net": "Net",
+        "balance": "Closing balance (after suggestion)"
+      },
+      "sharesTitle": "Per-owner breakdown (suggestion)",
+      "owner": "Owner",
+      "pct": "Percentage",
+      "amount": "Amount",
+      "warningBeyondHorizon": "Event {code} funds ({date}, contract {contract}) sit beyond the coverage horizon",
+      "warningNoPool": "Cumulative profit pool ≤ 0 — nothing can be distributed yet.",
+      "warningNoCapacity": "Cash leaves no room for a dividend after obligations and opex.",
+      "distribute": "Distribute Dividend",
+      "skip": "Skip Period",
+      "reverse": "Reverse",
+      "reversalTitle": "Reverse Dividend {period}",
+      "reversalDescription": "Reversal records an incoming cash transaction (type dividend_reversal) and the mirror journal Dr 1100 / Cr 3200. The original decision stays recorded as reversed.",
+      "skippedNote": "Period {period} was skipped. The decision can be changed to a distribution.",
+      "historyTitle": "Dividend History",
+      "historyHint": "All periods are shown.",
+      "historyEmpty": "No dividend decisions yet.",
+      "decisionDate": "Date",
+      "decisionTotal": "Total",
+      "decisionAccount": "Source account",
+      "decisionNotes": "Notes",
+      "decisionShares": "Owner breakdown",
+      "txCount": "{count} cash transactions",
+      "prerequisites": "The profit pool still relies on the unfixed HPP/PDP journals, and Convex mutations are still public (no auth yet). The figures below are for simulation, not for distributing real money.",
+      "distributeDialog": {
+        "title": "Distribute Dividend {period}",
+        "description": "The amount cannot exceed the safety limit: the lowest of profit pool, source account balance, and total cash. Exceeding the suggestion requires override + notes.",
+        "amount": "Dividend amount",
+        "account": "Source account",
+        "date": "Decision date",
+        "notes": "Notes",
+        "notesPlaceholder": "e.g. owner meeting result",
+        "force": "Override forecast gate (force)",
+        "forceHint": "Check only when owners still distribute above the suggestion. The safety limit cannot be overridden.",
+        "sharePreview": "Per-owner breakdown: {shares}",
+        "suggestedHint": "Suggestion: {suggested}",
+        "overSuggested": "Amount exceeds the suggestion ({suggested}) — force + notes required.",
+        "submit": "Distribute",
+        "errorAmount": "Amount must be greater than 0."
+      },
+      "skipDialog": {
+        "title": "Skip Period {period}",
+        "description": "The skip decision is recorded. Cash stays in the account and the cumulative profit pool keeps building for the next period.",
+        "notes": "Notes",
+        "notesPlaceholder": "e.g. owners agreed to retain dividends",
+        "submit": "Record Skip"
+      },
+      "reverseDialog": {
+        "date": "Reversal date",
+        "notes": "Reversal reason",
+        "notesPlaceholder": "e.g. wrong amount entered",
+        "submit": "Confirm Reversal",
+        "notesRequired": "Reversal reason is required."
+      },
+      "prerequisitesTitle": "Dividend feature prerequisites are not finished",
+      "forceTitle": "Forced mode — prerequisites not finished",
+      "forceDescription": "The dividend feature is force-enabled for trial. The profit pool may be biased (HPP/PDP journals are not fixed yet); treat the figures as simulation.",
+      "opexAuto": "Opex: auto — average of {months} observed months, {value}/month",
+      "opexFallback": "Opex: manual estimate {value}/month — auto has no non-event data yet",
+      "opexManual": "Opex: manual estimate — {value}/month"
     }
   },
   "assets": {
@@ -1969,13 +2062,15 @@
         "users": "Users & Roles",
         "accounts": "Accounts & Ledger",
         "master": "Master Data",
-        "audit": "Audit Trail"
+        "audit": "Audit Trail",
+        "dividends": "Dividend"
       },
       "actions": {
         "savePolicies": "Save Policies",
         "addUser": "Add User",
         "addAccount": "Add Account",
-        "addMaster": "Add Master Data"
+        "addMaster": "Add Master Data",
+        "setDividendPolicy": "Dividend Policy"
       }
     },
     "general": {
@@ -2114,6 +2209,55 @@
         "trigger": "Reset Data"
       },
       "auditExport": "Export Audit Trail"
+    },
+    "dividends": {
+      "title": "Dividend Policy",
+      "description": "Review frequency, liquidity gate, automatic bill due dates, and owner split.",
+      "enabled": "Status",
+      "enabledOn": "Enabled",
+      "enabledOff": "Disabled",
+      "frequency": "Frequency",
+      "frequencyMonthly": "Monthly",
+      "frequencyQuarterly": "Quarterly",
+      "frequencyYearly": "Yearly",
+      "coverageMonths": "Cash gate coverage (months)",
+      "billDueDays": "Automatic bill due date (days)",
+      "minCashReserve": "Emergency fund",
+      "opexMode": "Opex source",
+      "opexModeAuto": "Auto — average non-event spending",
+      "opexModeManual": "Manual",
+      "opexAutoHint": "Computed from posted non-event operating payments (asset purchases excluded). The manual estimate below is used until data exists.",
+      "opexManualHint": "Used in Manual mode, or as fallback in Auto mode until non-event data exists.",
+      "monthlyOpexEstimate": "Manual opex estimate / month",
+      "owners": "Owners",
+      "ownerName": "Owner name",
+      "ownerPct": "Percentage",
+      "ownerTotal": "Total percentage: {total}%",
+      "prerequisites": "The cumulative profit pool depends on accurate journals, and distributing real money requires access control. Both must be finished first.",
+      "formTitle": "Edit Dividend Policy",
+      "formDescription": "One automatic bill due date rule: bill date + billDueDays. Manual bills with their own dueDate are respected.",
+      "addOwner": "Add owner",
+      "removeOwner": "Remove",
+      "save": "Save Policy",
+      "cancel": "Cancel",
+      "errors": {
+        "owners": "At least one owner is required.",
+        "name": "Owner name is required.",
+        "pct": "Owner percentage must be greater than 0.",
+        "total": "Owner percentages must total 100%.",
+        "coverage": "Coverage months must be at least 1.",
+        "billDue": "Bill due days cannot be negative.",
+        "reserve": "Emergency fund cannot be negative.",
+        "opex": "Manual opex estimate (> 0) is required when enabled with Manual opex mode.",
+        "prerequisites": "The policy cannot be enabled yet: the HPP/PDP journal fix and auth + roles are not finished."
+      },
+      "errorTitle": "Failed to save",
+      "prerequisitesTitle": "Prerequisites not finished — feature cannot be enabled yet",
+      "prerequisiteHpp": "HPP/PDP journal fix (actualAmount enters HPP with a Dr PDP journal)",
+      "prerequisiteAuth": "Convex auth + roles",
+      "prerequisitesHint": "Enable is unavailable until both prerequisites are finished.",
+      "forceTitle": "Forced mode — prerequisites not finished",
+      "forceDescription": "The dividend feature is force-enabled for trial. The profit pool may be biased (HPP/PDP journals are not fixed yet); treat the figures as simulation."
     }
   }
 }
