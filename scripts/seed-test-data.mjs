@@ -32,14 +32,32 @@ const mulberry32 = (seed) => () => {
 const round = (n, to = 1000) => Math.round(n / to) * to;
 
 // ---------- masters ----------
-const [customers, vendors, costCats, assetsAll] = await Promise.all([
+let [customers, vendors, costCats, assetsAll] = await Promise.all([
   client.query(api.customers.list, {}),
   client.query(api.vendors.list, {}),
   client.query(api.costCategories.list, {}),
   client.query(api.assets.list, {}),
 ]);
+
+// Tambah customer baru supaya tiap event punya customer sendiri (1:1).
+const newCustomers = [
+  { id: "seed-cust-sari-budi", name: "Sari & Budi Pratama", phone: "0812-3456-7890", email: "sari.budi@email.com", address: "Jl. Kemang Raya No. 22, Jakarta Selatan" },
+  { id: "seed-cust-dewi", name: "Dewi Lestari", phone: "0813-9876-5432", email: "dewi.lestari@email.com", address: "Jl. Tebet Raya No. 8, Jakarta Selatan" },
+  { id: "seed-cust-fauzi", name: "H. Ahmad Fauzi", phone: "0817-1122-3344", email: "ahmad.fauzi@email.com", address: "Jl. Kuningan Barat No. 15, Jakarta Selatan" },
+  { id: "seed-cust-aruna", name: "PT Aruna Kreasi", phone: "021-555-0188", email: "info@arunakreasi.co.id", address: "Jl. Sudirman Kav. 52-53, Jakarta Selatan" },
+  { id: "seed-cust-melati", name: "Melati & Raka Santoso", phone: "0819-2233-4455", email: "melati.raka@email.com", address: "Jl. BSD Boulevard No. 9, Tangerang" },
+  { id: "seed-cust-mitra", name: "CV Mitra Sukses", phone: "021-555-0199", email: "hallo@mitrasukses.co.id", address: "Kawasan Industri Jababeka, Cikarang" },
+];
+const existingCustIds = new Set(customers.map((c) => c.id));
+for (const cu of newCustomers) {
+  if (existingCustIds.has(cu.id)) continue;
+  await client.mutation(api.customers.create, cu);
+}
+customers = await client.query(api.customers.list, {});
+console.log(`customers: ${customers.length}`);
+
 const assets = assetsAll.filter((a) => (a.durasiPakai ?? 0) > 0);
-console.log(`masters: ${customers.length} customers, ${vendors.length} vendors, ${costCats.length} costCategories, ${assets.length}/${assetsAll.length} assets usable`);
+console.log(`masters: ${vendors.length} vendors, ${costCats.length} costCategories, ${assets.length}/${assetsAll.length} assets usable`);
 if (customers.length < 3 || vendors.length < 5 || costCats.length < 4 || assets.length < 20) {
   throw new Error("Master data kurang — periksa customers/vendors/costCategories/assets");
 }
@@ -101,16 +119,17 @@ const venues = [
 const budgetCats = costCats.slice(0, 5); // 5 kategori budget line per event
 const catWeights = [0.3, 0.25, 0.2, 0.15, 0.1];
 
+// 1 customer = 1 event; tipe disesuaikan profil customer.
 const events = [
-  { code: "EV-2027-001", month: "2027-01", day: 15, type: "Wedding",    budget: 30_000_000, ci: 0 },
-  { code: "EV-2027-002", month: "2027-01", day: 22, type: "Engagement", budget: 55_000_000, ci: 1 },
-  { code: "EV-2027-003", month: "2027-01", day: 29, type: "Pengajian",  budget: 25_000_000, ci: 2 },
-  { code: "EV-2027-004", month: "2027-02", day: 5,  type: "Wedding",    budget: 90_000_000, ci: 0 },
-  { code: "EV-2027-005", month: "2027-02", day: 12, type: "Lainnya",    budget: 40_000_000, ci: 1 },
-  { code: "EV-2027-006", month: "2027-02", day: 19, type: "Wedding",    budget: 65_000_000, ci: 2 },
-  { code: "EV-2027-007", month: "2027-03", day: 5,  type: "Engagement", budget: 35_000_000, ci: 0 },
-  { code: "EV-2027-008", month: "2027-03", day: 12, type: "Pengajian",  budget: 70_000_000, ci: 1 },
-  { code: "EV-2027-009", month: "2027-03", day: 19, type: "Wedding",    budget: 50_000_000, ci: 2 },
+  { code: "EV-2027-001", month: "2027-01", day: 10, type: "Wedding",    budget: 55_000_000, customer: "Andini & Rangga Wijaya" },
+  { code: "EV-2027-002", month: "2027-01", day: 17, type: "Engagement", budget: 35_000_000, customer: "Kevin & Michelle Tanuwijaya" },
+  { code: "EV-2027-003", month: "2027-01", day: 24, type: "Pengajian",  budget: 25_000_000, customer: "H. Ahmad Fauzi" },
+  { code: "EV-2027-004", month: "2027-02", day: 7,  type: "Wedding",    budget: 90_000_000, customer: "Putri & Aditya Pratama" },
+  { code: "EV-2027-005", month: "2027-02", day: 14, type: "Lainnya",    budget: 65_000_000, customer: "PT Aruna Kreasi" },
+  { code: "EV-2027-006", month: "2027-02", day: 21, type: "Engagement", budget: 40_000_000, customer: "Sari & Budi Pratama" },
+  { code: "EV-2027-007", month: "2027-03", day: 6,  type: "Pengajian",  budget: 30_000_000, customer: "Dewi Lestari" },
+  { code: "EV-2027-008", month: "2027-03", day: 13, type: "Wedding",    budget: 50_000_000, customer: "Melati & Raka Santoso" },
+  { code: "EV-2027-009", month: "2027-03", day: 20, type: "Lainnya",    budget: 45_000_000, customer: "CV Mitra Sukses" },
 ];
 
 const existingEvents = new Set(
@@ -128,7 +147,8 @@ for (const ev of events) {
   }
   eidx++;
   const rng = mulberry32(1000 + eidx * 77);
-  const customer = customers[ev.ci % customers.length];
+  const customer = customers.find((c) => c.name === ev.customer);
+  if (!customer) throw new Error(`Customer tidak ditemukan: ${ev.customer}`);
   const eventDate = `${ev.month}-${pad(ev.day)}`;
   const setupDate = addDays(eventDate, -2);
   const teardownDate = addDays(eventDate, 1);
