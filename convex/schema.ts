@@ -376,7 +376,37 @@ const journalLine = v.object({
 const checklistItem = v.object({
   label: v.string(),
   done: v.boolean(),
+  /** Kunci stabil item (BETA-060) — item lama tanpa key dicocokkan via label. */
+  key: v.optional(v.string()),
 });
+
+const dividendOwner = v.object({
+  name: v.string(),
+  pct: v.number(),
+});
+
+export const dividendFrequency = v.union(
+  v.literal("monthly"),
+  v.literal("quarterly"),
+  v.literal("yearly")
+);
+
+const dividendPolicy = v.object({
+  enabled: v.boolean(),
+  frequency: dividendFrequency,
+  coverageMonths: v.number(),
+  billDueDays: v.number(),
+  minCashReserve: v.number(),
+  monthlyOpexEstimate: v.number(),
+  opexMode: v.optional(v.union(v.literal("auto"), v.literal("manual"))),
+  owners: v.array(dividendOwner),
+});
+
+export const dividendDecisionStatus = v.union(
+  v.literal("distributed"),
+  v.literal("skipped"),
+  v.literal("reversed")
+);
 
 // ---------- Schema ----------
 

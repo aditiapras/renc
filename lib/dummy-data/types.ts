@@ -623,5 +623,17 @@ export interface AccountingPeriod {
   period: string
   status: "Open" | "Closed"
   closedAt?: string
-  checklist: Array<{ label: string; done: boolean }>
+  checklist: Array<{ label: string; done: boolean; key?: string }>
+}
+
+/** BETA-060: status checklist tutup buku — auto dari data atau konfirmasi manual. */
+export interface PeriodChecklistItem {
+  key?: string
+  label: string
+  done: boolean
+  /** true = status dihitung server dari data, tidak bisa dicentang manual. */
+  auto: boolean
+  /** true = wajib selesai sebelum periode boleh ditutup. */
+  blocking: boolean
+  detail?: string
 }

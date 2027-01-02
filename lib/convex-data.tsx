@@ -22,6 +22,7 @@ import type {
   LedgerAccount,
   Location,
   MaintenanceJob,
+  PeriodChecklistItem,
   PolicySettings,
   PurchaseOrder,
   Receipt,
@@ -317,6 +318,17 @@ export function useAccountingPeriodsState(): RowsState<AccountingPeriod> {
 
 export function useAccountingPeriods(): AccountingPeriod[] {
   return useAccountingPeriodsState().rows
+}
+
+/** BETA-060: status nyata checklist tutup buku satu periode (auto + manual). */
+export function usePeriodChecklist(period: string): {
+  items: PeriodChecklistItem[] | undefined
+  loading: boolean
+} {
+  const items = useQuery(api.accountingPeriods.checklistStatus, { period }) as
+    | PeriodChecklistItem[]
+    | undefined
+  return { items, loading: items === undefined }
 }
 
 // ---------- Db lengkap (pengganti useDb localStorage) ----------

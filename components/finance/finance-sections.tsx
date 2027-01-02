@@ -1,6 +1,9 @@
 "use client"
 
-import { useDb } from "@/lib/convex-data"
+import { useState } from "react"
+import { useDb, usePeriodChecklist } from "@/lib/convex-data"
+import { api } from "@/convex/_generated/api"
+import { errorMessage, mutate } from "@/lib/convex-client"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { getBadgeVariant } from "@/components/common/badge-variants"
@@ -38,7 +41,7 @@ import {
   getReceivableSummary,
   getReconciliationSummary,
 } from "@/lib/dummy-data/reports"
-import type { JournalEntry } from "@/lib/dummy-data/types"
+import type { JournalEntry, PeriodChecklistItem } from "@/lib/dummy-data/types"
 import {
   formatCompactIDR,
   formatDate,
@@ -66,10 +69,120 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-sm font-medium">{children}</p>
 }
 
+/** Key item checklist baku — label lain (item custom) tampil apa adanya. */
+const CHECKLIST_KEYS = new Set([
+  "reconciliation",
+  "aging",
+  "deposits",
+  "stock",
+  "depreciation",
+  "journals",
+])
+
+/**
+ * BETA-060: checklist tutup buku dengan status nyata — item auto dihitung
+ * server dari data (rekonsiliasi, jurnal balance, penyusutan), item manual
+ * bisa dicentang selama periode masih Open.
+ */
+function PeriodChecklistItems({
+  period,
+  locked,
+}: {
+  period: string
+  locked: boolean
+}) {
+  const tChecklist = useTranslations("finance.checklist")
+  const { items, loading } = usePeriodChecklist(period)
+  const [pendingKey, setPendingKey] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const labelOf = (item: PeriodChecklistItem) =>
+    item.key && CHECKLIST_KEYS.has(item.key)
+      ? tChecklist(item.key as Parameters<typeof tChecklist>[0])
+      : item.label
+
+  const toggle = async (item: PeriodChecklistItem) => {
+    if (!item.key || item.auto || locked || pendingKey) return
+    setPendingKey(item.key)
+    setError(null)
+    try {
+      await mutate(api.accountingPeriods.setChecklistItem, {
+        period,
+        key: item.key,
+        done: !item.done,
+      })
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setPendingKey(null)
+    }
+  }
+
+  if (loading || !items) {
+    return <p className="text-xs text-muted-foreground">…</p>
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      {items.map((item) => {
+        const label = labelOf(item)
+        const interactive = !item.auto && !locked && !!item.key
+        const body = (
+          <>
+            {item.done ? (
+              <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+            ) : (
+              <Circle className="size-4 shrink-0 text-muted-foreground" />
+            )}
+            <span className="min-w-0">
+              <span
+                className={`block truncate text-sm ${
+                  item.done ? "text-foreground" : "text-muted-foreground"
+                }`}
+              >
+                {label}
+              </span>
+              {item.detail ? (
+                <span className="block truncate text-xs text-amber-600">
+                  {item.detail}
+                </span>
+              ) : null}
+            </span>
+            {item.auto ? (
+              <span className="ml-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                {tChecklist("autoBadge")}
+              </span>
+            ) : null}
+          </>
+        )
+        return interactive ? (
+          <button
+            key={item.key}
+            type="button"
+            disabled={pendingKey === item.key}
+            onClick={() => void toggle(item)}
+            title={tChecklist("manualHint")}
+            className="flex w-full items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-left transition-colors hover:bg-muted disabled:opacity-60"
+          >
+            {body}
+          </button>
+        ) : (
+          <div
+            key={item.key ?? item.label}
+            title={item.auto ? tChecklist("autoHint") : undefined}
+            className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2"
+          >
+            {body}
+          </div>
+        )
+      })}
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+    </div>
+  )
+}
+
 
 export function FinanceOverviewSection() {
   const t = useTranslations("finance.overview")
-  const tChecklist = useTranslations("finance.checklist")
   const statusLabel = useStatusLabel()
   const { accountingPeriods, bankStatementLines, cashTransactions, customerDeposits, customerInvoices, journalEntries, vendorBills, vendorDeposits, getCashAccountById, getVendorById, eventCode } = useFinanceData()
   const db = useDb()
@@ -83,16 +196,6 @@ export function FinanceOverviewSection() {
   // QA-073: fresh deployment belum punya baris periode — tampilkan status efektif
   // periode berjalan (Open) supaya panel tidak kosong.
   const periodStatus = period?.status ?? "Open"
-  const periodChecklist =
-    period?.checklist ??
-    [
-      tChecklist("reconciliation"),
-      tChecklist("aging"),
-      tChecklist("deposits"),
-      tChecklist("stock"),
-      tChecklist("depreciation"),
-      tChecklist("journals"),
-    ].map((label) => ({ label, done: false }))
   const recentTransactions = [...cashTransactions]
     .filter((transaction) => transaction.status === "posted")
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -198,26 +301,11 @@ export function FinanceOverviewSection() {
                 {t("noPeriodRow")}
               </p>
             )}
-            <div className="mt-3 flex flex-col gap-2">
-              {periodChecklist.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-2 text-sm"
-                >
-                  {item.done ? (
-                    <CheckCircle2 className="size-4 text-emerald-600" />
-                  ) : (
-                    <Circle className="size-4 text-muted-foreground" />
-                  )}
-                  <span
-                    className={
-                      item.done ? "text-foreground" : "text-muted-foreground"
-                    }
-                  >
-                    {item.label}
-                  </span>
-                </div>
-              ))}
+            <div className="mt-3">
+              <PeriodChecklistItems
+                period={requestedPeriod}
+                locked={periodStatus === "Closed"}
+              />
             </div>
             <Link
               href="/finance?tabs=periods"
@@ -705,7 +793,6 @@ export function ReconciliationSection() {
 
 export function PeriodsSection() {
   const t = useTranslations("finance.periods")
-  const tChecklist = useTranslations("finance.checklist")
   const db = useFinanceData()
   const { accountingPeriods } = db
   // QA-073: daftar periode yang relevan = baris tersimpan + periode berjalan +
@@ -733,16 +820,6 @@ export function PeriodsSection() {
       </Alert>
       {periods.map(({ period, row }) => {
         const status = row?.status ?? "Open"
-        const checklist =
-          row?.checklist ??
-          [
-            tChecklist("reconciliation"),
-            tChecklist("aging"),
-            tChecklist("deposits"),
-            tChecklist("stock"),
-            tChecklist("depreciation"),
-            tChecklist("journals"),
-          ].map((label) => ({ label, done: false }))
         return (
           <div key={period} className="rounded-xl border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -771,22 +848,8 @@ export function PeriodsSection() {
                 ) : null}
               </div>
             </div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {checklist.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
-                >
-                  {item.done ? (
-                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
-                  ) : (
-                    <Circle className="size-4 shrink-0 text-muted-foreground" />
-                  )}
-                  <span className={item.done ? "" : "text-muted-foreground"}>
-                    {item.label}
-                  </span>
-                </div>
-              ))}
+            <div className="mt-3">
+              <PeriodChecklistItems period={period} locked={status === "Closed"} />
             </div>
           </div>
         )

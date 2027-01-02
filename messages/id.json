@@ -1314,7 +1314,10 @@
       "deposits": "DP & deposit",
       "stock": "Stok & PDP",
       "depreciation": "Depresiasi",
-      "journals": "Jurnal seimbang"
+      "journals": "Jurnal seimbang",
+      "autoBadge": "Otomatis",
+      "autoHint": "Dihitung otomatis dari data pembukuan",
+      "manualHint": "Klik untuk menandai langkah peninjauan ini selesai"
     },
     "overview": {
       "totalCashPosition": "Total Posisi Kas",

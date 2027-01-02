@@ -54,6 +54,13 @@ export function requireText(value: string, field: string): string {
   return trimmed;
 }
 
+/** Hari terakhir periode akuntansi YYYY-MM (parity lastDayOfMonth di lib/period). */
+export function lastDayOfPeriod(period: string): string {
+  const [year, month] = period.split("-").map(Number);
+  const day = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${period}-${String(day).padStart(2, "0")}`;
+}
+
 export function assertNonNegative(n: number, field: string): number {
   const rounded = round2(n);
   if (!Number.isFinite(rounded) || rounded < 0) {

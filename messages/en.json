@@ -1314,7 +1314,10 @@
       "deposits": "DP & deposits",
       "stock": "Stock & WIP",
       "depreciation": "Depreciation",
-      "journals": "Journals balanced"
+      "journals": "Journals balanced",
+      "autoBadge": "Auto",
+      "autoHint": "Computed automatically from the books",
+      "manualHint": "Click to mark this review step as done"
     },
     "overview": {
       "totalCashPosition": "Total Cash Position",
