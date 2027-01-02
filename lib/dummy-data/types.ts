@@ -518,6 +518,8 @@ export interface CashTransaction {
   customerId?: string
   reference?: string
   billId?: string
+  /** Purchase aset tetap (BETA-054): jurnal Dr 1500 / Cr 1100, bukan overhead. */
+  assetId?: string
   status: "posted" | "draft" | "needs_review" | "reversed"
   cashFlowCategory: CashFlowCategory
 }

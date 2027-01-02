@@ -1,15 +1,18 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
-import { syncRecoveryTarget } from "./lib/recovery";
+import {
+  ensureRecoveryTarget,
+  recoveryProgress,
+  syncRecoveryTarget,
+} from "./lib/recovery";
 import { round2 } from "./lib/common";
 
 /**
  * recoveryTargets — satu target per aset (kunci assetId, tanpa id bisnis).
  * Field kemajuan SELALU diturunkan dari assetUsages di server (docs §4);
  * input hanya targetAmount, targetUses, tariffPerUse.
- * Parity deriveRecoveryTargets: actualUses hanya menghitung usage yang
- * benar-benar terpakai (outDate/returnDate/status out/event Completed).
+ * Parity deriveRecoveryTargets: actualUses = total qty unit terpakai (BETA-061).
  */
 
 export const list = query({
@@ -42,28 +45,12 @@ async function derivedFields(
       .withIndex("by_operationalStatus", (q) => q.eq("operationalStatus", "Completed"))
       .collect(),
   ]);
-  const completedIds = new Set(completed.map((event) => event.id));
-  const actualUses = usages.filter(
-    (usage) =>
-      !!(
-        usage.outDate ||
-        usage.returnDate ||
-        usage.status === "out" ||
-        completedIds.has(usage.eventId) ||
-        (usage.status === "returned" && !usage.statusBeforeRelease)
-      )
-  ).length;
-  const accumulatedRecovery = round2(actualUses * tariffPerUse);
-  const remaining = Math.max(0, round2(targetAmount - accumulatedRecovery));
-  const progressPercent =
-    targetAmount > 0
-      ? Math.min(100, Math.round((accumulatedRecovery / targetAmount) * 100))
-      : 0;
-  const status =
-    targetAmount > 0 && accumulatedRecovery >= targetAmount
-      ? ("achieved" as const)
-      : ("in_progress" as const);
-  return { actualUses, accumulatedRecovery, remaining, progressPercent, status };
+  return recoveryProgress(
+    usages,
+    new Set(completed.map((event) => event.id)),
+    targetAmount,
+    tariffPerUse
+  );
 }
 
 /**
@@ -110,6 +97,52 @@ export const upsert = mutation({
       await ctx.db.insert("recoveryTargets", doc);
     }
     return args.assetId;
+  },
+});
+
+/**
+ * Backfill (BETA-061): untuk semua aset —
+ * 1. buat recovery target default dari durasiPakai/biaya perolehan bila
+ *    belum punya target (idempotent, target manual tidak disentuh);
+ * 2. tulis ulang bookValue & monthlyDepreciation tersimpan supaya ikut
+ *    biaya pemakaian terakumulasi (Σ allocatedCost) — parity
+ *    normalizeAssetForBooks di derive.
+ */
+export const backfillFromAssets = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const assets = await ctx.db.query("assets").collect();
+    let targets = 0;
+    let bookValues = 0;
+    for (const asset of assets) {
+      if (await ensureRecoveryTarget(ctx, asset)) targets += 1;
+      const usages = await ctx.db
+        .query("assetUsages")
+        .withIndex("by_assetId", (q) => q.eq("assetId", asset.id))
+        .collect();
+      const usageCost = round2(
+        usages.reduce((total, usage) => total + (usage.allocatedCost ?? 0), 0)
+      );
+      const life = asset.usefulLifeMonths || 0;
+      const monthlyDepreciation =
+        life > 0
+          ? round2(Math.max(0, asset.acquisitionCost - asset.residualValue) / life)
+          : asset.monthlyDepreciation;
+      const bookValue = round2(
+        asset.acquisitionCost - asset.accumulatedDepreciation - usageCost
+      );
+      if (
+        bookValue !== asset.bookValue ||
+        monthlyDepreciation !== asset.monthlyDepreciation
+      ) {
+        await ctx.db.patch("assets", asset._id, {
+          bookValue,
+          monthlyDepreciation,
+        });
+        bookValues += 1;
+      }
+    }
+    return { targets, bookValues };
   },
 });
 

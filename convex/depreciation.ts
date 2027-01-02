@@ -74,6 +74,18 @@ export const runDepreciation = mutation({
       .withIndex("by_period", (q) => q.eq("period", period))
       .collect();
     const postedAssetIds = new Set(existing.map((entry) => entry.assetId));
+    // BETA-061: bookValue = acq − akumulasi penyusutan − biaya pakai aset.
+    const usages = await ctx.db.query("assetUsages").collect();
+    const usageCostByAsset = new Map<string, number>();
+    for (const usage of usages) {
+      const cost = usage.allocatedCost ?? 0;
+      if (cost > 0) {
+        usageCostByAsset.set(
+          usage.assetId,
+          round2((usageCostByAsset.get(usage.assetId) ?? 0) + cost)
+        );
+      }
+    }
     const notes = args.notes?.trim() || undefined;
     const created: string[] = [];
     for (const asset of assets) {
@@ -86,7 +98,11 @@ export const runDepreciation = mutation({
       );
       const amount = round2(accumulatedDepreciation - asset.accumulatedDepreciation);
       if (amount <= 0) continue;
-      const bookValueAfter = round2(asset.acquisitionCost - accumulatedDepreciation);
+      const bookValueAfter = round2(
+        asset.acquisitionCost -
+          accumulatedDepreciation -
+          (usageCostByAsset.get(asset.id) ?? 0)
+      );
       const entryId = newId("dep");
       const doc: Omit<Doc<"depreciationEntries">, "_id" | "_creationTime"> = {
         id: entryId,
@@ -136,9 +152,19 @@ export const remove = mutation({
       const accumulatedDepreciation = round2(
         Math.max(0, asset.accumulatedDepreciation - existing.amount)
       );
+      // BETA-061: bookValue juga memperhitungkan biaya pemakaian aset.
+      const usages = await ctx.db
+        .query("assetUsages")
+        .withIndex("by_assetId", (q) => q.eq("assetId", asset.id))
+        .collect();
+      const usageCost = round2(
+        usages.reduce((total, usage) => total + (usage.allocatedCost ?? 0), 0)
+      );
       await ctx.db.patch("assets", asset._id, {
         accumulatedDepreciation,
-        bookValue: round2(asset.acquisitionCost - accumulatedDepreciation),
+        bookValue: round2(
+          asset.acquisitionCost - accumulatedDepreciation - usageCost
+        ),
       });
     }
     return args.id;

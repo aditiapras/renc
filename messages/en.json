@@ -1734,7 +1734,9 @@
         "quantity": "Qty",
         "unit": "Unit",
         "lot": "Lot / Serial",
-        "unitPricePlaceholder": "empty = purchase price / qty"
+        "unitPricePlaceholder": "empty = purchase price / qty",
+        "paidFromAccount": "Paid From (cash account)",
+        "paidFromAccountHint": "Optional — records a payment and posts the capitalization journal (Dr Fixed Assets / Cr Cash). Leave empty if the purchase was not paid from cash."
       },
       "import": {
         "title": "Import Assets (CSV)",

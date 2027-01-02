@@ -5,7 +5,7 @@ import type { Doc } from "./_generated/dataModel";
 import { conditionOnReturn } from "./schema";
 import { computeUsagePatches } from "./lib/costing";
 import { syncRecoveryTarget } from "./lib/recovery";
-import { newId, requireDate } from "./lib/common";
+import { newId, requireDate, round2 } from "./lib/common";
 import {
   assertCostDateOpen,
   costJournalDate,
@@ -73,9 +73,11 @@ async function recomputeAssetUsages(ctx: MutationCtx, assetId: string) {
     completedEventIds(ctx),
   ]);
   const patches = computeUsagePatches(usages, asset ?? undefined, doneIds);
+  let usageCost = 0;
   for (const usage of usages) {
     const patch = patches.get(usage.id);
     if (!patch) continue;
+    usageCost = round2(usageCost + patch.allocatedCost);
     const changes: {
       allocatedCost?: number;
       status?: "reserved" | "out" | "returned" | "conflict";
@@ -88,6 +90,16 @@ async function recomputeAssetUsages(ctx: MutationCtx, assetId: string) {
     }
     if (Object.keys(changes).length > 0) {
       await ctx.db.patch("assetUsages", usage._id, changes);
+    }
+  }
+  // BETA-061: bookValue aset ikut turun sebesar biaya pemakaian terakumulasi,
+  // sinkron dengan kredit GL 1510 — tidak menunggu derive.sync berikutnya.
+  if (asset) {
+    const bookValue = round2(
+      asset.acquisitionCost - asset.accumulatedDepreciation - usageCost
+    );
+    if (bookValue !== asset.bookValue) {
+      await ctx.db.patch("assets", asset._id, { bookValue });
     }
   }
   await syncRecoveryTarget(ctx, assetId);

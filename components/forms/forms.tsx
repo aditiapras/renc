@@ -1820,7 +1820,8 @@ function assetFields(
   assetClassLabel: (value: string) => string,
   assetTrackingLabel: (value: string) => string,
   statusLabel: (value: string) => string,
-  suggestedCode?: string
+  suggestedCode?: string,
+  fundingOptions?: { label: string; value: string }[]
 ): FormFieldDef[] {
   return [
     { name: "code", label: t("code"), required: true, defaultValue: suggestedCode },
@@ -1848,6 +1849,17 @@ function assetFields(
     { name: "category", label: t("category") },
     { name: "acquisitionDate", label: t("acquisitionDate"), type: "date" },
     { name: "acquisitionCost", label: t("acquisitionCost"), type: "number" },
+    ...(fundingOptions
+      ? [
+          {
+            name: "paidFromAccountId",
+            label: t("paidFromAccount"),
+            type: "select" as const,
+            options: fundingOptions,
+            hint: t("paidFromAccountHint"),
+          },
+        ]
+      : []),
     {
       name: "durasiPakai",
       label: t("usageCount"),
@@ -1939,7 +1951,8 @@ export function AssetFormSheet({
         statusLabel,
         recordId
           ? undefined
-          : nextNumber("AST", options.assets.map((asset) => asset.code), 4)
+          : nextNumber("AST", options.assets.map((asset) => asset.code), 4),
+        options.cashAccountOptions
       )}
       initialValues={initialValues}
       columns={2}
@@ -1973,6 +1986,7 @@ export function AssetFormSheet({
           lot: text(values.lot) || undefined,
           durasiPakai: num(values.durasiPakai),
           unitPrice: num(values.unitPrice) || undefined,
+          paidFromAccountId: values.paidFromAccountId || undefined,
         }
           if (recordId) {
             await mutate(api.assets.update, { id: recordId, ...payload })

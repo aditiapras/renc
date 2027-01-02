@@ -3,7 +3,9 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { assetClass, assetCondition, assetTracking } from "./schema";
-import { newId, requireDate, requireText, round2 } from "./lib/common";
+import { newId, requireDate, requireText, round2, today } from "./lib/common";
+import { assertDateOpen } from "./lib/finance";
+import { ensureRecoveryTarget } from "./lib/recovery";
 
 /** assets — bookValue & monthlyDepreciation dihitung server (docs §4). */
 
@@ -46,20 +48,81 @@ export const get = query({
       .unique(),
 });
 
-/** Parity normalizeAssetForBooks: monthlyDepreciation & bookValue selalu diturunkan. */
+/**
+ * Parity normalizeAssetForBooks: monthlyDepreciation & bookValue selalu
+ * diturunkan. BETA-061: bookValue = acquisitionCost − accumulatedDepreciation
+ * − biaya pemakaian terakumulasi (Σ allocatedCost usage).
+ */
 function deriveAssetFields(
   acquisitionCost: number,
   residualValue: number,
   usefulLifeMonths: number,
-  accumulatedDepreciation: number
+  accumulatedDepreciation: number,
+  usageCost = 0
 ) {
   const life = usefulLifeMonths || 0;
   const monthlyDepreciation =
     life > 0
       ? round2(Math.max(0, acquisitionCost - residualValue) / life)
       : 0;
-  const bookValue = acquisitionCost - accumulatedDepreciation;
+  const bookValue = round2(acquisitionCost - accumulatedDepreciation - usageCost);
   return { monthlyDepreciation, bookValue };
+}
+
+/** Total allocatedCost seluruh usage satu aset (untuk bookValue). */
+async function usageCostFor(ctx: MutationCtx, assetId: string) {
+  const usages = await ctx.db
+    .query("assetUsages")
+    .withIndex("by_assetId", (q) => q.eq("assetId", assetId))
+    .collect();
+  return round2(
+    usages.reduce((total, usage) => total + (usage.allocatedCost ?? 0), 0)
+  );
+}
+
+async function assertCashAccount(ctx: MutationCtx, accountId: string) {
+  const account = await ctx.db
+    .query("cashAccounts")
+    .withIndex("by_appId", (q) => q.eq("id", accountId))
+    .unique();
+  if (!account) throw new ConvexError(`Rekening ${accountId} tidak ditemukan`);
+}
+
+/**
+ * BETA-054: catat pembelian aset sebagai cashTransaction payment
+ * (assetId → jurnal Dr 1500 / Cr 1100 di derive). Idempotent: aset yang
+ * sudah punya transaksi perolehan tidak diduplikasi.
+ */
+async function recordAssetPurchase(
+  ctx: MutationCtx,
+  asset: {
+    id: string;
+    code: string;
+    acquisitionCost: number;
+    acquisitionDate: string;
+  },
+  paidFromAccountId: string
+) {
+  if (asset.acquisitionCost <= 0) return;
+  const existing = await ctx.db
+    .query("cashTransactions")
+    .withIndex("by_appId", (q) => q.eq("id", `asset-purchase:${asset.id}`))
+    .unique();
+  if (existing) return;
+  const date = asset.acquisitionDate || today();
+  await assertDateOpen(ctx, date, "Tanggal perolehan aset");
+  await assertCashAccount(ctx, paidFromAccountId);
+  await ctx.db.insert("cashTransactions", {
+    id: `asset-purchase:${asset.id}`,
+    date,
+    type: "payment",
+    accountId: paidFromAccountId,
+    amount: round2(asset.acquisitionCost),
+    description: `Perolehan aset ${asset.code}`,
+    assetId: asset.id,
+    status: "posted",
+    cashFlowCategory: "investing",
+  });
 }
 
 /** BETA-030: kode aset unik case-insensitive, kecuali record sendiri saat edit. */
@@ -116,6 +179,8 @@ const input = {
   ),
   durasiPakai: v.optional(v.number()),
   unitPrice: v.optional(v.number()),
+  /** BETA-054: rekening kas sumber dana perolehan — memicu jurnal kapitalisasi. */
+  paidFromAccountId: v.optional(v.string()),
 };
 
 export const create = mutation({
@@ -146,6 +211,9 @@ export const create = mutation({
       usefulLifeMonths,
       0
     );
+    const acquisitionDate = args.acquisitionDate
+      ? requireDate(args.acquisitionDate, "Tanggal perolehan")
+      : "";
     const doc: Omit<Doc<"assets">, "_id" | "_creationTime"> = {
       id,
       code,
@@ -153,9 +221,7 @@ export const create = mutation({
       class: args.class,
       tracking: args.tracking,
       category: args.category ?? "",
-      acquisitionDate: args.acquisitionDate
-        ? requireDate(args.acquisitionDate, "Tanggal perolehan")
-        : "",
+      acquisitionDate,
       acquisitionCost,
       residualValue,
       usefulLifeMonths,
@@ -172,6 +238,12 @@ export const create = mutation({
       unitPrice: args.unitPrice !== undefined ? round2(args.unitPrice) : undefined,
     };
     await ctx.db.insert("assets", doc);
+    // BETA-054: sumber dana opsional → transaksi kas perolehan (jurnal 1500/1100).
+    if (args.paidFromAccountId) {
+      await recordAssetPurchase(ctx, { ...doc, acquisitionDate }, args.paidFromAccountId);
+    }
+    // BETA-061: aset dengan durasiPakai otomatis punya target cost recovery.
+    await ensureRecoveryTarget(ctx, doc);
     return id;
   },
 });
@@ -204,6 +276,8 @@ export const update = mutation({
     ),
     durasiPakai: v.optional(v.number()),
     unitPrice: v.optional(v.number()),
+    /** BETA-054: isi hanya bila transaksi perolehan belum pernah dicatat. */
+    paidFromAccountId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const existing = await ctx.db
@@ -260,11 +334,53 @@ export const update = mutation({
       merged.acquisitionCost,
       merged.residualValue,
       merged.usefulLifeMonths,
-      merged.accumulatedDepreciation
+      merged.accumulatedDepreciation,
+      await usageCostFor(ctx, args.id)
     );
     patch.monthlyDepreciation = derived.monthlyDepreciation;
     patch.bookValue = derived.bookValue;
     await ctx.db.patch("assets", existing._id, patch);
+    // BETA-054: sumber dana bisa diisi belakangan selama transaksi
+    // perolehan belum ada (idempotent di recordAssetPurchase).
+    if (args.paidFromAccountId) {
+      await recordAssetPurchase(
+        ctx,
+        {
+          id: merged.id,
+          code: merged.code,
+          acquisitionCost: merged.acquisitionCost,
+          acquisitionDate: merged.acquisitionDate,
+        },
+        args.paidFromAccountId
+      );
+    }
+    // Koreksi field perolehan ikut mengoreksi transaksi dananya supaya
+    // jurnal Dr 1500 / Cr kas tetap sinkron dengan master aset.
+    const purchaseTx = await ctx.db
+      .query("cashTransactions")
+      .withIndex("by_appId", (q) => q.eq("id", `asset-purchase:${args.id}`))
+      .unique();
+    if (purchaseTx) {
+      const txPatch: {
+        amount?: number;
+        date?: string;
+        description?: string;
+      } = {};
+      if (args.acquisitionCost !== undefined) {
+        txPatch.amount = round2(merged.acquisitionCost);
+      }
+      if (args.acquisitionDate !== undefined) {
+        txPatch.date = merged.acquisitionDate || today();
+      }
+      if (args.code !== undefined || args.acquisitionCost !== undefined) {
+        txPatch.description = `Perolehan aset ${merged.code}`;
+      }
+      if (Object.keys(txPatch).length > 0) {
+        await ctx.db.patch("cashTransactions", purchaseTx._id, txPatch);
+      }
+    }
+    // BETA-061: durasiPakai/biaya baru → pastikan target recovery ada.
+    await ensureRecoveryTarget(ctx, merged);
     return args.id;
   },
 });
@@ -300,6 +416,15 @@ export const remove = mutation({
     if (depreciation.length > 0) blockers.push(`depreciationEntries (${depreciation.length})`);
     if (blockers.length > 0) {
       throw new ConvexError(`Aset masih dirujuk oleh: ${blockers.join(", ")}`);
+    }
+    // BETA-054: transaksi perolehan milik aset ini ikut dihapus — jurnal
+    // kapitalisasinya hilang sendiri saat derive sync berikutnya.
+    const purchaseTx = await ctx.db
+      .query("cashTransactions")
+      .withIndex("by_appId", (q) => q.eq("id", `asset-purchase:${args.id}`))
+      .unique();
+    if (purchaseTx) {
+      await ctx.db.delete("cashTransactions", purchaseTx._id);
     }
     await ctx.db.delete("assets", existing._id);
     return args.id;

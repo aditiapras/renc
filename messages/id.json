@@ -1734,7 +1734,9 @@
         "quantity": "Jml",
         "unit": "Satuan",
         "lot": "Lot / Serial",
-        "unitPricePlaceholder": "kosong = harga beli / qty"
+        "unitPricePlaceholder": "kosong = harga beli / qty",
+        "paidFromAccount": "Dibayar Dari (akun kas)",
+        "paidFromAccountHint": "Opsional — mencatat pembayaran dan memposting jurnal kapitalisasi (Dr Aset Tetap / Cr Kas). Kosongkan bila perolehan tidak dibayar tunai."
       },
       "import": {
         "title": "Impor Aset (CSV)",

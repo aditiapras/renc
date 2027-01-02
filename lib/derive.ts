@@ -657,7 +657,9 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
         })
         continue
       }
-      if (tx.billId || /^Bayar tagihan\b/i.test(tx.description)) continue // ditangani di bagian utang vendor
+      // assetId = pembelian aset tetap — dijurnal Dr 1500 / Cr 1100 di seksi 2c,
+      // bukan overhead (BETA-054).
+      if (tx.billId || tx.assetId || /^Bayar tagihan\b/i.test(tx.description)) continue // ditangani di bagian utang vendor
       const isBankFee = /(biaya transfer|admin bank|biaya bank)/i.test(tx.description)
       add({
         sourceType: "payment",
@@ -979,27 +981,27 @@ export function deriveJournalsFromTransactions(db: Db): JournalEntry[] {
         })
       }
     }
-    if (
-      event.operationalStatus === "Cancelled" &&
-      event.cancellationRevenue &&
-      event.cancellationRevenue > 0
-    ) {
+    if (event.operationalStatus === "Cancelled") {
       const date = eventCancelledDate(event)
-      add({
-        sourceType: "service",
-        sourceId: `cancel:${event.id}`,
-        date,
-        description: `Pembatalan ${event.code} — DP hangus`,
-        eventId: event.id,
-        lines: [
-          { accountId: ACC.dp, debit: event.cancellationRevenue, description: "DP hangus" },
-          {
-            accountId: ACC.pembatalan,
-            credit: event.cancellationRevenue,
-            description: "Pendapatan pembatalan",
-          },
-        ],
-      })
+      if (event.cancellationRevenue && event.cancellationRevenue > 0) {
+        add({
+          sourceType: "service",
+          sourceId: `cancel:${event.id}`,
+          date,
+          description: `Pembatalan ${event.code} — DP hangus`,
+          eventId: event.id,
+          lines: [
+            { accountId: ACC.dp, debit: event.cancellationRevenue, description: "DP hangus" },
+            {
+              accountId: ACC.pembatalan,
+              credit: event.cancellationRevenue,
+              description: "Pendapatan pembatalan",
+            },
+          ],
+        })
+      }
+      // BETA-059: WIP hangus dibebankan untuk SEMUA event batal — termasuk
+      // yang tanpa DP hangus (cancellationRevenue = 0).
       const wip = roundedEventActual(event, usages, db.rentalOrders, db.receipts)
       if (wip > 0) {
         add({
@@ -1229,11 +1231,21 @@ function deriveRecoveryTargets(db: Db): RecoveryTarget[] {
       completedEventIds.has(usage.eventId) ||
       (usage.status === "returned" && !usage.statusBeforeRelease)
     )
+  const usagesByAsset = new Map<string, AssetUsage[]>()
+  for (const usage of db.assetUsages) {
+    const list = usagesByAsset.get(usage.assetId) ?? []
+    list.push(usage)
+    usagesByAsset.set(usage.assetId, list)
+  }
   return db.recoveryTargets.map((target) => {
-    const used = db.assetUsages.filter(
-      (usage) => usage.assetId === target.assetId && wasUsed(usage)
+    const used = usagesByAsset.get(target.assetId) ?? []
+    // BETA-061: actualUses = total qty unit terpakai (bukan jumlah baris),
+    // parity recoveryProgress di convex/lib/recovery.
+    const actualUses = round2(
+      used
+        .filter((usage) => wasUsed(usage))
+        .reduce((total, usage) => total + Math.max(usage.qty || 0, 0), 0)
     )
-    const actualUses = used.length
     const accumulatedRecovery = round2(actualUses * target.tariffPerUse)
     const remaining = Math.max(0, round2(target.targetAmount - accumulatedRecovery))
     const progressPercent =
@@ -1255,14 +1267,23 @@ function deriveRecoveryTargets(db: Db): RecoveryTarget[] {
   })
 }
 
-/** monthlyDepreciation & bookValue selalu diturunkan dari field master (BETA-018). */
-function normalizeAssetForBooks(asset: Db["assets"][number]): Db["assets"][number] {
+/**
+ * monthlyDepreciation & bookValue selalu diturunkan dari field master (BETA-018).
+ * BETA-061: bookValue = acquisitionCost − accumulatedDepreciation − biaya
+ * pemakaian aset terakumulasi (Σ allocatedCost), parity convex/lib/derive.
+ */
+function normalizeAssetForBooks(
+  asset: Db["assets"][number],
+  usageCost = 0
+): Db["assets"][number] {
   const life = asset.usefulLifeMonths || 0
   const monthlyDepreciation =
     life > 0
       ? round2(Math.max(0, asset.acquisitionCost - asset.residualValue) / life)
       : asset.monthlyDepreciation
-  const bookValue = asset.acquisitionCost - asset.accumulatedDepreciation
+  const bookValue = round2(
+    asset.acquisitionCost - asset.accumulatedDepreciation - usageCost
+  )
   if (monthlyDepreciation === asset.monthlyDepreciation && bookValue === asset.bookValue) {
     return asset
   }
@@ -1400,7 +1421,20 @@ export function prepareDb(db: Db): Db {
     applyAssetUsageCosts(normalizedUsages, db.assets, { usedEventIds: completedEventIds }),
     db.assets
   )
-  const assets = db.assets.map(normalizeAssetForBooks)
+  // BETA-061: total biaya pemakaian per aset untuk bookValue.
+  const usageCostByAsset = new Map<string, number>()
+  for (const usage of assetUsages) {
+    const cost = usage.allocatedCost ?? 0
+    if (cost > 0) {
+      usageCostByAsset.set(
+        usage.assetId,
+        round2((usageCostByAsset.get(usage.assetId) ?? 0) + cost)
+      )
+    }
+  }
+  const assets = db.assets.map((asset) =>
+    normalizeAssetForBooks(asset, usageCostByAsset.get(asset.id) ?? 0)
+  )
   // actualHpp event yang revenue-nya sudah diakui selalu sinkron dengan biaya
   // aktual; actualTotal per budget line = padanan budgetLineActual (BETA-057 —
   // actualAmount tetap input manual, jangan ditimpa).

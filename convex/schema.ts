@@ -738,6 +738,8 @@ export default defineSchema({
     customerId: v.optional(v.string()),
     reference: v.optional(v.string()),
     billId: v.optional(v.string()),
+    /** Purchase aset tetap (BETA-054): jurnal Dr 1500 / Cr 1100, bukan overhead. */
+    assetId: v.optional(v.string()),
     status: cashTransactionStatus,
     cashFlowCategory,
   })
